@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rosenii.mafari.i18n.tr
 import top.yukonga.miuix.kmp.basic.Icon
@@ -38,6 +39,14 @@ internal const val SETTINGS_TAB_ADVANCED = 2
 internal const val SETTINGS_TAB_MORE = 3
 internal const val SETTINGS_TAB_COUNT = 4
 
+/** 四个分页的图标和文字，底栏与宽屏侧栏共用。 */
+internal fun settingsNavigationItems(): List<GlassNavigationItem> = listOf(
+    MiuixIcons.Symbol.ControlCenter to tr("通用"),
+    MiuixIcons.Symbol.Compass to tr("浏览"),
+    MiuixIcons.Symbol.VolumeConversion to tr("高级"),
+    MiuixIcons.Symbol.MoreSettings to tr("更多"),
+).map { (symbol, label) -> GlassNavigationItem(symbol.toImageVector(), label) }
+
 /**
  * 设置页的玻璃悬浮底栏：四个分页 + 右侧独立的搜索圆钮。
  * 背景随「高级材质」切换：液态玻璃走 Kyant，其余走 miuix glass；
@@ -56,14 +65,7 @@ internal fun SettingsBottomBar(
     val material = GlassLook.material(dark)
     // 「液态玻璃」模式下非空：背景改用 Kyant 采样，与弹窗 / 按钮的适配方式一致
     val liquid = activeLiquidBackdrop(backdrop)
-    val items = remember {
-        listOf(
-            MiuixIcons.Symbol.ControlCenter to tr("通用"),
-            MiuixIcons.Symbol.Compass to tr("浏览"),
-            MiuixIcons.Symbol.VolumeConversion to tr("高级"),
-            MiuixIcons.Symbol.MoreSettings to tr("更多"),
-        ).map { (symbol, label) -> GlassNavigationItem(symbol.toImageVector(), label) }
-    }
+    val items = remember { settingsNavigationItems() }
     GlassNavigationBar(
         items = items,
         selectedIndex = selectedIndex,
@@ -84,7 +86,7 @@ internal fun SettingsBottomBar(
                     onClick = onSearch,
                     backdrop = liquid,
                     size = GlassNavigationBarDefaults.Height,
-                ) { SearchIcon() }
+                ) { SettingsSearchIcon() }
             } else {
                 GlassIconButton(
                     onClick = search,
@@ -94,18 +96,18 @@ internal fun SettingsBottomBar(
                     material = material,
                     stroke = GlassNavigationBarDefaults.stroke(),
                     shadow = GlassShadows.Float,
-                ) { SearchIcon() }
+                ) { SettingsSearchIcon() }
             }
         },
     )
 }
 
 @Composable
-private fun SearchIcon() {
+internal fun SettingsSearchIcon(size: Dp = 28.dp) {
     Icon(
         imageVector = MiuixIcons.Symbol.Search.toImageVector(),
         contentDescription = tr("搜索"),
-        modifier = Modifier.size(28.dp),
+        modifier = Modifier.size(size),
         tint = MiuixTheme.colorScheme.onSurface,
     )
 }

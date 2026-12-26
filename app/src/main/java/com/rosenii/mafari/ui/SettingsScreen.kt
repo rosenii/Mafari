@@ -76,6 +76,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -274,7 +281,20 @@ fun SettingsScreen(
     // 底栏分页：每页各自记住滚动位置和大标题折叠状态
     var tab by rememberSaveable { mutableStateOf(SETTINGS_TAB_GENERAL) }
     val scrollStates = List(SETTINGS_TAB_COUNT) { rememberScrollState() }
-    val scrollBehaviors = List(SETTINGS_TAB_COUNT) { MiuixScrollBehavior() }
+    // 宽屏：底栏换成可收成顶部胶囊的侧栏，顶栏不再用大标题
+    val wide = isSettingsWideLayout()
+    val rail = rememberSettingsRailState()
+    // 两种布局各用一套顶栏状态：固定小标题栏会改写 heightOffsetLimit，不能带回大标题栏
+    val scrollBehaviors = key(wide) { List(SETTINGS_TAB_COUNT) { MiuixScrollBehavior() } }
+    // 宽屏时横向避开挖孔和侧边导航栏，并给展开的侧栏让位
+    val wideInsets = if (wide) {
+        Modifier
+            .windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal))
+            .avoidSettingsRail(rail)
+    } else {
+        Modifier
+    }
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val scrollBehavior = scrollBehaviors[tab]
     // 搜索：全屏界面 + 点结果后定位到对应行
     var searchExpanded by remember { mutableStateOf(false) }
@@ -299,40 +319,65 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxSize().graphicsLayer { alpha = pageAlpha.value },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            PageGlassTopBar(
-                title = tr("设置"),
-                backdrop = backdrop,
-                glass = glass,
-                scrollBehavior = scrollBehavior,
-                onBack = onBack,
-                backButton = {
-                    LiquidGlassBackButton(
-                        backdrop = if (glass) liquidBackdrop else null,
-                        surfaceVisible = topScrolled,
-                        onClick = onBack,
-                    )
-                },
-                actions = {
-                    LiquidGlassButton(
-                        onClick = { showDonate = true },
-                        backdrop = if (glass) liquidBackdrop else null,
-                        surfaceVisible = topScrolled,
-                    ) { CoffeeCupIcon(Modifier.size(20.dp), MiuixTheme.colorScheme.onSurface) }
-                },
-            )
+            Box(wideInsets) {
+                PageGlassTopBar(
+                    title = tr("设置"),
+                    backdrop = backdrop,
+                    glass = glass,
+                    scrollBehavior = scrollBehavior,
+                    onBack = onBack,
+                    backButton = {
+                        LiquidGlassBackButton(
+                            backdrop = if (glass) liquidBackdrop else null,
+                            surfaceVisible = topScrolled,
+                            onClick = onBack,
+                        )
+                    },
+                    actions = {
+                        // 宽屏没有底栏，搜索入口放到右上角
+                        if (wide) {
+                            LiquidGlassButton(
+                                onClick = { searchExpanded = true },
+                                backdrop = if (glass) liquidBackdrop else null,
+                                surfaceVisible = topScrolled,
+                            ) { SettingsSearchIcon(22.dp) }
+                        }
+                        LiquidGlassButton(
+                            onClick = { showDonate = true },
+                            backdrop = if (glass) liquidBackdrop else null,
+                            surfaceVisible = topScrolled,
+                        ) { CoffeeCupIcon(Modifier.size(20.dp), MiuixTheme.colorScheme.onSurface) }
+                    },
+                    expandable = !wide,
+                    // 胶囊停在顶栏正中，收起时隐藏标题，展开后淡入
+                    titleAlpha = if (wide) ({ rail.progress.coerceIn(0f, 1f) }) else ({ 1f }),
+                )
+            }
         },
         bottomBar = {
-            SettingsBottomBar(
-                selectedIndex = tab,
-                onSelect = { tab = it },
-                onSearch = { searchExpanded = true },
-                backdrop = if (glass) backdrop else null,
-            )
+            if (wide) {
+                // 侧栏放在 bottomBar 槽：层级在顶栏之上、弹窗之下
+                SettingsRail(
+                    state = rail,
+                    selectedIndex = tab,
+                    onSelect = { tab = it },
+                    backdrop = if (glass) backdrop else null,
+                )
+            } else {
+                SettingsBottomBar(
+                    selectedIndex = tab,
+                    onSelect = { tab = it },
+                    onSearch = { searchExpanded = true },
+                    backdrop = if (glass) backdrop else null,
+                )
+            }
         },
     ) { innerPadding ->
         val topInset = innerPadding.calculateTopPadding()
         anchors.topInsetPx = with(density) { topInset.toPx() }
-        anchors.bottomInsetPx = with(density) { innerPadding.calculateBottomPadding().toPx() }
+        // 宽屏时 bottomBar 槽里是铺满全屏的侧栏，它的高度不能当底部留白
+        val bottomInset = if (wide) navigationBarBottom else innerPadding.calculateBottomPadding()
+        anchors.bottomInsetPx = with(density) { bottomInset.toPx() }
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -343,10 +388,11 @@ fun SettingsScreen(
                     .scrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .pageBackground()
+                    .then(wideInsets)
                     .verticalScroll(scrollStates[tab])
                     .padding(top = topInset)
                     // 沉浸：内容可滚到悬浮底栏下方，仅在末尾留出底栏高度（已含手势小白条）
-                    .padding(bottom = 12.dp + innerPadding.calculateBottomPadding()),
+                    .padding(bottom = 12.dp + bottomInset),
             ) {
                 key(tab) {
                     if (tab == SETTINGS_TAB_GENERAL) {

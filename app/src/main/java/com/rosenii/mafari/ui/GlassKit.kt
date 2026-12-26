@@ -132,6 +132,10 @@ fun PageGlassTopBar(
     bottomContent: @Composable () -> Unit = {},
     /** 自定义返回键；为 null 时用默认的 miuix 玻璃返回键 */
     backButton: (@Composable () -> Unit)? = null,
+    /** false：不显示可展开的大标题，只保留紧凑栏 */
+    expandable: Boolean = true,
+    /** 标题透明度（绘制阶段读取），用于中间被导航胶囊盖住时隐藏标题 */
+    titleAlpha: () -> Float = { 1f },
 ) {
     val blurActive = glass && isRuntimeShaderSupported()
     val dark = isAppDarkTheme()
@@ -145,6 +149,8 @@ fun PageGlassTopBar(
         title = title,
         backdrop = if (glass) backdrop else null,
         progressiveBlur = blurActive,
+        expandable = expandable,
+        titleAlpha = titleAlpha,
         scrollBehavior = scrollBehavior,
         // 柔光玻璃：按钮的样式 / 材质跟「自定义材质参数」走
         style = GlassLook.barStyle(dark),
