@@ -77,7 +77,6 @@ import kotlinx.coroutines.launch
 import com.rosenii.mafari.ui.AppCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.basic.Text
@@ -238,7 +237,7 @@ fun ExtensionsManagerScreen(
 
     CompositionLocalProvider(LocalLiquidBackdrop provides liquid) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
+            SubPageScaffold(
                 modifier = Modifier.fillMaxSize(),
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {

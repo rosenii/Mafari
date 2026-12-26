@@ -71,7 +71,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import com.rosenii.mafari.ui.AppCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import com.rosenii.mafari.net.ech.EchProxy
 import com.rosenii.mafari.net.ech.SecureDns
@@ -114,7 +113,7 @@ fun PrivacyEnhanceScreen(settings: AppSettings, onBack: () -> Unit, blurEnabled:
     var showLockInfo by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalLiquidBackdrop provides if (glass) liquidBackdrop else null) {
-    Scaffold(
+    SubPageScaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {

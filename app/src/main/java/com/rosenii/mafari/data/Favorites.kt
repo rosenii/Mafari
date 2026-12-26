@@ -301,7 +301,7 @@ class FavoritesStore(context: Context) {
 
     /** 更新首页书签分组的文件夹 id（按显示顺序）。 */
     fun updateHomeGroupIds(ids: List<String>) {
-        val fixed = ids.distinct().take(HOME_GROUP_COLS * HOME_GROUP_ROWS_MAX)
+        val fixed = ids.distinct().take(com.rosenii.mafari.browser.HOME_TILE_MAX_COLS * HOME_GROUP_ROWS_MAX)
         if (fixed == homeGroupIds) return
         homeGroupIds = fixed
         persistHomeGroups()

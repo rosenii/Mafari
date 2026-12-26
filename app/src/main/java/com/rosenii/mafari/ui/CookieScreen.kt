@@ -51,7 +51,6 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdr
 import kotlinx.coroutines.launch
 import com.rosenii.mafari.ui.AppCard as Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -112,7 +111,7 @@ fun CookieScreen(settings: AppSettings, currentUrl: String, onBack: () -> Unit, 
     }
 
     CompositionLocalProvider(LocalLiquidBackdrop provides liquid) {
-        Scaffold(
+        SubPageScaffold(
             modifier = Modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {

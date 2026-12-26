@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.books.ui
 
+import com.rosenii.mafari.ui.SubPageScaffold
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import com.rosenii.mafari.ui.*
@@ -115,7 +116,6 @@ import kotlinx.coroutines.withContext
 import java.util.Date
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -579,7 +579,8 @@ fun BookshelfScreen(
 
     CompositionLocalProvider(LocalLiquidBackdrop provides liquid) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
+            SubPageScaffold(
+                yieldTitle = selecting,
                 modifier = Modifier.fillMaxSize(),
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {

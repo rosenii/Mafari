@@ -139,6 +139,8 @@ fun PageGlassTopBar(
 ) {
     val blurActive = glass && isRuntimeShaderSupported()
     val dark = isAppDarkTheme()
+    // 二级页面带侧栏时：和设置页一致，只用紧凑栏，胶囊盖住标题时隐藏标题
+    val railTitleAlpha = LocalRailTitleAlpha.current
     // 渐进模糊交给上游 GlassTopAppBar 自带的实现（progressiveBlur = true）：
     // - 模糊带高度含 bottomContent（分段 / 搜索栏等），不会再让底部内容露在模糊带之外；
     // - 顶栏按钮采样「已渲染的渐进层」，与标题区观感一致；
@@ -149,8 +151,8 @@ fun PageGlassTopBar(
         title = title,
         backdrop = if (glass) backdrop else null,
         progressiveBlur = blurActive,
-        expandable = expandable,
-        titleAlpha = titleAlpha,
+        expandable = expandable && railTitleAlpha == null,
+        titleAlpha = railTitleAlpha ?: titleAlpha,
         scrollBehavior = scrollBehavior,
         // 柔光玻璃：按钮的样式 / 材质跟「自定义材质参数」走
         style = GlassLook.barStyle(dark),

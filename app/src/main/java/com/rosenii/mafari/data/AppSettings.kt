@@ -16,6 +16,7 @@ import com.rosenii.mafari.adblock.AdBlock
 import com.rosenii.mafari.download.Downloader
 import com.rosenii.mafari.download.ExternalDownloader
 import com.rosenii.mafari.browser.HOME_QUICK_COLS
+import com.rosenii.mafari.browser.HOME_TILE_MAX_COLS
 import com.rosenii.mafari.browser.HOME_QUICK_ROWS_MAX
 import com.rosenii.mafari.browser.MenuAction
 import com.rosenii.mafari.browser.parseQuickMenu
@@ -332,7 +333,7 @@ class AppSettings(context: Context) {
         private set
 
     fun updateHomeQuickItems(items: List<MenuAction>) {
-        val fixed = items.distinct().take(HOME_QUICK_COLS * HOME_QUICK_ROWS_MAX)
+        val fixed = items.distinct().take(HOME_TILE_MAX_COLS * HOME_QUICK_ROWS_MAX)
         homeQuickItems = fixed
         prefs.edit().putString(KEY_HOME_QUICK_ITEMS, fixed.joinToString(",") { it.id }).apply()
     }

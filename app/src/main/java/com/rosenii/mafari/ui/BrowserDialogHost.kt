@@ -17,7 +17,6 @@ import com.rosenii.mafari.i18n.tr
 import com.rosenii.mafari.appContainer
 
 import com.rosenii.mafari.browser.UpdateSheet
-import com.rosenii.mafari.browser.HOME_QUICK_COLS
 import com.rosenii.mafari.browser.quickMenuCandidates
 import com.rosenii.mafari.browser.AppRoute
 import com.rosenii.mafari.browser.BrowserState
@@ -921,7 +920,11 @@ BrowserChunk {
             }
 
             run {
-                val cap = settings.homeQuickRows.coerceAtLeast(1) * HOME_QUICK_COLS
+                // 与首页一致的每行个数（窗口宽度减去首页两侧各 20dp 留白）
+                val windowWidth = with(androidx.compose.ui.platform.LocalDensity.current) {
+                    androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp()
+                }
+                val cap = settings.homeQuickRows.coerceAtLeast(1) * homeQuickColumns(windowWidth - 40.dp)
                 val all = settings.homeQuickItems
                 QuickMenuPickerDialog(
                     show = showQuickPicker,

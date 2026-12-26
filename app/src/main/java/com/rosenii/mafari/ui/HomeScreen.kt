@@ -22,6 +22,7 @@ import com.rosenii.mafari.data.HOME_FAV_ROWS_DEFAULT
 import com.rosenii.mafari.data.HOME_FAV_ROWS_MAX
 import com.rosenii.mafari.data.HOME_GROUPS
 import com.rosenii.mafari.data.HOME_GROUP_COLS
+import com.rosenii.mafari.browser.HOME_TILE_MAX_COLS
 import com.rosenii.mafari.data.HOME_GROUP_ROWS_DEFAULT
 import com.rosenii.mafari.data.HOME_GROUP_ROWS_MAX
 import com.rosenii.mafari.data.HOME_PRIVACY
@@ -882,13 +883,14 @@ internal fun FavoritesBlock(
     onAdd: () -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-    // 每行个数：默认排列固定 3 个；图标在上的排列按可用宽度自适应（至少 4 个，越宽越多）
+    // 每行个数按可用宽度自适应：矩形卡片至少 3 个，方形卡片至少 4 个
     val columns = if (grid) {
-        ((maxWidth + FAV_GAP) / (FAV_GRID_MIN_CELL + FAV_GAP)).toInt().coerceAtLeast(4)
+        homeTileColumns(maxWidth, FAV_GRID_MIN_CELL, FAV_GRID_GAP, minColumns = 4)
     } else {
-        3
+        homeTileColumns(maxWidth, FAV_LIST_MIN_CELL, FAV_GAP, minColumns = 3)
     }
-    val cellHeight = if (grid) FAV_GRID_CELL_H else FAV_LIST_CELL_H
+    val cellGap = if (grid) FAV_GRID_GAP else FAV_GAP
+    val cellHeight = if (grid) (maxWidth - cellGap * (columns - 1)) / columns else FAV_LIST_CELL_H
     Column(modifier = Modifier.fillMaxWidth()) {
         HomeBlockHeader(
             title = tr("收藏"),
@@ -954,8 +956,20 @@ internal fun FavoritesBlock(
 /** 收藏磁贴之间的间距，以及两种排列的磁贴高度 / 图标在上排列的最小单格宽度。 */
 private val FAV_GAP = 10.dp
 private val FAV_LIST_CELL_H = 58.dp
-private val FAV_GRID_CELL_H = 74.dp
-private val FAV_GRID_MIN_CELL = 76.dp
+private val FAV_GRID_GAP = 8.dp
+private val FAV_GRID_MIN_CELL = 64.dp
+private val FAV_LIST_MIN_CELL = 104.dp
+
+/** 首页磁贴每行个数：按可用宽度能放下几个 [minCell] 算，不少于 [minColumns]（手机竖屏的个数）。 */
+internal fun homeTileColumns(width: Dp, minCell: Dp, gap: Dp, minColumns: Int): Int =
+    ((width + gap) / (minCell + gap)).toInt().coerceIn(minColumns, HOME_TILE_MAX_COLS)
+
+/** 快捷菜单 / 书签分组大卡片的每行个数；[blockWidth] 是整张大卡片的宽度。 */
+internal fun homeQuickColumns(blockWidth: Dp): Int =
+    homeTileColumns(blockWidth - GROUP_CARD_PADDING_H * 2, 54.dp, 6.dp, minColumns = HOME_QUICK_COLS)
+
+private fun homeGroupColumns(blockWidth: Dp): Int =
+    homeTileColumns(blockWidth - GROUP_CARD_PADDING_H * 2, 62.dp, 8.dp, minColumns = HOME_GROUP_COLS)
 
 /**
  * 取样源（壁纸）是否已经是磁盘缓存里预模糊好的图。为 true 时首页卡片不再对它叠加第二次实时模糊：
@@ -1439,7 +1453,7 @@ internal fun <T> ReorderTileGrid(
                                 scaleX = sc
                                 scaleY = sc
                             }
-                            .pointerInput(Unit) {
+                            .pointerInput(columns, cellWPx, tileHPx) {
                                 // 点击 / 长按 / 拖动合在同一个手势里：不再与 clickable 的长按抢事件
                                 //（clickable 长按后会 consumeUntilUp，把后续移动吞掉，导致拖不动）
                                 awaitEachGesture {
@@ -1515,8 +1529,8 @@ internal fun FavoriteGrid(
     ReorderTileGrid(
         items = favorites,
         columns = columns,
-        gap = FAV_GAP,
-        cellHeight = { if (vertical) FAV_GRID_CELL_H else FAV_LIST_CELL_H },
+        gap = if (vertical) FAV_GRID_GAP else FAV_GAP,
+        cellHeight = { if (vertical) it else FAV_LIST_CELL_H },
         editing = editing,
         guard = guard,
         onTap = { index, favorite, isEditing -> if (isEditing) onEdit(index) else onOpen(favorite.url) },
@@ -1526,7 +1540,7 @@ internal fun FavoriteGrid(
         hasTrailing = showMore,
         trailing = { mod ->
             FavoriteMoreTile(
-                height = if (vertical) FAV_GRID_CELL_H else FAV_LIST_CELL_H,
+                height = if (vertical) null else FAV_LIST_CELL_H,
                 wallpaper = wallpaper,
                 wallpaperBackdrop = wallpaperBackdrop,
                 liquidBackdrop = liquidBackdrop,
@@ -1552,7 +1566,8 @@ internal fun FavoriteGrid(
 /** 「更多」磁贴：收藏数量超出所选行数时占据最后一格，点击进入书签页。 */
 @Composable
 internal fun FavoriteMoreTile(
-    height: Dp = FAV_LIST_CELL_H,
+    /** null：正方形 */
+    height: Dp? = FAV_LIST_CELL_H,
     wallpaper: ImageBitmap?,
     wallpaperBackdrop: LayerBackdrop?,
     liquidBackdrop: com.kyant.backdrop.Backdrop?,
@@ -1561,7 +1576,7 @@ internal fun FavoriteMoreTile(
 ) {
     Box(
         modifier = modifier
-            .height(height)
+            .then(if (height == null) Modifier.aspectRatio(1f) else Modifier.height(height))
             .homeGlass(wallpaperBackdrop, blurEnabled, wallpaper != null, liquidBackdrop),
         contentAlignment = Alignment.Center,
     ) {
@@ -1590,21 +1605,21 @@ internal fun FavoriteTile(
 ) {
     Box(
         modifier = modifier
-            .height(if (vertical) FAV_GRID_CELL_H else FAV_LIST_CELL_H)
+            .then(if (vertical) Modifier.aspectRatio(1f) else Modifier.height(FAV_LIST_CELL_H))
             .homeGlass(wallpaperBackdrop, blurEnabled, wallpaper != null, liquidBackdrop),
         contentAlignment = Alignment.Center,
     ) {
         if (vertical) {
             // 图标在上、标题在下
             Column(
-                modifier = Modifier.padding(horizontal = 6.dp),
+                modifier = Modifier.padding(horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             ) {
-                FaviconBadge(url = favorite.url, size = 28.dp, corner = 7.dp)
+                FaviconBadge(url = favorite.url, size = 24.dp, corner = 6.dp)
                 Text(
                     text = favorite.name,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -1737,6 +1752,7 @@ private const val GROUP_TILE_RADIUS = 16
 
 /** 书签分组弹窗的边长上限（GlassPopup 自身宽度上限 288dp，取小一点更像一个小窗）。 */
 private val GROUP_POPUP_SIDE = 248.dp
+private val GROUP_POPUP_MAX = 400.dp
 
 /** 首页「书签分组」里的一格：文件夹 id（稳定）、当前路径、预览用的前几条书签地址。 */
 internal data class HomeGroup(val id: String, val path: String, val previewUrls: List<String>)
@@ -1768,14 +1784,16 @@ internal fun GroupsBlock(
     showRemove: Boolean = false,
     onHide: () -> Unit = {},
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val columns = homeGroupColumns(maxWidth)
+    Column(modifier = Modifier.fillMaxWidth()) {
         HomeBlockHeader(
             title = tr("书签分组"), headerModifier = headerModifier, editing = editing, onDone = onToggleEdit,
             showRemove = showRemove, onRemove = onHide,
         )
 
         Spacer(Modifier.height(6.dp))
-        val capacity = rows.coerceIn(1, HOME_GROUP_ROWS_MAX) * HOME_GROUP_COLS
+        val capacity = rows.coerceIn(1, HOME_GROUP_ROWS_MAX) * columns
         // 只截取可见的前几个：下标与完整列表一致，拖动 / 删除回调里的位置可直接对应
         val shown = groups.take(capacity)
         val full = shown.size >= capacity
@@ -1819,7 +1837,7 @@ internal fun GroupsBlock(
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = GROUP_CARD_PADDING_H, vertical = GROUP_CARD_PADDING_V)) {
         ReorderTileGrid(
             items = shown,
-            columns = HOME_GROUP_COLS,
+            columns = columns,
             gap = 8.dp,
             // 缩小后的正方形磁贴 + 下方一行名称 + 额外竖向间距
             cellHeight = { it * GROUP_TILE_FRACTION + GROUP_LABEL_BLOCK },
@@ -1867,6 +1885,7 @@ internal fun GroupsBlock(
         // 高光描边叠在玻璃之上（有壁纸时沿用玻璃自带的高光，无壁纸时画对角渐变描边）
         HomeOutlineOverlay(hasWallpaper = wallpaper != null, radius = GROUP_CARD_RADIUS.dp)
         }
+    }
     }
 }
 
@@ -2009,14 +2028,16 @@ internal fun QuickMenuBlock(
     showRemove: Boolean = false,
     onHide: () -> Unit = {},
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val columns = homeQuickColumns(maxWidth)
+    Column(modifier = Modifier.fillMaxWidth()) {
         HomeBlockHeader(
             title = tr("快捷菜单"), headerModifier = headerModifier, editing = editing, onDone = onToggleEdit,
             showRemove = showRemove, onRemove = onHide,
         )
 
         Spacer(Modifier.height(6.dp))
-        val capacity = rows.coerceIn(1, HOME_QUICK_ROWS_MAX) * HOME_QUICK_COLS
+        val capacity = rows.coerceIn(1, HOME_QUICK_ROWS_MAX) * columns
         // 只截取可见的前几个：下标与完整列表一致，拖动 / 删除回调里的位置可直接对应
         val shown = actions.take(capacity)
         val full = shown.size >= capacity
@@ -2056,7 +2077,7 @@ internal fun QuickMenuBlock(
             Box(modifier = Modifier.fillMaxWidth().padding(horizontal = GROUP_CARD_PADDING_H, vertical = GROUP_CARD_PADDING_V)) {
                 ReorderTileGrid(
                     items = shown,
-                    columns = HOME_QUICK_COLS,
+                    columns = columns,
                     gap = 6.dp,
                     cellHeight = { it * QUICK_TILE_FRACTION + QUICK_LABEL_BLOCK },
                     editing = editing,
@@ -2098,6 +2119,7 @@ internal fun QuickMenuBlock(
             }
             HomeOutlineOverlay(hasWallpaper = wallpaper != null, radius = GROUP_CARD_RADIUS.dp)
         }
+    }
     }
 }
 
@@ -2176,13 +2198,15 @@ internal fun groupPopupGeometry(
     openUp: Boolean = false,
     gap: Dp = 6.dp,
     desiredHeight: Dp? = null,
+    preferredWidth: Dp = GROUP_POPUP_SIDE,
+    preferredHeight: Dp = GROUP_POPUP_SIDE,
 ): GroupPopupGeometry {
     val density = LocalDensity.current
     val pageWidthDp = with(density) { pageWidthPx.toDp() }
     val margin = GlassPopupDefaults.SafeMargin
-    val side = minOf(GROUP_POPUP_SIDE, (pageWidthDp - margin * 2).coerceAtLeast(0.dp))
+    val side = minOf(preferredWidth, (pageWidthDp - margin * 2).coerceAtLeast(0.dp))
     val gapPx = with(density) { gap.toPx() }
-    if (anchorBounds == Rect.Zero) return GroupPopupGeometry(anchorBounds, alignStartByHalf, side, side)
+    if (anchorBounds == Rect.Zero) return GroupPopupGeometry(anchorBounds, alignStartByHalf, side, preferredHeight)
 
     val cx = anchorBounds.center.x
     val ratio = if (pageWidthPx > 0f) cx / pageWidthPx else 0.5f
@@ -2200,7 +2224,7 @@ internal fun groupPopupGeometry(
         }
         return GroupPopupGeometry(
             Rect(anchorBounds.left, anchorBounds.bottom + gapPx, anchorBounds.right, anchorBounds.top - gapPx),
-            alignStart, width, side,
+            alignStart, width, preferredHeight,
         )
     }
     // 向上：anchor.top 取一个远在页面之外的值，GlassPopup 判定「下方放不下」而翻到上方，并以 anchor.bottom 为底边
@@ -2463,7 +2487,14 @@ internal fun BoxScope.GroupBookmarkPopup(
     var hostBounds by remember { mutableStateOf(Rect.Zero) }
     val hostW = if (hostBounds.width > 0f) hostBounds.width else screenWidthPx
     val localAnchor = if (anchorBounds == Rect.Zero) anchorBounds else anchorBounds.translate(-hostBounds.topLeft)
-    val geo = groupPopupGeometry(localAnchor, hostW)
+    // 以 248dp 见方为基础随屏幕放大：短边大（平板）时宽高一起增大，只是页面更宽（横屏手机）时只加宽
+    val extra = (LocalConfiguration.current.smallestScreenWidthDp - 420).coerceAtLeast(0).dp * 0.4f
+    val widthExtra = with(LocalDensity.current) { (hostW.toDp() - 420.dp) * 0.25f }
+    val geo = groupPopupGeometry(
+        localAnchor, hostW,
+        preferredWidth = (GROUP_POPUP_SIDE + maxOf(extra, widthExtra)).coerceAtMost(GROUP_POPUP_MAX),
+        preferredHeight = (GROUP_POPUP_SIDE + extra).coerceAtMost(GROUP_POPUP_MAX),
+    )
     // 只读取不登记：不在组合里改文件夹注册表（同 GroupPickerDialog）
     val folders = if (show) withAncestors(favorites.groups()).filter { isDirectChild(it, path) && it != path } else emptyList()
     val marks = if (show) favorites.itemsIn(path) else emptyList()
@@ -2476,6 +2507,8 @@ internal fun BoxScope.GroupBookmarkPopup(
         alignStart = geo.alignStart,
         // 首页壁纸取样源已预模糊时，弹窗材质不再叠加实时模糊
         preBlurred = LocalWallpaperPreBlurred.current,
+        // 默认宽度上限 288dp，大屏要放开
+        sizing = top.yukonga.miuix.kmp.glass.GlassPopupSizing(maxWidth = GROUP_POPUP_MAX),
     ) {
         GroupPopupPanel(
             side = geo.side,

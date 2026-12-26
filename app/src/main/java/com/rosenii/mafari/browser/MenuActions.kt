@@ -163,6 +163,9 @@ class MenuOrderStore(context: Context) {
 
 /** 首页「快捷菜单」：每行格数 / 最多行数 */
 const val HOME_QUICK_COLS = 6
+
+/** 首页磁贴在宽屏上每行最多个数；保存上限按它算（[HOME_QUICK_COLS] 等是最少个数）。 */
+const val HOME_TILE_MAX_COLS = 16
 const val HOME_QUICK_ROWS_MAX = 2
 
 /** 依赖当前网页的功能：首页上没有网页，放进快捷菜单点了也没有效果，所以不提供 */
@@ -191,5 +194,5 @@ fun parseQuickMenu(raw: String?): List<MenuAction> {
     return raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         .mapNotNull { id -> allowed.firstOrNull { it.id == id } }
         .distinct()
-        .take(HOME_QUICK_COLS * HOME_QUICK_ROWS_MAX)
+        .take(HOME_TILE_MAX_COLS * HOME_QUICK_ROWS_MAX)
 }

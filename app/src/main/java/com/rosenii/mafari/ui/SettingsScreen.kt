@@ -279,11 +279,13 @@ fun SettingsScreen(
     val glass = rememberGlassActive(blurEnabled)
     val popupVisuals = appPopupVisuals()
     // 底栏分页：每页各自记住滚动位置和大标题折叠状态
-    var tab by rememberSaveable { mutableStateOf(SETTINGS_TAB_GENERAL) }
+    // 分页下标与侧栏状态提到了导航层，和二级页面共用
+    val railHost = LocalSettingsRailHost.current ?: rememberSettingsRailHost()
+    var tab by railHost.tab
     val scrollStates = List(SETTINGS_TAB_COUNT) { rememberScrollState() }
     // 宽屏：底栏换成可收成顶部胶囊的侧栏，顶栏不再用大标题
     val wide = isSettingsWideLayout()
-    val rail = rememberSettingsRailState()
+    val rail = railHost.rail
     // 两种布局各用一套顶栏状态：固定小标题栏会改写 heightOffsetLimit，不能带回大标题栏
     val scrollBehaviors = key(wide) { List(SETTINGS_TAB_COUNT) { MiuixScrollBehavior() } }
     // 宽屏时横向避开挖孔和侧边导航栏，并给展开的侧栏让位

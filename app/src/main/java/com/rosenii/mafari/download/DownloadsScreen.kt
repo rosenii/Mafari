@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.download
 
+import com.rosenii.mafari.ui.SubPageScaffold
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import com.rosenii.mafari.ui.pageBackground
 import com.rosenii.mafari.i18n.tr
@@ -95,7 +96,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -305,7 +305,7 @@ fun DownloadsScreen(
     val extIndex = extValues.indexOf(externalDownloader).coerceAtLeast(0)
 
     CompositionLocalProvider(LocalLiquidBackdrop provides if (glass) liquidBackdrop else null) {
-    Scaffold(
+    SubPageScaffold(
         modifier = Modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {

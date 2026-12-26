@@ -15,6 +15,8 @@ import com.rosenii.mafari.browser.BrowserTab
 import com.rosenii.mafari.data.AppSettings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +37,10 @@ internal class BrowserNav(
     val pushPage: (AppRoute) -> Unit,
     val popPage: () -> Unit,
     val popToBrowser: () -> Unit,
+    /** 返回栈里是否有设置页 */
+    val isUnderSettings: () -> Boolean,
+    /** 一路弹回设置页 */
+    val popToSettings: () -> Unit,
     val openInBrowser: (String) -> Unit,
     /** 设置 → 关于 → 使用指南：回到浏览主界面并从第一步重放引导 */
     val onOpenGuide: () -> Unit,
@@ -44,6 +50,22 @@ internal class BrowserNav(
 
 @Composable
 internal fun BrowserNav.SubPage(route: AppRoute) {
+    // 只有从设置进入的二级页面带侧栏。进页面时记一次：退场动画期间返回栈变了也不跳版
+    val fromSettings = remember { route != AppRoute.Settings && route !is AppRoute.Reader && isUnderSettings() }
+    val host = LocalSettingsRailHost.current
+    val sub = if (fromSettings && host != null) {
+        SubPageRail(host, settings.blurEnabled) { index ->
+            host.tab.intValue = index
+            popToSettings()
+        }
+    } else {
+        null
+    }
+    CompositionLocalProvider(LocalSubPageRail provides sub) { SubPageContent(route) }
+}
+
+@Composable
+private fun BrowserNav.SubPageContent(route: AppRoute) {
     when (route) {
         AppRoute.Settings -> {
             val appCtx = LocalContext.current.applicationContext

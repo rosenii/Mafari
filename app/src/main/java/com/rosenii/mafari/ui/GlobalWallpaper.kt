@@ -40,16 +40,19 @@ internal fun Modifier.pageBackground(): Modifier {
     val surface = MiuixTheme.colorScheme.surface
     val scrimColor = WallpaperBlurCache.scrimColor(isAppDarkTheme())
     if (wallpaper == null) return background(surface)
+    val shift = LocalPageBackgroundShift.current
     return drawBehind {
         drawRect(surface)
         val bitmap = wallpaper.bitmap
         if (bitmap.width > 0 && bitmap.height > 0 && size.width > 0f && size.height > 0f) {
-            val scale = max(size.width / bitmap.width, size.height / bitmap.height)
+            val left = shift?.invoke() ?: 0f
+            val fullWidth = size.width + left
+            val scale = max(fullWidth / bitmap.width, size.height / bitmap.height)
             val dw = (bitmap.width * scale).roundToInt()
             val dh = (bitmap.height * scale).roundToInt()
             drawImage(
                 image = bitmap,
-                dstOffset = IntOffset(((size.width - dw) / 2f).roundToInt(), ((size.height - dh) / 2f).roundToInt()),
+                dstOffset = IntOffset(((fullWidth - dw) / 2f - left).roundToInt(), ((size.height - dh) / 2f).roundToInt()),
                 dstSize = IntSize(dw, dh),
                 filterQuality = FilterQuality.Medium,
             )

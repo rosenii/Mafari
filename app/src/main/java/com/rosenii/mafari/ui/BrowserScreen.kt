@@ -357,8 +357,12 @@ fun BrowserScreen(
     var showBookmarkCreate by ui::showBookmarkCreate
     // 二级页面返回栈：官方 miuix-nav NavDisplay。栈底是浏览主界面。
     val backStack = remember { navBackStackOf(AppRoute.Browser) }
+    val settingsRail = rememberSettingsRailHost()
     fun pushPage(route: AppRoute) {
-        if (backStack.lastOrNull() != route) backStack.add(route)
+        if (backStack.lastOrNull() == route) return
+        // 从外面重新进入设置时回到「通用」
+        if (route == AppRoute.Settings && route !in backStack) settingsRail.tab.intValue = SETTINGS_TAB_GENERAL
+        backStack.add(route)
     }
     fun popPage() {
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
@@ -769,6 +773,10 @@ fun BrowserScreen(
         pushPage = ::pushPage,
         popPage = ::popPage,
         popToBrowser = ::popToBrowser,
+        isUnderSettings = { AppRoute.Settings in backStack },
+        popToSettings = {
+            while (backStack.size > 1 && backStack.last() != AppRoute.Settings) backStack.removeAt(backStack.lastIndex)
+        },
         openInBrowser = ::openInBrowser,
         onOpenGuide = {
             // 先退回浏览主界面（引导只在 backStack 只剩主界面时摆放），再从第一步开始
@@ -801,6 +809,7 @@ fun BrowserScreen(
     CompositionLocalProvider(
         LocalGlobalWallpaper provides globalWallpaper,
         LocalCardBackdrop provides if (cardGlass) cardBackdrop else null,
+        LocalSettingsRailHost provides settingsRail,
     ) {
     if (cardGlass) {
         Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBackground())

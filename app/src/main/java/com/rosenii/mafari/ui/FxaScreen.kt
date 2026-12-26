@@ -68,7 +68,6 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdr
 import kotlinx.coroutines.launch
 import com.rosenii.mafari.ui.AppCard as Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -162,7 +161,7 @@ fun FxaScreen(
     BackHandler(enabled = loginUrl != null && webCanBack) { if (useGecko) geckoLogin?.goBack() else webView?.goBack() }
 
     CompositionLocalProvider(LocalLiquidBackdrop provides liquid) {
-        Scaffold(
+        SubPageScaffold(
             modifier = Modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
