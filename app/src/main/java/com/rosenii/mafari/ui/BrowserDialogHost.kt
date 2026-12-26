@@ -498,6 +498,26 @@ BrowserChunk {
             onDismiss = { requestSheetShow = false },
         )
 
+        // 网站设定（Sheet）
+        SiteSettingsSheet(
+            show = siteSheetShow,
+            backdrop = if (glassAvailable) glassBackdrop else null,
+            host = siteSheetHost,
+            isGecko = reqTab.isGecko,
+            settings = settings,
+            onChanged = {
+                siteSheetDirty = true
+                reqTab.applySiteProfile(siteSheetHost)
+            },
+            onDismiss = {
+                siteSheetShow = false
+                if (siteSheetDirty) {
+                    siteSheetDirty = false
+                    reqTab.refresh()
+                }
+            },
+        )
+
         // 嗅探到网页视频（NATIVE_PLAYER.md 阶段四）：不再主动弹「发现视频」提示，无论有没有开「自动悬浮播放」。
         //   开了「自动悬浮播放」：自动用原生播放器打开合格的正片；没开：什么都不做。
         //   想看本页发现的视频，点地址栏的媒体图标手动打开列表（sniffDialogShow 只由图标触发）。

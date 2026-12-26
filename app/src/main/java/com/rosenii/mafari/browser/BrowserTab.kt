@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.browser
 
+import com.rosenii.mafari.data.SiteSettings
 import com.rosenii.mafari.i18n.tr
 import com.rosenii.mafari.adblock.AdBlock
 import com.rosenii.mafari.adblock.AdBlockBridge
@@ -595,6 +596,7 @@ class BrowserTab(
         if (!h.isNullOrEmpty()) {
             pageHost = h
             applyMediaGesture()
+            applySiteProfile(h)
         }
     }
 
@@ -749,6 +751,7 @@ class BrowserTab(
         if (target.startsWith("http://", ignoreCase = true) || target.startsWith("https://", ignoreCase = true)) lastWebUrl = target
         // 用户自己打开 data: 页面（内嵌图片等）：刷新就是刷新它，不要回退到上一个网页
         else if (target.startsWith("data:", ignoreCase = true)) lastWebUrl = null
+        if (target.startsWith("http", ignoreCase = true)) applySiteProfile(runCatching { Uri.parse(target).host }.getOrNull().orEmpty())
         if (replace) ops.loadReplacing(target) else ops.load(target)
     }
 
@@ -949,6 +952,8 @@ class BrowserTab(
         // 主页（url 为空）或被主页盖住（parked）时，页面侧回调不得改写 url；引擎初始化产生的 about:blank 也忽略
         if (!parked && url.isNotEmpty() && !(isBlankPage(u) && !isBlankPage(url))) url = u
         pageHost = runCatching { Uri.parse(u).host }.getOrNull().orEmpty()
+        // 会话设置改了 UA 要重新加载一次才对当前页生效（值没变时不会再进来）
+        if (applySiteProfile(pageHost)) gecko?.reload()
         pageHasTopBar = false
         statusKeepLatched = false
         topBarChecked = false
@@ -1100,7 +1105,7 @@ class BrowserTab(
         val targetHost = runCatching { Uri.parse(target).host }.getOrNull().orEmpty()
         if (targetHost.isNotEmpty() && isSameSite(targetHost, from)) return false
         val open = onOpenInNewTab
-        when (redirectMode) {
+        when (effRedirectMode()) {
             1 -> {
                 if (open == null) return false
                 open(target)
@@ -1310,26 +1315,57 @@ class BrowserTab(
         }
     }
 
-    /** 应用 UA：桌面模式优先，其次设置里的自定义 UA，最后系统默认 */
-    fun applyUserAgent() {
+    /** 当前站点实际是否电脑模式：网站设定优先于标签页开关 */
+    internal fun effDesktop(host: String = pageHost): Boolean = SiteSettings.active(host)?.desktop ?: desktopMode
+
+    private fun effUa(host: String): String = SiteSettings.active(host)?.ua ?: customUserAgent
+
+    /** 上一次应用的（电脑模式, UA） */
+    private var appliedProfile = false to ""
+
+    /**
+     * 按 [host] 应用网站设定里的字体大小 / 图片 / UA / 电脑模式。
+     * @return UA 或电脑模式是否发生了变化
+     */
+    internal fun applySiteProfile(host: String): Boolean {
+        if (!isGecko) {
+            val wv = webViewOrNull ?: return false
+            val site = SiteSettings.active(host)
+            runCatching {
+                wv.settings.textZoom = site?.textZoom ?: WebViewDebug.pageZoom
+                wv.settings.blockNetworkImage = site?.images == false
+            }
+        }
+        if (appliedProfile == (effDesktop(host) to effUa(host))) return false
+        applyUserAgent(host)
+        return true
+    }
+
+    /** 应用 UA：桌面模式优先，其次网站设定 / 设置里的自定义 UA，最后系统默认 */
+    fun applyUserAgent(host: String = pageHost) {
+        val desktopOn = effDesktop(host)
+        val custom = effUa(host)
         if (isGecko) {
             // 引擎还没建（延迟创建 / 已回收）时什么都不做：ensureGecko 建好后会再调用一次
             gecko?.let { g ->
-                val desktop = desktopMode || customUserAgent == DESKTOP_UA
-                g.applyUserAgent(if (desktop) "" else customUserAgent, desktop)
+                val desktop = desktopOn || custom == DESKTOP_UA
+                g.applyUserAgent(if (desktop) "" else custom, desktop)
+                appliedProfile = desktopOn to custom
             }
             return
         }
+        if (desktopOn != appliedDesktop) applyDesktopLayout(desktopOn)
         val ua = when {
-            desktopMode -> desktopUserAgent()
-            customUserAgent.isBlank() -> defaultUserAgent
+            desktopOn -> desktopUserAgent()
+            custom.isBlank() -> defaultUserAgent
             // 「桌面 Chrome」预设：按本机 WebView 的 Chrome 大版本生成桌面 UA（之前被当成默认 UA，等于没生效）
-            customUserAgent == DESKTOP_UA -> desktopUserAgent()
-            else -> customUserAgent
+            custom == DESKTOP_UA -> desktopUserAgent()
+            else -> custom
         }
         runCatching { webView.settings.userAgentString = ua }
         // 请求头 Sec-CH-UA-Mobile / Sec-CH-UA-Platform 和 navigator.userAgentData 跟着 UA 走，别和 UA 字符串矛盾
         com.rosenii.mafari.engine.webview.UaClientHints.apply(webView.settings, ua, defaultUserAgent)
+        appliedProfile = desktopOn to custom
     }
 
     /**
@@ -1424,12 +1460,12 @@ class BrowserTab(
         // 例外网站：脚本是对所有站点注册的，所以把相关例外一并写进脚本，在页面里按 location.hostname 取生效模式
         fun excJs(key: String, global: Int): String {
             val obj = org.json.JSONObject()
-            GeckoSitePerms.exceptions.forEach { (host, m) ->
+            GeckoSitePerms.effectiveExceptions().forEach { (host, m) ->
                 m[key]?.let { v -> obj.put(host, v) }
             }
             return "var m=(($obj)[String(location.hostname).toLowerCase()])||$global;"
         }
-        fun hasExc(key: String) = GeckoSitePerms.exceptions.values.any { it.containsKey(key) }
+        fun hasExc(key: String) = GeckoSitePerms.effectiveExceptions().values.any { it.containsKey(key) }
         val script = buildString {
             if (webrtcDisabled) {
                 InjectAssets.read(appContext, "mafari_no_webrtc.js")?.let {
@@ -1566,6 +1602,7 @@ class BrowserTab(
 
     /** 安装 / 移除桌面模式脚本（viewport 重写、platform / 触控 / 媒体查询伪装），随该标签所有导航生效 */
     internal fun installDesktopScript(enabled: Boolean) {
+        appliedDesktop = enabled
         runCatching { desktopHandler?.remove() }
         desktopHandler = null
         if (!enabled) return
@@ -1576,13 +1613,9 @@ class BrowserTab(
         }.onFailure { Diag.log("desktop script install failed: ${it.message}") }
     }
 
-    fun toggleDesktopMode(enabled: Boolean) {
-        desktopMode = enabled
-        if (isGecko) {
-            applyUserAgent()
-            gecko?.reload()
-            return
-        }
+    private var appliedDesktop = false
+
+    private fun applyDesktopLayout(enabled: Boolean) {
         runCatching {
             webView.settings.apply {
                 useWideViewPort = true
@@ -1599,6 +1632,20 @@ class BrowserTab(
             }
         }
         installDesktopScript(enabled)
+    }
+
+    fun toggleDesktopMode(enabled: Boolean) {
+        // 本站在「网站设定」里指定了电脑模式时，菜单开关改的是本站的值
+        if (SiteSettings.active(pageHost)?.desktop != null) {
+            SiteSettings.update(pageHost) { it.copy(desktop = enabled) }
+        } else {
+            desktopMode = enabled
+        }
+        if (isGecko) {
+            applyUserAgent()
+            gecko?.reload()
+            return
+        }
         applyUserAgent()
         val target = com.rosenii.mafari.net.ech.EchLocal.toReal(webView.url) ?: url
         if (target.isNotBlank() && !target.startsWith("about:")) {

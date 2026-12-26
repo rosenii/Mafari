@@ -629,7 +629,11 @@ object AdBlock {
     }
 
 
-    private fun hostAllowed(host: String): Boolean = hostIn(fastAllow, host)
+    private fun hostAllowed(host: String): Boolean {
+        // 「网站设定」里指定了本站开 / 关时优先于白名单
+        com.rosenii.mafari.data.SiteSettings.adblockOverride(host)?.let { return !it }
+        return hostIn(fastAllow, host)
+    }
 
     /** host 或其任一父域名在 [set] 中。 */
     private fun hostIn(set: Set<String>, host: String): Boolean {

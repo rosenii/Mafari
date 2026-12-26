@@ -92,6 +92,7 @@ object GeckoSitePerms {
     private var prefs: SharedPreferences? = null
 
     fun load(context: Context) {
+        com.rosenii.mafari.data.SiteSettings.load(context)
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences("mafari_gecko_perms", Context.MODE_PRIVATE)
         prefs = p
@@ -134,7 +135,15 @@ object GeckoSitePerms {
     private fun norm(host: String) = host.trim().lowercase()
 
     /** 该站点对 [key] 的例外：1 允许 / 2 拒绝 / null 没有例外（走全局默认） */
-    fun override(host: String, key: String): Int? = exceptions[norm(host)]?.get(key)
+    fun override(host: String, key: String): Int? =
+        com.rosenii.mafari.data.SiteSettings.active(host)?.perms?.get(key) ?: exceptions[norm(host)]?.get(key)
+
+    /** 例外网站与「网站设定」合并后的结果（后者优先），供注入脚本使用 */
+    fun effectiveExceptions(): Map<String, Map<String, Int>> {
+        val out = HashMap<String, Map<String, Int>>(exceptions)
+        com.rosenii.mafari.data.SiteSettings.activePerms().forEach { (h, m) -> out[h] = out[h].orEmpty() + m }
+        return out
+    }
 
     /** 权限弹窗里勾选「记住此网站的选择」：[keys] 用逗号分隔（摄像头 + 麦克风一起问时有两项） */
     fun remember(host: String, keys: String, allow: Boolean) {

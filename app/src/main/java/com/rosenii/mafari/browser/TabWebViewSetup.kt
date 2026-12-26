@@ -304,6 +304,7 @@ internal fun BrowserTab.setupWebView() {
             reader.reset()
     translate.onNavigation()
             applyMediaGesture()
+            applySiteProfile(pageHost) // 前进后退 / 重定向的兜底：UA 变了 WebView 会自行重载
             // 新文档：上一页的顶栏探测结果和状态栏截图作废（否则旧的「带顶栏」会锁到新页面上）
             pageHasTopBar = false
             topBarMisses = 0
@@ -585,6 +586,13 @@ internal fun BrowserTab.setupWebView() {
                 request.requestHeaders?.get("DNT") == null && target != lastDntUrl
             ) {
                 lastDntUrl = target
+                view.loadUrl(target, extraRequestHeaders())
+                return true
+            }
+            // 目标站点的 UA / 电脑模式不同：先切换，再由我们发起加载
+            if (request.isForMainFrame && request.method == "GET" && !request.isRedirect &&
+                (scheme == "http" || scheme == "https") && applySiteProfile(request.url.host.orEmpty())
+            ) {
                 view.loadUrl(target, extraRequestHeaders())
                 return true
             }

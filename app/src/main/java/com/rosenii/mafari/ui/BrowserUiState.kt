@@ -74,6 +74,10 @@ internal class BrowserUiState {
     var geckoExtSheetShow by mutableStateOf(false)
     var webViewExtSheetShow by mutableStateOf(false)
     var requestSheetShow by mutableStateOf(false)
+    var siteSheetShow by mutableStateOf(false)
+    /** 网站设定面板打开时固定的目标站点；改过值则关闭时刷新页面 */
+    var siteSheetHost by mutableStateOf("")
+    var siteSheetDirty = false
     // 嗅探到网页视频时的提示（见 SniffDialog）
     var sniffDialogShow by mutableStateOf(false)
     /** 「发现视频」弹窗右上角「重新嗅探」：每点一次 +1，触发 YouTube 重新解析 + 页面脚本重扫；[sniffBusy] 期间按钮转圈 */

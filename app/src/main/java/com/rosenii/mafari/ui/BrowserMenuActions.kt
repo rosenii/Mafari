@@ -54,6 +54,8 @@ internal fun BrowserUiState.refreshScriptSheet(state: BrowserState) {
     t.queryMenuCommands { scriptMenuItems = it }
 }
 
+private fun hostName(url: String): String = Uri.parse(url).host.orEmpty().lowercase()
+
 /** 菜单功能的执行：底部「更多」菜单和首页「快捷菜单」共用。 */
 internal fun BrowserUiState.performMenuAction(
     action: MenuAction,
@@ -69,7 +71,24 @@ internal fun BrowserUiState.performMenuAction(
     when (action) {
         MenuAction.NewTab -> state.newTab()
         MenuAction.Incognito -> state.toggleIncognito()
-        MenuAction.Desktop -> tab.toggleDesktopMode(!tab.desktopMode)
+        MenuAction.Desktop -> tab.toggleDesktopMode(!tab.effDesktop())
+        MenuAction.SiteSettings -> {
+            val web = tab.url.startsWith("http://", true) || tab.url.startsWith("https://", true)
+            val host = if (web) hostName(tab.url) else ""
+            val toast = when {
+                host.isEmpty() -> tr("请先打开一个网页")
+                tab.incognito -> tr("无痕模式下不保存网站设定")
+                else -> null
+            }
+            if (toast != null) {
+                android.widget.Toast.makeText(context, toast, android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                com.rosenii.mafari.data.SiteSettings.load(context)
+                siteSheetHost = host
+                siteSheetDirty = false
+                siteSheetShow = true
+            }
+        }
         MenuAction.Find -> showFind = true
         // 页内翻译：弹出翻译面板（选翻译源 / 目标语言，开始 / 还原 / 切换原文）
         MenuAction.Translate -> if (tab.url.isNotBlank()) translateSheetShow = true

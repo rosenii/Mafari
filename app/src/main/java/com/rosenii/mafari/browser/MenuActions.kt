@@ -42,6 +42,8 @@ enum class MenuAction(
     NewTab("new_tab", tr("新建标签"), MiuixIcons.Symbol.Add.toImageVector()),
     Incognito("incognito", tr("无痕浏览"), MiuixIcons.Symbol.Hide.toImageVector()),
     Desktop("desktop", tr("桌面版"), MiuixIcons.Symbol.GridView.toImageVector()),
+    /** 网站设定：只对当前站点生效的内容 / 权限覆盖 */
+    SiteSettings("site_settings", tr("网站设定"), AppIcons.Globe),
     Find("find", tr("页内查找"), MiuixIcons.Symbol.Search.toImageVector()),
     Translate("translate", tr("翻译"), MiuixIcons.Symbol.Translate.toImageVector()),
     Favorite("favorite", tr("收藏"), MiuixIcons.Symbol.Favorites.toImageVector()),
@@ -118,6 +120,12 @@ class MenuOrderStore(context: Context) {
             val after = order.indexOf(MenuAction.ScriptMenu)
             order.add(if (after >= 0) after + 1 else order.size, MenuAction.GeckoExtensions)
         }
+        // 旧的自定义排序里没有「网站设定」：放到「桌面版」后面，而不是末尾
+        if (!prefs.getString(KEY, "").orEmpty().contains(MenuAction.SiteSettings.id) && MenuAction.SiteSettings !in hidden) {
+            order.remove(MenuAction.SiteSettings)
+            val after = order.indexOf(MenuAction.Desktop)
+            order.add(if (after >= 0) after + 1 else order.size, MenuAction.SiteSettings)
+        }
         // 「账户」默认紧跟在「设置」后面；不带 Firefox 同步的版本没有它（含旧偏好里残留的）
         if (EngineSupport.SYNC_BUNDLED) {
             if (MenuAction.Account !in order && MenuAction.Account !in hidden) {
@@ -150,7 +158,8 @@ class MenuOrderStore(context: Context) {
     companion object {
         /** 默认排序（四列宫格，自上而下）：其余功能依次排在后面。 */
         val DEFAULT_ORDER = listOf(
-            MenuAction.Favorite, MenuAction.History, MenuAction.Desktop, MenuAction.Settings,
+            MenuAction.Favorite, MenuAction.History, MenuAction.Desktop, MenuAction.SiteSettings,
+            MenuAction.Settings,
             MenuAction.Account, MenuAction.Translate, MenuAction.Speech, MenuAction.Incognito, MenuAction.AddToDesktop, MenuAction.Downloads,
             MenuAction.Scan, MenuAction.Home, MenuAction.ScriptMenu, MenuAction.GeckoExtensions, MenuAction.Refresh,
             MenuAction.Bookmarks, MenuAction.Bookshelf, MenuAction.OfflinePage,
@@ -172,7 +181,7 @@ const val HOME_QUICK_ROWS_MAX = 2
 private val QUICK_MENU_NEEDS_PAGE = setOf(
     MenuAction.Find, MenuAction.Translate, MenuAction.Favorite, MenuAction.Share, MenuAction.Refresh,
     MenuAction.CopyLink, MenuAction.External, MenuAction.AddToDesktop, MenuAction.Home, MenuAction.Requests,
-    MenuAction.Speech, MenuAction.OfflinePage,
+    MenuAction.Speech, MenuAction.OfflinePage, MenuAction.SiteSettings,
 )
 
 /** 快捷菜单里可以添加的功能（与底部「更多」菜单同一套，去掉依赖网页的和本安装包没有的） */

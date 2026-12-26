@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import com.rosenii.mafari.data.SiteSettings
 import com.rosenii.mafari.util.advancedMaterialSupported
 import com.rosenii.mafari.ext.ExtensionPermissionPrompt
 import kotlin.coroutines.resume
@@ -434,7 +435,9 @@ fun BrowserScreen(
     // 网页缩放（WebView 调试 → 网页缩放）→ 所有 WebView 标签页
     LaunchedEffect(com.rosenii.mafari.engine.webview.WebViewDebug.pageZoom, state.tabs.size) {
         val z = com.rosenii.mafari.engine.webview.WebViewDebug.pageZoom
-        state.tabs.forEach { t -> if (!t.isGecko) runCatching { t.webView.settings.textZoom = z } }
+        state.tabs.forEach { t ->
+            if (!t.isGecko) runCatching { t.webView.settings.textZoom = SiteSettings.active(t.pageHost)?.textZoom ?: z }
+        }
     }
 
     // 手动标记广告开关 → 所有标签页

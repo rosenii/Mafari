@@ -184,7 +184,7 @@ BrowserChunk {
                         scrollState = menuScroll,
                         labelFor = { action ->
                             if (action == MenuAction.Desktop) {
-                                if (tab.desktopMode) tr("移动版") else tr("桌面版")
+                                if (tab.effDesktop()) tr("移动版") else tr("桌面版")
                             } else if (action == MenuAction.Sync && MenuSyncState.syncing) {
                                 tr("同步中")
                             } else {

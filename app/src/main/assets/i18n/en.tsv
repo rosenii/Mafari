@@ -2823,3 +2823,21 @@ ECH 域名列表	ECH domain list
 使用 Firefox 官方 Sync 协议同步书签、历史记录、标签页和密码，账号数据端到端加密。\n\n【非绝对双向同步】书签、历史记录、密码只增不删。\n· 新增内容互相同步，密码修改以时间较新者为准。\n· 任一端删除，不会删除另一端。\n· 书签的重命名、移动不同步。\n· Firefox 的书签显示在「{0}」分组，本地书签推送到「移动设备书签」。\n· 密码仍只存放在本机加密库，这里只列站点和用户名；备注不会同步。\n· 在「已同步的内容」里手动删除的条目，本机和云端一起删除。\n· 退出登录不影响本机密码。	Syncs bookmarks, history, tabs and passwords with the official Firefox Sync protocol. Account data is end-to-end encrypted.\n\n[Absolute two-way sync · Off] Bookmarks, history and passwords are only added, never deleted.\n· New items sync both ways; the newer password change wins.\n· Deleting on one side does not delete on the other.\n· Bookmark renames and moves are not synced.\n· Firefox bookmarks appear in the "{0}" folder; local bookmarks are pushed to Mobile Bookmarks.\n· Passwords stay in the encrypted vault on this device; only sites and usernames are listed here. Notes are not synced.\n· Items you delete under Synced content are removed both here and in the cloud.\n· Signing out does not affect passwords on this device.
 展开侧栏	Expand sidebar
 收起侧栏	Collapse sidebar
+网站设定	Site settings
+重置	Reset
+内容	Content
+基本	General
+字体大小	Font size
+浏览器标识	User agent
+电脑模式	Desktop mode
+广告拦截	Ad blocking
+剪贴板	Clipboard
+打开应用	Open apps
+页面重定向	Page redirects
+优先询问	Ask first
+打开	On
+{0}（默认）	{0} (default)
+Gecko 内核不支持	Not supported by Gecko
+启用 "{0}" 的网站设定	Use site settings for "{0}"
+请先打开一个网页	Open a web page first
+无痕模式下不保存网站设定	Site settings aren't saved in incognito

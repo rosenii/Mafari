@@ -105,7 +105,7 @@ internal fun BrowserUiState.BindTabCallbacks(
         AdBlock.fpWebgl,
         AdBlock.fpAudio,
         AdBlock.fpFonts,
-        GeckoSitePerms.exceptions.toMap(), // 例外网站变化 → 重新生成 WebView 的隐私脚本
+        GeckoSitePerms.effectiveExceptions(), // 例外网站 / 网站设定变化 → 重新生成 WebView 的隐私脚本
     ) {
         tab.applyPrivacy(
             cookieMode = settings.cookieMode,
