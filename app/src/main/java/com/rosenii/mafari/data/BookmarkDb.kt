@@ -110,6 +110,30 @@ internal object BookmarkDb {
         )
     }
 
+    private const val META_HOME_ADDED = "home_added_ids"
+
+    /** 读「个人收藏以外、勾选加入首页」的书签 id 集合（本机保存，不参与 Floccus 同步）。 */
+    fun loadHomeAdded(db: SQLiteDatabase): Set<String> {
+        db.rawQuery("SELECT v FROM bookmark_meta WHERE k=?", arrayOf(META_HOME_ADDED)).use { c ->
+            if (!c.moveToFirst()) return emptySet()
+            return c.getString(0).split(',').filter { it.isNotBlank() }.toSet()
+        }
+    }
+
+    fun saveHomeAdded(db: SQLiteDatabase, ids: Set<String>) = inTransaction(db) {
+        db.execSQL(
+            "INSERT OR REPLACE INTO bookmark_meta(k,v) VALUES(?,?)",
+            arrayOf<Any?>(META_HOME_ADDED, ids.joinToString(",")),
+        )
+    }
+
+    /** 备份用：首页收藏栏的（移除名单, 添加名单），逗号分隔；界面里最新的那份优先，没有再读库。 */
+    fun exportHomeVisibility(context: Context): Pair<String, String>? {
+        FavoritesStore.current?.let { return it.homeHiddenIds.joinToString(",") to it.homeAddedIds.joinToString(",") }
+        val db = AppDatabase.get(context) ?: return null
+        return runCatching { loadHomeHidden(db).joinToString(",") to loadHomeAdded(db).joinToString(",") }.getOrNull()
+    }
+
     /** 备份用：首页书签分组配置的 JSON（界面里最新的那份优先，没有再读库；都没有返回 null）。 */
     fun exportHomeGroups(context: Context): String? {
         runCatching { FavoritesStore.current?.homeGroupsJson() }.getOrNull()?.let { return it }

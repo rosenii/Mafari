@@ -405,7 +405,9 @@ object BackupManager {
 
     /** 「mafari」里属于书签的键；其余键算应用设置 */
     // home_groups：首页「书签分组」配置（文件夹 id 顺序 + 弹窗排列方式）。id 指向文件夹注册表，所以和书签同一类别、同进同出
-    private val BOOKMARK_KEYS = setOf("favorites", "favorites_folders", "home_groups")
+    // home_hidden_ids / home_added_ids：哪些书签从首页收藏栏移除 / 勾选加入，按书签 id 记，也要同进同出
+    private val BOOKMARK_KEYS =
+        setOf("favorites", "favorites_folders", "home_groups", "home_hidden_ids", "home_added_ids")
 
     /** 数据实际存在数据库里的键：备份时从数据库导出，不读 SharedPreferences（迁移后那里是空的） */
     private val DB_BACKED = setOf(
@@ -520,6 +522,10 @@ object BackupManager {
                     add("mafari", "favorites", text(favorites), BackupCategory.BOOKMARKS)
                     add("mafari", "favorites_folders", text(folders), BackupCategory.BOOKMARKS)
                     BookmarkDb.exportHomeGroups(app)?.let { add("mafari", "home_groups", text(it), BackupCategory.BOOKMARKS) }
+                    BookmarkDb.exportHomeVisibility(app)?.let { (hidden, added) ->
+                        add("mafari", "home_hidden_ids", text(hidden), BackupCategory.BOOKMARKS)
+                        add("mafari", "home_added_ids", text(added), BackupCategory.BOOKMARKS)
+                    }
                 }
             }
         }

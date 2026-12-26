@@ -92,6 +92,10 @@ class FavoritesStore(context: Context) {
     var homeHiddenIds by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /** 「个人收藏」以外的分组里，勾选了「加入到首页收藏栏」的书签 id。 */
+    var homeAddedIds by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     /** 书签分组弹窗的排列方式：false 竖排（默认），true 横排。 */
     var groupPopupGrid by mutableStateOf(false)
         private set
@@ -101,6 +105,7 @@ class FavoritesStore(context: Context) {
         loadFolders()
         loadHomeGroups()
         loadHomeHidden()
+        loadHomeAdded()
         if (needsPersist) persist()
         if (!useDb) {
             // 旧版本的明文书签 / 旧算法套件的密文：读得出来就立即以当前套件重新加密一次（读不出来绝不覆盖）
@@ -233,14 +238,33 @@ class FavoritesStore(context: Context) {
     }
 
     private fun loadHomeHidden() {
-        val database = db
-        homeHiddenIds = if (useDb && database != null) {
-            runCatching { BookmarkDb.loadHomeHidden(database) }
-                .onFailure { Diag.log("bookmarks: load home hidden failed: ${it.message}") }
-                .getOrDefault(emptySet())
-        } else {
-            prefs.getString(KEY_HOME_HIDDEN, null).orEmpty().split(',').filter { it.isNotBlank() }.toSet()
+        homeHiddenIds = loadHomeIds(KEY_HOME_HIDDEN, BookmarkDb::loadHomeHidden, BookmarkDb::saveHomeHidden)
+    }
+
+    /**
+     * 读一份首页名单。SharedPreferences 里有值时它优先（备份恢复写回的，或加密库不可用期间存的），
+     * 导入加密库成功后删掉旧值；写库失败就留着，下次启动再导。
+     */
+    private fun loadHomeIds(
+        key: String,
+        fromDb: (SQLiteDatabase) -> Set<String>,
+        toDb: (SQLiteDatabase, Set<String>) -> Unit,
+    ): Set<String> {
+        val database = db?.takeIf { useDb }
+        val stored = prefs.getString(key, null)
+        if (stored != null) {
+            val ids = stored.split(',').filter { it.isNotBlank() }.toSet()
+            if (database != null) {
+                runCatching { toDb(database, ids) }
+                    .onSuccess { prefs.edit().remove(key).commit() }
+                    .onFailure { Diag.log("bookmarks: import $key failed: ${it.message}") }
+            }
+            return ids
         }
+        if (database == null) return emptySet()
+        return runCatching { fromDb(database) }
+            .onFailure { Diag.log("bookmarks: load $key failed: ${it.message}") }
+            .getOrDefault(emptySet())
     }
 
     private fun persistHomeHidden() {
@@ -256,27 +280,55 @@ class FavoritesStore(context: Context) {
         }
     }
 
-    /** 首页点 ×：只把书签从首页收藏栏移除，书签仍留在书签页（原分组）里。[index] 是总列表下标。 */
-    fun hideFromHome(index: Int) {
-        val f = items.getOrNull(index) ?: return
-        if (f.id in homeHiddenIds) return
-        homeHiddenIds = homeHiddenIds + f.id
-        persistHomeHidden()
+    private fun loadHomeAdded() {
+        homeAddedIds = loadHomeIds(KEY_HOME_ADDED, BookmarkDb::loadHomeAdded, BookmarkDb::saveHomeAdded)
     }
 
-    /** 编辑弹窗里的「加入到首页收藏栏」开关：[visible] = false 等同于首页点 ×。 */
-    fun setHomeVisible(id: String, visible: Boolean) {
-        if (visible) showOnHome(id) else if (id !in homeHiddenIds && items.any { it.id == id }) {
-            homeHiddenIds = homeHiddenIds + id
-            persistHomeHidden()
+    private fun persistHomeAdded() {
+        val snapshot = homeAddedIds
+        val database = db
+        if (useDb && database != null) {
+            AppDatabase.io.execute {
+                runCatching { BookmarkDb.saveHomeAdded(database, snapshot) }
+                    .onFailure { Diag.log("bookmarks: save home added failed: ${it.message}") }
+            }
+        } else {
+            prefs.edit().putString(KEY_HOME_ADDED, snapshot.joinToString(",")).apply()
         }
     }
 
-    /** 让之前从首页移除的书签重新出现在首页。 */
-    fun showOnHome(id: String) {
-        if (id !in homeHiddenIds) return
-        homeHiddenIds = homeHiddenIds - id
-        persistHomeHidden()
+    /** 这条书签现在是否在首页收藏栏：「个人收藏」默认在，其他分组要勾选过；移除过的都不在。 */
+    fun isOnHome(f: Favorite): Boolean =
+        f.id !in homeHiddenIds && (isProtectedGroup(f.group) || f.id in homeAddedIds)
+
+    /** 首页点 ×：只把书签从首页收藏栏移除，书签仍留在书签页（原分组）里。[index] 是总列表下标。 */
+    fun hideFromHome(index: Int) {
+        items.getOrNull(index)?.let { setHomeVisible(it.id, false) }
+    }
+
+    /** 弹窗里的「加入到首页收藏栏」勾选项；[visible] = false 等同于首页点 ×。要在书签的分组保存之后调用。 */
+    fun setHomeVisible(id: String, visible: Boolean) {
+        val f = items.firstOrNull { it.id == id } ?: return
+        val personal = isProtectedGroup(f.group)
+        // 「个人收藏」靠隐藏名单控制，其他分组靠添加名单控制
+        val hidden = when {
+            visible -> homeHiddenIds - id
+            personal -> homeHiddenIds + id
+            else -> homeHiddenIds
+        }
+        val added = when {
+            !visible -> homeAddedIds - id
+            !personal -> homeAddedIds + id
+            else -> homeAddedIds
+        }
+        if (hidden != homeHiddenIds) {
+            homeHiddenIds = hidden
+            persistHomeHidden()
+        }
+        if (added != homeAddedIds) {
+            homeAddedIds = added
+            persistHomeAdded()
+        }
     }
 
     private fun readLegacyHomeGroups(): BookmarkDb.HomeGroupConfig? {
@@ -353,14 +405,12 @@ class FavoritesStore(context: Context) {
         items.filter { (it.group.ifBlank { Favorite.GROUP_PERSONAL }) == group }
 
     /**
-     * 首页收藏：只取「个人收藏」分组的书签（全部返回，首页按「定制主页」里选的行数截取）。
+     * 首页收藏：「个人收藏」分组的书签 + 其他分组里勾选过的（全部返回，首页按「定制主页」里选的行数截取）。
      * 返回 (在总列表 [items] 里的下标, 书签)，首页的删除 / 排序 / 编辑都靠这个下标回到总列表。
      */
     fun homeEntries(): List<Pair<Int, Favorite>> =
         items.withIndex()
-            .filter { (_, f) ->
-                f.group.ifBlank { Favorite.GROUP_PERSONAL } == Favorite.GROUP_PERSONAL && f.id !in homeHiddenIds
-            }
+            .filter { (_, f) -> isOnHome(f) }
             .map { it.index to it.value }
 
     /** 「个人收藏」是系统保留分组：不能删除。 */
@@ -951,6 +1001,7 @@ class FavoritesStore(context: Context) {
         /** 首页书签分组配置的旧存储键（备份恢复写回 / 加密库不可用时使用），明文 JSON，见 [BookmarkDb.homeGroupsToJson]。 */
         private const val KEY_HOME_GROUPS = "home_groups"
         private const val KEY_HOME_HIDDEN = "home_hidden_ids"
+        private const val KEY_HOME_ADDED = "home_added_ids"
         /** 旧版本把首页分组 id 放在应用设置里的位置（升级 / 旧备份时一次性导入加密库） */
         private const val SETTINGS_PREFS = "mafari_settings"
         private const val LEGACY_SETTINGS_HOME_GROUP_IDS = "home_group_ids"
