@@ -19,6 +19,7 @@ import com.rosenii.mafari.adblock.AdBlock
 import com.rosenii.mafari.data.AppSettings
 import com.rosenii.mafari.data.SiteSettings
 import com.rosenii.mafari.data.UA_PRESETS
+import com.rosenii.mafari.engine.gecko.GeckoDebug
 import com.rosenii.mafari.engine.gecko.GeckoSitePerms
 import com.rosenii.mafari.engine.webview.WebViewDebug
 import com.rosenii.mafari.i18n.tr
@@ -79,10 +80,9 @@ fun SiteSettingsSheet(
                     on = on,
                     backdrop = backdrop,
                     title = tr("字体大小"),
-                    options = listOf(50, 75, 90, 100, 110, 125, 150, 175, 200).map { "$it%" to it },
-                    default = "${WebViewDebug.pageZoom}%",
+                    options = WebViewDebug.ZOOM_CHOICES.map { "$it%" to it },
+                    default = "${if (isGecko) GeckoDebug.pageZoom else WebViewDebug.pageZoom}%",
                     current = config.textZoom,
-                    supported = !isGecko,
                 ) { v -> save { it.copy(textZoom = v) } }
             }
             item {

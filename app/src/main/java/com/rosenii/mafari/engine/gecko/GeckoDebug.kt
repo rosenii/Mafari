@@ -170,8 +170,19 @@ object GeckoDebug {
         applyZoom()
     }
 
+    /** 「网站设定」里当前站点的缩放；null = 用全局 [pageZoom]。不落盘 */
+    private var siteZoom: Int? = null
+
+    /** devPixelsPerPx 是整个运行时共用的偏好：只能跟着「当前正在看的站点」切换 */
+    fun applySiteZoom(v: Int?) {
+        if (siteZoom == v) return
+        siteZoom = v
+        applyZoom()
+    }
+
     private fun applyZoom() {
-        GeckoPrefs.set(ZOOM_PREF, if (pageZoom == 100) GeckoPrefs.CLEAR else "%.2f".format(java.util.Locale.US, pageZoom / 100f))
+        val zoom = siteZoom?.coerceIn(25, 500) ?: pageZoom
+        GeckoPrefs.set(ZOOM_PREF, if (zoom == 100) GeckoPrefs.CLEAR else "%.2f".format(java.util.Locale.US, zoom / 100f))
     }
 
     fun updateSystemFont(v: Boolean) {

@@ -440,6 +440,30 @@ fun BrowserScreen(
         }
     }
 
+    // Gecko：「网站设定」的缩放跟随当前标签的站点；离开浏览器界面时还原全局值
+    if (EngineSupport.GECKO_BUNDLED) {
+        val zoomTab = state.activeTab
+        val siteZoom = if (zoomTab.isGecko && zoomTab.url.isNotBlank()) {
+            SiteSettings.active(android.net.Uri.parse(zoomTab.url).host.orEmpty())?.textZoom
+        } else {
+            null
+        }
+        val latestZoom by androidx.compose.runtime.rememberUpdatedState(siteZoom)
+        LaunchedEffect(siteZoom) { GeckoDebug.applySiteZoom(siteZoom) }
+        val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+        DisposableEffect(lifecycle) {
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) GeckoDebug.applySiteZoom(null)
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_START) GeckoDebug.applySiteZoom(latestZoom)
+            }
+            lifecycle.addObserver(observer)
+            onDispose {
+                lifecycle.removeObserver(observer)
+                GeckoDebug.applySiteZoom(null)
+            }
+        }
+    }
+
     // 手动标记广告开关 → 所有标签页
     LaunchedEffect(settings.adMarkLongPress, state.tabs.size) {
         state.tabs.forEach { it.adMarkLongPress = settings.adMarkLongPress }
@@ -760,9 +784,9 @@ fun BrowserScreen(
             tab.readerActive -> tab.exitReader()
             tab.canGoBack -> tab.goBack()
             // 唯一的空白无痕标签：关掉只会再冒出一个空白无痕标签（无痕模式要手动切换才退出），返回直接退出应用
-            tab.incognito && tab.isBlank && state.tabs.count { it.incognito } == 1 -> (context as? Activity)?.finish()
+            tab.incognito && tab.isBlank && state.tabs.count { it.incognito } == 1 -> BackExit.request(context)
             state.tabs.size > 1 -> state.closeTab(state.activeIndex)
-            else -> (context as? Activity)?.finish()
+            else -> BackExit.request(context)
         }
     }
 

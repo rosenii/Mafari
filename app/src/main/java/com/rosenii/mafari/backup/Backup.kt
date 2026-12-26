@@ -328,6 +328,8 @@ object BackupManager {
         "userscript_gm", // 脚本 GM_setValue 数据
         "mafari_ad_rules", // 去广告订阅 / 开关
         "mafari_menu", // 菜单配置
+        "mafari_site_settings", // 网站设定（按站点的内容 / 权限覆盖）
+        "mafari_gecko_perms", // 例外网站 + 网站权限全局默认（两个内核共用）
         "mafari_gecko_protect", // Gecko 高级保护
     )
 
@@ -432,7 +434,8 @@ object BackupManager {
         "mafari_ext" -> BackupCategory.SCRIPTS
         "userscript_gm" -> BackupCategory.SCRIPT_DATA
         "mafari_ad_rules" -> BackupCategory.ADBLOCK
-        "mafari_settings", "mafari_cookies", "mafari_menu", "mafari_gecko_protect" -> BackupCategory.SETTINGS
+        "mafari_settings", "mafari_cookies", "mafari_menu", "mafari_gecko_protect", "mafari_site_settings",
+        "mafari_gecko_perms" -> BackupCategory.SETTINGS
         else -> null
     }
 
