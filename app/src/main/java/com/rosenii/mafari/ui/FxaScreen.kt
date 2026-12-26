@@ -180,7 +180,7 @@ fun FxaScreen(
             if (url == null && (starting || ui is FxaUi.Authenticating)) {
                 // 取登录地址 / 回调已截获、等待登录完成：只画底色，不闪账号列表
                 Box(Modifier.fillMaxSize().background(surface))
-                return@Scaffold
+                return@SubPageScaffold
             }
             if (url != null && useGecko) {
                 androidx.compose.ui.viewinterop.AndroidView(
@@ -197,7 +197,7 @@ fun FxaScreen(
                         webCanBack = false
                     },
                 )
-                return@Scaffold
+                return@SubPageScaffold
             }
             if (url != null) {
                 // 玻璃顶栏要取样的 backdrop 图层只挂在后面这块纯色底上，不能挂在 WebView 上：
@@ -233,7 +233,7 @@ fun FxaScreen(
                         webCanBack = false
                     },
                 )
-                return@Scaffold
+                return@SubPageScaffold
             }
             LazyColumn(
                 modifier = Modifier
