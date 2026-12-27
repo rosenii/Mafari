@@ -187,6 +187,7 @@ object LiquidGlassMaterial : AppMaterial {
         val lp = LocalLiquidParams.current
         val panelColor = demoContainerColor(dark).liquidTint(lp)
         GlassDialog(
+            renderInRootScaffold = !LocalDialogInScaffold.current,
             onDismissRequest = onDismissRequest,
             show = show,
             backdrop = backdrop,

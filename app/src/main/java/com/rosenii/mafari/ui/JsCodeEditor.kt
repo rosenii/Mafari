@@ -387,7 +387,11 @@ internal fun JsEditorScreen(initial: String, onSave: (String) -> Unit, onCancel:
                                 isFillViewport = true
                                 clipToPadding = false
                                 addView(edit, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                                setOnScrollChangeListener { _, _, _, _, _ -> edit.scheduleRepaint() }
+                                setOnScrollChangeListener { _, _, y, _, _ ->
+                                    edit.scheduleRepaint()
+                                    // 原生 View 的滚动不走 nestedScroll，手动告诉顶栏内容已滚到下面，渐进模糊才会显示
+                                    scrollBehavior.state.contentOffset = -y.toFloat()
+                                }
                                 // 键盘弹出 / 收起后让光标仍可见
                                 addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
                                     if (bottom - top < oldBottom - oldTop) post { edit.bringPointIntoView(edit.selectionEnd) }
@@ -397,7 +401,7 @@ internal fun JsEditorScreen(initial: String, onSave: (String) -> Unit, onCancel:
                         update = { it.setPadding(0, topPx, 0, bottomPx) },
                     )
                 }
-                AppGlassDialog(
+                CompositionLocalProvider(LocalDialogInScaffold provides true) { AppGlassDialog(
                     show = showSearch,
                     title = tr("搜索"),
                     backdrop = if (glass) backdrop else null,
@@ -422,7 +426,7 @@ internal fun JsEditorScreen(initial: String, onSave: (String) -> Unit, onCancel:
                             }
                         }
                     }
-                }
+                } }
             }
         }
     }

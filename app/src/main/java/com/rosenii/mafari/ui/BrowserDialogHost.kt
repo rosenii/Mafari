@@ -467,7 +467,27 @@ BrowserChunk {
             ScriptMenuSheet(
                 show = scriptSheetShow,
                 backdrop = if (glassAvailable) glassBackdrop else null,
-                scripts = runningScripts,
+                // 运行中的脚本 + 匹配本页但被单独停用的脚本
+                scripts = if (!settings.scriptsEnabled) runningScripts else {
+                    val off = extensions.items.filter { !it.enabled && it.matches(state.activeTab.url) }
+                    val offIds = off.map { it.id }.toSet()
+                    runningScripts.filter { it.id !in offIds } + off.map {
+                        RunningScript(it.id, it.name.ifBlank { tr("未命名脚本") }, it.icon, it.sourceUrl, enabled = false)
+                    }
+                },
+                onScriptEnabledChange = { script, on ->
+                    extensions.setEnabled(script.id, on)
+                    val current = state.activeTab
+                    // 先同步给当前标签再刷新，不等重组后的 LaunchedEffect
+                    current.userScripts = extensions.items.toList()
+                    runningScripts = if (on) {
+                        runningScripts.filter { it.id != script.id } + script.copy(enabled = true)
+                    } else {
+                        runningScripts.filter { it.id != script.id }
+                    }
+                    scriptMenuItems = scriptMenuItems.filter { !it.id.startsWith(script.id + ":") }
+                    runCatching { current.refresh() }
+                },
                 bridgeMode = scriptBridgeMode,
                 commands = scriptMenuItems,
                 scriptsEnabled = settings.scriptsEnabled,

@@ -71,6 +71,8 @@ data class RunningScript(
     val icon: String,
     val iconBase: String = "",
     val iconFallbackHost: String = "",
+    /** false = 被单独停用；仍列在菜单里，方便重新打开 */
+    val enabled: Boolean = true,
 )
 
 private val OnlineGreen = Color(0xFF34C759)
@@ -80,6 +82,7 @@ private val NO_MENU_TEXT: String get() = tr("脚本未注册快捷菜单")
  * 脚本快捷菜单（底部 Sheet）。
  * - 标题 + 绿点副标题「N个脚本运行中 · 运行环境（隔离世界 / 页面内）」，右上角一键启停开关
  * - 下方为当前页面运行的脚本：图标 + 标题（过长滚动）+ 下拉框，下拉里是该脚本注册的快捷命令
+ * - 每行末尾是该脚本单独的启停开关；停用的脚本仍列出
  * - 一键关闭后脚本列表整体置灰、不可操作
  */
 @Composable
@@ -92,6 +95,7 @@ fun ScriptMenuSheet(
     scriptsEnabled: Boolean,
     onScriptsEnabledChange: (Boolean) -> Unit,
     onRunCommand: (ScriptMenuCommand) -> Unit,
+    onScriptEnabledChange: (RunningScript, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AppBottomSheet(
@@ -139,7 +143,7 @@ fun ScriptMenuSheet(
                             text = if (scriptsEnabled) {
                                 // 运行环境：隔离世界通道（中继 + 私有通道）/ 页面内桥（MafariGM 挂在页面世界）
                                 val env = if (inPage) tr("页面内桥") else tr("隔离世界通道")
-                                tr("{0}个脚本运行中", scripts.size) + " · " + env
+                                tr("{0}个脚本运行中", scripts.count { it.enabled }) + " · " + env
                             } else tr("脚本已停用"),
                             fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -196,7 +200,7 @@ fun ScriptMenuSheet(
                         .heightIn(max = 380.dp + insets.bottom),
                 ) {
                     // 标题区宽度：整行减去 外边距 / 图标 / 箭头，保证 marquee 有确定宽度
-                    val nameWidth = (maxWidth - 24.dp - 30.dp - 8.dp - 44.dp).coerceAtLeast(80.dp)
+                    val nameWidth = (maxWidth - 24.dp - 30.dp - 8.dp - 44.dp - 64.dp).coerceAtLeast(80.dp)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -206,14 +210,28 @@ fun ScriptMenuSheet(
                     ) {
                         scripts.forEach { script ->
                             val own = commands.filter { it.id.startsWith(script.id + ":") }
-                            ScriptRow(
-                                script = script,
-                                commands = own,
-                                enabled = scriptsEnabled,
-                                nameWidth = nameWidth,
-                                backdrop = backdrop,
-                                onRunCommand = onRunCommand,
-                            )
+                            key(script.id) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.weight(1f).alpha(if (script.enabled) 1f else 0.5f)) {
+                                        ScriptRow(
+                                            script = script,
+                                            commands = if (script.enabled) own else emptyList(),
+                                            enabled = scriptsEnabled && script.enabled,
+                                            nameWidth = nameWidth,
+                                            backdrop = backdrop,
+                                            onRunCommand = onRunCommand,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    AppSwitch(
+                                        checked = script.enabled,
+                                        // 总开关关闭时单项开关不可操作
+                                        onCheckedChange = { onScriptEnabledChange(script, it) },
+                                        enabled = scriptsEnabled,
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                }
+                            }
                         }
                     }
                 }

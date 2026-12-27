@@ -416,6 +416,12 @@ fun appPopupVisuals(sampling: Boolean = true): GlassPopupVisuals {
 }
 
 /** 按当前「模糊效果」设置取材质。 */
+/**
+ * 页面本身在独立的 Dialog 窗口里时置 true：对话框改画在当前 Scaffold，
+ * 否则会挂到主窗口的根 Scaffold 上，被这层窗口整个盖住。
+ */
+internal val LocalDialogInScaffold = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 fun currentMaterial(): AppMaterial = when (LocalBlurMode.current) {
     BLUR_LIQUID -> LiquidGlassMaterial
@@ -449,6 +455,7 @@ open class MiuixGlassMaterialBase(private val sampling: Boolean) : AppMaterial {
             }
         }
         GlassDialog(
+            renderInRootScaffold = !LocalDialogInScaffold.current,
             onDismissRequest = onDismissRequest,
             show = show,
             backdrop = bd(backdrop),
