@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import top.yukonga.miuix.kmp.icon.symbol.Maintenance
 import top.yukonga.miuix.kmp.icon.symbol.Bookmark
 import top.yukonga.miuix.kmp.icon.symbol.BookCourseSchedule
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -161,6 +162,7 @@ object AppIcons {
     }
 
     /** 书签：miuix Bookmark。 */
+    val Maintenance: ImageVector by lazy { MiuixIcons.Symbol.Maintenance.toImageVector() }
     val Bookmark: ImageVector by lazy { MiuixIcons.Symbol.Bookmark.toImageVector() }
 
     /** 图钉（置顶）：上宽下窄的钉头 + 一根针，描边风格；使用时可旋转 45° 做成斜插的图钉。 */

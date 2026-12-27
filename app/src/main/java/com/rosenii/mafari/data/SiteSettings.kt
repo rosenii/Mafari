@@ -24,6 +24,9 @@ object SiteSettings {
         val desktop: Boolean? = null,
         val images: Boolean? = null,
         val adblock: Boolean? = null,
+        val javaScript: Boolean? = null,
+        /** 返回不重载（前进后退缓存） */
+        val backCache: Boolean? = null,
         /** 权限 key（见 GeckoSitePerms）→ 0 询问 / 1 允许 / 2 拒绝 */
         val perms: Map<String, Int> = emptyMap(),
     )
@@ -54,6 +57,8 @@ object SiteSettings {
                     desktop = if (o.has("desktop")) o.getBoolean("desktop") else null,
                     images = if (o.has("images")) o.getBoolean("images") else null,
                     adblock = if (o.has("adblock")) o.getBoolean("adblock") else null,
+                    javaScript = if (o.has("js")) o.getBoolean("js") else null,
+                    backCache = if (o.has("bfcache")) o.getBoolean("bfcache") else null,
                     perms = perms?.keys()?.asSequence()?.associateWith { perms.getInt(it) }.orEmpty(),
                 )
             }
@@ -100,6 +105,8 @@ object SiteSettings {
             c.desktop?.let { o.put("desktop", it) }
             c.images?.let { o.put("images", it) }
             c.adblock?.let { o.put("adblock", it) }
+            c.javaScript?.let { o.put("js", it) }
+            c.backCache?.let { o.put("bfcache", it) }
             if (c.perms.isNotEmpty()) o.put("perms", JSONObject(c.perms))
             root.put(host, o)
         }

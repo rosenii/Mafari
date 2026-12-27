@@ -22,7 +22,7 @@ object AmoClient {
 
     suspend fun search(query: String): Result<List<AmoAddon>> = withContext(Dispatchers.IO) {
         runCatching {
-            val url = "$AMO_API/search/?app=android&type=extension&sort=users&page_size=20&lang=zh-CN&q=" +
+            val url = "$AMO_API/search/?type=extension&sort=users&page_size=20&lang=zh-CN&q=" +
                 URLEncoder.encode(query, "UTF-8")
             val results = JSONObject(httpGet(url)).optJSONArray("results") ?: return@runCatching emptyList()
             (0 until results.length()).mapNotNull { parseAddon(results.getJSONObject(it)) }
@@ -78,6 +78,8 @@ object AmoClient {
             summary = localized(o, "summary").replace(Regex("<[^>]+>"), "").trim(),
             iconUrl = str(o, "icon_url"),
             xpiUrl = xpi,
+            // compatibility 里没有 android = 开发者只声明了桌面版；字段缺失时不提醒
+            androidSupported = current.optJSONObject("compatibility")?.has("android") ?: true,
             version = str(current, "version"),
             users = o.optLong("average_daily_users"),
             rating = o.optJSONObject("ratings")?.optDouble("average", 0.0) ?: 0.0,

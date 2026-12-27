@@ -62,6 +62,10 @@ object GeckoRuntimeHolder {
     /** 已创建则返回，不会为了「看一眼」而启动 Gecko */
     fun peek(): GeckoRuntime? = runtime
 
+    /** 运行时创建时记下的应用 Context（拓展弹出页回传文件时用） */
+    @Volatile var appContext: Context? = null
+        private set
+
     /** 必须在主线程调用 */
     fun get(context: Context): GeckoRuntime {
         runtime?.let { return it }
@@ -77,6 +81,7 @@ object GeckoRuntimeHolder {
             GeckoDebug.prepareSystemFont()
             val settings = builder.build()
             val created = GeckoRuntime.create(context.applicationContext, settings)
+            appContext = context.applicationContext
             runtime = created
             // 「Gecko 高级保护」里的设置（ETP 档位 / 安全 DNS…）+ 之前记下的 about:config 偏好，此刻统一写入
             GeckoProtection.load(context)
@@ -633,6 +638,14 @@ class GeckoTabEngine(
             st.setUserAgentOverride(customUa.ifBlank { null })
         }
     }
+
+    /** 按会话开关 JavaScript，重新加载后生效。@return 值是否变了 */
+    fun applyJavaScript(enabled: Boolean): Boolean = runCatching {
+        val st = session.settings
+        if (st.allowJavascript == enabled) return false
+        st.setAllowJavascript(enabled)
+        true
+    }.getOrDefault(false)
 
     /** 深浅色：Gecko 的 prefers-color-scheme 是运行时级别的 */
     fun applyTheme(dark: Boolean) {

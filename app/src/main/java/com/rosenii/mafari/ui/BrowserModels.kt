@@ -61,6 +61,8 @@ internal fun resolvePickerMimeTypes(types: List<String>): List<String> {
         if (mime == null || mime == "*/*" || !mimeRe.matches(mime)) return emptyList()
         out.add(mime)
     }
+    // 不少文件应用把 .json 标成别的类型：一起放开，免得导出的配置文件被灰掉
+    if ("application/json" in out) out.addAll(listOf("application/octet-stream", "text/plain"))
     return out.toList()
 }
 

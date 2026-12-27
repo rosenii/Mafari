@@ -11,6 +11,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.ImageBitmap
 import com.rosenii.mafari.net.AmoAddon
 import com.rosenii.mafari.net.AmoClient
+import com.rosenii.mafari.sync.BookmarksBridge
 import com.rosenii.mafari.engine.gecko.GeckoExtItem
 import com.rosenii.mafari.engine.gecko.GeckoExtensionStore
 import com.rosenii.mafari.i18n.tr
@@ -66,7 +67,18 @@ class GeckoExtBackend : ExtManagerBackend {
 
     override suspend fun updateAll(context: Context): Pair<Int, Int> = store.updateAll(context)
 
-    override suspend fun searchStore(query: String): Result<List<AmoAddon>> = AmoClient.search(query)
+    override suspend fun searchStore(query: String): Result<List<AmoAddon>> {
+        // Floccus 安装时会打补丁适配，不提示「可能不兼容」
+        val found = AmoClient.search(query).map { list ->
+            list.map { if (it.guid == BookmarksBridge.EXT_ID) it.copy(androidSupported = true) else it }
+        }
+        // Floccus 在商店里没标记支持 Android，排序靠后时不易找到；本应用安装时会适配，单独取回置顶
+        val q = query.trim().lowercase()
+        if (q.length < 4 || !("floccus".startsWith(q) || "floccus" in q)) return found
+        val floccus = AmoClient.resolvePage("https://addons.mozilla.org/firefox/addon/floccus/").getOrNull()
+            ?: return found
+        return Result.success(listOf(floccus.copy(androidSupported = true)) + found.getOrDefault(emptyList()).filter { it.id != floccus.id })
+    }
 
     override suspend fun resolveStorePage(url: String): Result<AmoAddon?> = AmoClient.resolvePage(url)
 

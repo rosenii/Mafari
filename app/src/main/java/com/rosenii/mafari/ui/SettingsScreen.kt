@@ -342,6 +342,8 @@ fun SettingsScreen(
                                 onClick = { searchExpanded = true },
                                 backdrop = if (glass) liquidBackdrop else null,
                                 surfaceVisible = topScrolled,
+                                // 与右侧按钮保持和其他页面一致的 8dp 间距
+                                modifier = Modifier.padding(end = 8.dp),
                             ) { SettingsSearchIcon(22.dp) }
                         }
                         LiquidGlassButton(

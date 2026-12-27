@@ -202,7 +202,8 @@ internal fun BrowserUiState.BindTabCallbacks(
                             }
                             .onFailure {
                                 if (it.message != tr("已取消安装")) {
-                                    android.widget.Toast.makeText(context, it.message ?: tr("安装失败"), android.widget.Toast.LENGTH_SHORT).show()
+                                    val msg = com.rosenii.mafari.net.InstallFailureHint.message(link, it.message ?: tr("安装失败"))
+                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
                                 }
                             }
                     } finally {

@@ -393,6 +393,8 @@ class MainActivity : ComponentActivity() {
                 else -> null
             }
         }.distinct()
-        return mapped.toTypedArray().ifEmpty { arrayOf("*/*") }
+        // 不少文件应用把 .json 标成别的类型：一起放开，免得导出的配置文件被灰掉
+        val all = if ("application/json" in mapped) mapped + listOf("application/octet-stream", "text/plain") else mapped
+        return all.distinct().toTypedArray().ifEmpty { arrayOf("*/*") }
     }
 }

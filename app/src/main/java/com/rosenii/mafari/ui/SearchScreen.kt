@@ -395,7 +395,7 @@ private fun SearchLoadingRow() {
 }
 
 /**
- * 地址栏上方常用后缀胶囊：https://、www.、.com、.cn、/、?、.
+ * 地址栏上方常用后缀胶囊：https://、www.、.com、:、/、?、.
  * 使用材质抽象层的 AppChip，跟随柔光玻璃 / 液态玻璃 / 磨砂 / 纯色设置。
  */
 @Composable
@@ -404,7 +404,7 @@ internal fun SearchSuffixChips(
     liquidBackdrop: com.kyant.backdrop.Backdrop?,
     modifier: Modifier = Modifier,
 ) {
-    val suffixes = remember { listOf("https://", "www.", ".com", ".cn", "/", "?", ".") }
+    val suffixes = remember { listOf("https://", "www.", ".com", ":", "/", "?", ".") }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,

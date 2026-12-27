@@ -5,6 +5,8 @@
 
 package com.rosenii.mafari.browser
 
+import androidx.webkit.WebViewFeature
+import androidx.webkit.WebSettingsCompat
 import com.rosenii.mafari.data.SiteSettings
 import com.rosenii.mafari.i18n.tr
 import com.rosenii.mafari.adblock.AdBlock
@@ -1324,21 +1326,35 @@ class BrowserTab(
     private var appliedProfile = false to ""
 
     /**
-     * 按 [host] 应用网站设定里的字体大小 / 图片 / UA / 电脑模式。
-     * @return UA 或电脑模式是否发生了变化
+     * 按 [host] 应用网站设定里的内容与高级项。
+     * @return 是否有需要重新发起加载 / 刷新才能生效的变化（UA、电脑模式、Gecko 的 JavaScript）
      */
     internal fun applySiteProfile(host: String): Boolean {
-        if (!isGecko) {
+        val site = SiteSettings.active(host)
+        var changed = false
+        if (isGecko) {
+            changed = gecko?.applyJavaScript(site?.javaScript != false) == true
+        } else {
             val wv = webViewOrNull ?: return false
-            val site = SiteSettings.active(host)
             runCatching {
                 wv.settings.textZoom = site?.textZoom ?: WebViewDebug.pageZoom
                 wv.settings.blockNetworkImage = site?.images == false
+                wv.settings.javaScriptEnabled = site?.javaScript != false
+            }
+            runCatching {
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)) {
+                    val on = site?.backCache != false
+                    if (WebSettingsCompat.getBackForwardCacheEnabled(wv.settings) != on) {
+                        WebSettingsCompat.setBackForwardCacheEnabled(wv.settings, on)
+                    }
+                }
             }
         }
-        if (appliedProfile == (effDesktop(host) to effUa(host))) return false
-        applyUserAgent(host)
-        return true
+        if (appliedProfile != (effDesktop(host) to effUa(host))) {
+            applyUserAgent(host)
+            changed = true
+        }
+        return changed
     }
 
     /** 应用 UA：桌面模式优先，其次网站设定 / 设置里的自定义 UA，最后系统默认 */

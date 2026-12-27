@@ -295,7 +295,6 @@ internal fun MenuGrid(
     val menuContext = LocalContext.current
     val cellHeight = 88.dp
     val dividerHeight = 30.dp
-    val columns = 4
     val purple = MenuIncognitoPurple
     val amber = Color(0xFFFFB300)
     val lightBlue = Color(0xFF5AC8FA)
@@ -357,6 +356,8 @@ internal fun MenuGrid(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // 每行个数随可用宽度增加：每格至少 80dp，窄屏保持 4 个
+        val columns = (maxWidth / 80.dp).toInt().coerceAtLeast(4)
         val cellWidthPx = with(density) { (maxWidth / columns).toPx() }
         val cellHeightPx = with(density) { cellHeight.toPx() }
         val dividerPx = with(density) { dividerHeight.toPx() }

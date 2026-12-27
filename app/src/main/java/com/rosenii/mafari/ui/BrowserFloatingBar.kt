@@ -5,6 +5,10 @@
 
 package com.rosenii.mafari.ui
 
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
@@ -168,9 +172,27 @@ internal fun BoxScope.BrowserFloatingBar(
     }
     // 栏（含快捷输入胶囊）的实测高度：搜索页按它让位，避免列表与栏重叠
     var barStackPx by remember { mutableIntStateOf(0) }
+    // 全屏搜索页盖在网页 / 首页之上、地址栏之下：输入时栏和快捷胶囊要采样它（最上层内容），
+    // 否则取到的是被它挡住的页面
+    val searchBackdrop = rememberLayerBackdrop()
+    val searchLiquidBackdrop = rememberKyantBackdrop()
+    val overlaySampling = editing && SearchUiSettings.master
+    val barGlass = if (overlaySampling) searchBackdrop else glassBackdrop
+    val barLiquid = if (overlaySampling) searchLiquidBackdrop else barLiquidBackdrop
     // 编辑地址：全屏搜索页 + 当前引擎建议 + 本地历史。底栏与后缀胶囊仍画在它上面，
     // 输入框保持在原来的 AddressField 里，输入法不会因为出现第二个文本框而丢组合串 / 光标。
-    if (searchRevealActive) {
+    // 「搜索建议」总开关关闭：不出全屏搜索页，只留一层透明热区，点栏以外的地方收起键盘
+    if (editing && !SearchUiSettings.master) {
+        Box(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTapGestures {
+                    editing = false
+                    focus.clearFocus()
+                }
+            },
+        )
+    }
+    if (searchRevealActive && SearchUiSettings.master) {
         val historyStore = remember(context) { context.applicationContext.appContainer.history }
         val favoriteStore = remember(context) { context.applicationContext.appContainer.favorites }
         FullScreenSearch(
@@ -215,7 +237,15 @@ internal fun BoxScope.BrowserFloatingBar(
                 val progress = if (editing && raw <= 0.001f) 1f else raw
                 translationY = if (style.docked) 0f else -(1f - progress) * size.height
                 alpha = (progress * 1.25f).coerceIn(0f, 1f)
-            },
+            }.then(
+                if (glassAvailable) {
+                    Modifier.layerBackdrop(searchBackdrop).then(
+                        if (settings.liquidGlass) Modifier.kyantLayerBackdrop(searchLiquidBackdrop) else Modifier,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         )
     }
 
@@ -371,11 +401,11 @@ internal fun BoxScope.BrowserFloatingBar(
                         modifier = Modifier
                             .fillMaxSize()
                             .glassBar(
-                                backdrop = glassBackdrop,
+                                backdrop = barGlass,
                                 corner = 24.dp,
                                 blurEnabled = settings.blurEnabled,
                                 textureBlurEnabled = glassAvailable,
-                                liquid = if (settings.liquidGlass) barLiquidBackdrop else null,
+                                liquid = if (settings.liquidGlass) barLiquid else null,
                             ),
                     )
                     Icon(
@@ -490,14 +520,14 @@ internal fun BoxScope.BrowserFloatingBar(
         // 快捷输入胶囊放在底栏同一列里，紧贴地址栏：靠下在上方，靠上在下方；随底栏一起做键盘避让 / 收起动画
         val quickChips: @Composable () -> Unit = {
         if (quickInputShown && SearchUiSettings.master && SearchUiSettings.quickInput) {
-            CompositionLocalProvider(LocalPageGlassBackdrop provides glassBackdrop) {
+            CompositionLocalProvider(LocalPageGlassBackdrop provides barGlass) {
                 SearchSuffixChips(
                     onInsert = { suffix ->
                         address += suffix
                         addressDirty = true
                         editing = true
                     },
-                    liquidBackdrop = if (settings.liquidGlass) barLiquidBackdrop else null,
+                    liquidBackdrop = if (settings.liquidGlass) barLiquid else null,
                     modifier = Modifier
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
@@ -539,10 +569,10 @@ internal fun BoxScope.BrowserFloatingBar(
                     style.surface(
                         modifier = Modifier,
                         edge = barEdge,
-                        backdrop = glassBackdrop,
+                        backdrop = barGlass,
                         blurEnabled = settings.blurEnabled,
                         textureBlurEnabled = glassAvailable,
-                        liquid = if (settings.liquidGlass) barLiquidBackdrop else null,
+                        liquid = if (settings.liquidGlass) barLiquid else null,
                     ),
                 ),
         )
@@ -570,8 +600,8 @@ internal fun BoxScope.BrowserFloatingBar(
             ) {
             SplitBar(
                 metrics = metrics.scaledBy(1f / SplitBarScale),
-                backdrop = glassBackdrop,
-                liquid = if (settings.liquidGlass) barLiquidBackdrop else null,
+                backdrop = barGlass,
+                liquid = if (settings.liquidGlass) barLiquid else null,
                 blurEnabled = settings.blurEnabled,
                 textureBlurEnabled = glassAvailable,
                 address = displayAddress,
@@ -656,9 +686,9 @@ internal fun BoxScope.BrowserFloatingBar(
             expandProgress = if (expandOnEdit) editExpand.asState() else null,
             metrics = metrics,
             blurEnabled = settings.blurEnabled,
-            liquid = if (settings.liquidGlass) barLiquidBackdrop else null,
+            liquid = if (settings.liquidGlass) barLiquid else null,
             textureBlurEnabled = glassAvailable,
-            backdrop = glassBackdrop,
+            backdrop = barGlass,
             address = displayAddress,
             loading = tab.loading,
             // 阅读模式中「后退」= 退出阅读模式，所以即使没有历史也可点

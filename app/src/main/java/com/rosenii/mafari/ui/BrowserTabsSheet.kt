@@ -57,6 +57,19 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
  */
 
 /** 打开标签页列表时定位到当前标签：已完整可见就不动，否则才滚过去；之后切换标签再动画滚动。 */
+/**
+ * 卡片样式每行个数：弹层最宽 [BottomSheetDefaults.maxWidth]，卡片至少 140dp（另加 15dp 间距），最少 2 个。
+ * 列表和「滚到当前标签」共用同一个算法。
+ */
+@Composable
+private fun tabCardColumns(): Int {
+    val width = minOf(
+        LocalConfiguration.current.screenWidthDp,
+        top.yukonga.miuix.kmp.layout.BottomSheetDefaults.maxWidth.value.toInt(),
+    )
+    return ((width - 15) / 155).coerceAtLeast(2)
+}
+
 @Composable
 internal fun TabsAutoScroll(
     sheetOpen: Boolean,
@@ -67,10 +80,11 @@ internal fun TabsAutoScroll(
     settings: AppSettings,
 ) {
     var tabsOpenScrolled by remember { mutableStateOf(false) }
+    val columns = tabCardColumns()
     // 列表第一项可能是「其他设备的标签页」框（lite / 没有时没有这一项）：标签行的下标整体后移一位。
     // 用 rememberUpdatedState 而不是放进 LaunchedEffect 的 key：同步完成后框才出现时，不会重新滚动打断用户
     val bannerOffset by rememberUpdatedState(if (syncedTabsFromOtherDevices(settings).isEmpty()) 0 else 1)
-    LaunchedEffect(sheetOpen, tabsPage, state.activeIndex, tabsStyle) {
+    LaunchedEffect(sheetOpen, tabsPage, state.activeIndex, tabsStyle, columns) {
         if (!sheetOpen) {
             tabsOpenScrolled = false
             return@LaunchedEffect
@@ -79,7 +93,7 @@ internal fun TabsAutoScroll(
         val visible = state.tabs.withIndex().filter { it.value.incognito == pageIncognito }
         val pos = visible.indexOfFirst { it.index == state.activeIndex }
         if (pos >= 0) {
-            val row = (if (tabsStyle == 1) pos / 2 else pos) + bannerOffset
+            val row = (if (tabsStyle == 1) pos / columns else pos) + bannerOffset
             if (!tabsOpenScrolled) {
                 // 刚打开：弹层还在滑入，直接定位，不在动画期间再跑一段滚动动画。
                 // 先回到顶部（列表状态跨次打开保留），当前标签所在行已经完整可见就不动，
@@ -176,6 +190,7 @@ internal fun TabsSheetBody(
     val pageIncognito = tabsPage == 1
     val visibleTabs = state.tabs.withIndex().filter { it.value.incognito == pageIncognito }
     val cardStyle = settings.tabsStyle == 1
+    val columns = tabCardColumns()
     // 懒加载：只组合/绘制可见行（最多 99 个标签时不再一次性全部组合）
     // 其他设备的标签页：没有同步 / 没有其他设备的标签页时为空，整个框不出现
     val syncedTabs = syncedTabsFromOtherDevices(settings)
@@ -237,7 +252,7 @@ internal fun TabsSheetBody(
         }
         if (cardStyle) {
             items(
-                items = visibleTabs.chunked(2),
+                items = visibleTabs.chunked(columns),
                 key = { row -> row.first().value.id },
                 contentType = { "tabCardRow" },
             ) { rowItems ->
@@ -264,7 +279,7 @@ internal fun TabsSheetBody(
                             },
                         )
                     }
-                    repeat(2 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         } else {

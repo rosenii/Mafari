@@ -567,6 +567,18 @@ private fun ScriptDialog(
     var code by remember(initial) { mutableStateOf(initial?.code ?: "") }
     var match by remember(initial) { mutableStateOf(initial?.match ?: "") }
     var enabled by remember(initial) { mutableStateOf(initial?.enabled ?: true) }
+    var fullScreen by remember(initial, show) { mutableStateOf(false) }
+
+    if (show && fullScreen) {
+        JsEditorScreen(
+            initial = code,
+            onSave = {
+                code = it
+                fullScreen = false
+            },
+            onCancel = { fullScreen = false },
+        )
+    }
 
     AppGlassDialog(
         show = show,
@@ -592,13 +604,32 @@ private fun ScriptDialog(
                 singleLine = true,
             )
             Spacer(Modifier.height(10.dp))
-            TextField(
-                value = code,
-                onValueChange = { code = it },
-                modifier = Modifier.fillMaxWidth().height(140.dp),
-                label = "JavaScript",
-                maxLines = 8,
-            )
+            // 只预览开头几行（长脚本不在弹窗里排版），点击进全屏编辑
+            val preview = remember(code) { code.take(600) }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .squircleClip(16.dp)
+                    .background(MiuixTheme.colorScheme.secondaryContainer)
+                    .clickable { fullScreen = true }
+                    .padding(14.dp),
+            ) {
+                Text(
+                    text = "JavaScript",
+                    fontSize = 12.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = preview.ifEmpty { tr("点击编写脚本") },
+                    fontSize = 12.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (initial != null) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

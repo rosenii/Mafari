@@ -2842,3 +2842,11 @@ Gecko 内核不支持	Not supported by Gecko
 请先打开一个网页	Open a web page first
 无痕模式下不保存网站设定	Site settings aren't saved in incognito
 再返回一次退出应用	Go back again to exit
+返回不重载	Don't reload on back
+当前 WebView 版本不支持	Not supported by this WebView version
+再操作一次放弃修改	Do it again to discard changes
+点击编写脚本	Tap to write the script
+{0}\n当前为中国大陆 IP，请切换非 CN IP 后重试	{0}\nYour IP is in mainland China. Switch to a non-CN IP and try again
+可能不兼容	May be incompatible
+{0} 是桌面版拓展，安装后可能无法正常使用。	{0} is a desktop extension and may not work properly.
+继续安装	Install anyway

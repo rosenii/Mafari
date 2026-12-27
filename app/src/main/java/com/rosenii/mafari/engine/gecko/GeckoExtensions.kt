@@ -732,6 +732,7 @@ object GeckoExtensionStore {
                 return null
             }
         }
+        GeckoRuntimeHolder.appContext?.let { session.promptDelegate = GeckoPopupPrompts(it) }
         session.open(runtime)
         return session
     }

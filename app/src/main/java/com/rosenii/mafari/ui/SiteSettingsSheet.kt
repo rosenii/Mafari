@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import androidx.webkit.WebViewFeature
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -126,6 +127,26 @@ fun SiteSettingsSheet(
             item { Perm(on, backdrop, host, config, ::save, tr("剪贴板"), GeckoSitePerms.CLIPBOARD, settings.clipboardPermission, canAsk = false, supported = !isGecko) }
             item { Perm(on, backdrop, host, config, ::save, tr("打开应用"), GeckoSitePerms.EXTERNAL_APP, settings.externalAppPermission) }
             item { Perm(on, backdrop, host, config, ::save, tr("页面重定向"), GeckoSitePerms.REDIRECT, settings.redirectPermission) }
+            item { Perm(on, backdrop, host, config, ::save, tr("位置信息"), GeckoSitePerms.LOCATION, settings.locationPermission) }
+            item { SmallTitle(text = tr("高级")) }
+            item {
+                Choice(on, backdrop, "JavaScript", listOf(tr("允许") to true, tr("拒绝") to false), tr("允许"), config.javaScript) { v ->
+                    save { it.copy(javaScript = v) }
+                }
+            }
+            item {
+                val supported = !isGecko && WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)
+                Choice(
+                    on = on,
+                    backdrop = backdrop,
+                    title = tr("返回不重载"),
+                    options = listOf(tr("打开") to true, tr("关闭") to false),
+                    default = tr("打开"),
+                    current = config.backCache,
+                    supported = supported,
+                    unsupportedText = if (isGecko) tr("Gecko 内核不支持") else tr("当前 WebView 版本不支持"),
+                ) { v -> save { it.copy(backCache = v) } }
+            }
         }
     }
 }
@@ -140,6 +161,7 @@ private fun <T> Choice(
     default: String,
     current: T?,
     supported: Boolean = true,
+    unsupportedText: String = tr("Gecko 内核不支持"),
     onSelect: (T?) -> Unit,
 ) {
     val names = listOf(tr("{0}（默认）", default)) + options.map { it.first }
@@ -150,7 +172,7 @@ private fun <T> Choice(
         selectedIndex = index,
         onSelectedIndexChange = { i -> onSelect(options.getOrNull(i - 1)?.second) },
         backdrop = backdrop,
-        summary = if (supported) names[index] else tr("Gecko 内核不支持"),
+        summary = if (supported) names[index] else unsupportedText,
         showValue = false,
         enabled = on && supported,
     )

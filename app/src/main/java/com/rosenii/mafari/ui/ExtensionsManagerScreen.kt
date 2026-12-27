@@ -5,6 +5,8 @@
 
 package com.rosenii.mafari.ui
 
+import com.rosenii.mafari.net.InstallFailureHint
+import com.rosenii.mafari.net.AmoAddon
 import top.yukonga.miuix.kmp.basic.DropdownItem
 
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -159,6 +161,7 @@ fun ExtensionsManagerScreen(
     val storeSearch = rememberExtStoreSearch()
     var installingIds by remember { mutableStateOf(setOf<String>()) }
     var showImport by remember { mutableStateOf(false) }
+    var desktopOnly by remember { mutableStateOf<AmoAddon?>(null) }
     var updatingAll by remember { mutableStateOf(false) }
     var detailId by remember { mutableStateOf<String?>(null) }
     var uninstalling by remember { mutableStateOf<ExtEntry?>(null) }
@@ -169,6 +172,8 @@ fun ExtensionsManagerScreen(
     val detail = detailId?.let { id -> backend.items.firstOrNull { it.id == id } }
 
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+    suspend fun failToast(uri: String, msg: String) =
+        Toast.makeText(context, InstallFailureHint.message(uri, msg), Toast.LENGTH_LONG).show()
 
     /** 先收起当前的设置 sheet / 菜单，再开拓展页 sheet（两层 sheet 同时切换时后一层可能被宿主吞掉） */
     fun openExtPage(item: ExtEntry, kind: ExtPageRequest.Kind) {
@@ -200,12 +205,18 @@ fun ExtensionsManagerScreen(
             try {
                 backend.install(context, uri)
                     .onSuccess { toast(tr("已添加 {0}", it)) }
-                    .onFailure { if (it.message != tr("已取消安装")) toast(it.message ?: tr("安装失败")) }
+                    .onFailure { if (it.message != tr("已取消安装")) failToast(uri, it.message ?: tr("安装失败")) }
             } finally {
                 // 无论成功 / 取消 / 失败 / 协程被取消，都要把「安装中」状态放掉
                 installingIds = installingIds - key
             }
         }
+    }
+
+    /** 商店条目安装：只标记了桌面版的先提醒一次 */
+    fun installAddon(addon: AmoAddon) {
+        if (addon.androidSupported) installFrom("amo:${addon.id}", addon.xpiUrl, addon.name)
+        else desktopOnly = addon
     }
 
     fun importLink(raw: String) {
@@ -217,10 +228,10 @@ fun ExtensionsManagerScreen(
         scope.launch {
             // 商店页面链接 → 解析出 xpi；其它按 .xpi 直链处理
             val addon = backend.resolveStorePage(link).getOrElse {
-                toast(it.message ?: tr("访问商店失败"))
+                failToast(link, it.message ?: tr("访问商店失败"))
                 return@launch
             }
-            if (addon != null) installFrom("amo:${addon.id}", addon.xpiUrl, addon.name)
+            if (addon != null) installAddon(addon)
             else installFrom(link, link, tr("拓展"))
         }
     }
@@ -338,7 +349,7 @@ fun ExtensionsManagerScreen(
                             state = storeSearch,
                             installedItems = { backend.items },
                             isInstalling = { "amo:${it.id}" in installingIds },
-                            onAdd = { installFrom("amo:${it.id}", it.xpiUrl, it.name) },
+                            onAdd = { installAddon(it) },
                         )
 
                         // ---- 自动更新
@@ -471,6 +482,30 @@ fun ExtensionsManagerScreen(
                         role = GlassDialogButtonRole.Destructive,
                     ) {
                         Text(text = tr("卸载"), style = MiuixTheme.textStyles.button)
+                    }
+                }
+            }
+
+            AppGlassDialog(
+                show = desktopOnly != null,
+                title = tr("可能不兼容"),
+                summary = desktopOnly?.let { tr("{0} 是桌面版拓展，安装后可能无法正常使用。", it.name) },
+                backdrop = if (glass) backdrop else null,
+                onDismissRequest = { desktopOnly = null },
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppDialogButton(onClick = { desktopOnly = null }, modifier = Modifier.weight(1f)) {
+                        Text(text = tr("取消"), style = MiuixTheme.textStyles.button)
+                    }
+                    AppDialogButton(
+                        onClick = {
+                            val addon = desktopOnly
+                            desktopOnly = null
+                            if (addon != null) installFrom("amo:${addon.id}", addon.xpiUrl, addon.name)
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(text = tr("继续安装"), style = MiuixTheme.textStyles.button)
                     }
                 }
             }

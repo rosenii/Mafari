@@ -43,7 +43,7 @@ enum class MenuAction(
     Incognito("incognito", tr("无痕浏览"), MiuixIcons.Symbol.Hide.toImageVector()),
     Desktop("desktop", tr("桌面版"), MiuixIcons.Symbol.GridView.toImageVector()),
     /** 网站设定：只对当前站点生效的内容 / 权限覆盖 */
-    SiteSettings("site_settings", tr("网站设定"), AppIcons.Globe),
+    SiteSettings("site_settings", tr("网站设定"), AppIcons.Maintenance),
     Find("find", tr("页内查找"), MiuixIcons.Symbol.Search.toImageVector()),
     Translate("translate", tr("翻译"), MiuixIcons.Symbol.Translate.toImageVector()),
     Favorite("favorite", tr("收藏"), MiuixIcons.Symbol.Favorites.toImageVector()),

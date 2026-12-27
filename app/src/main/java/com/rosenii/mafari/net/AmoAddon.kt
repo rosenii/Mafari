@@ -18,4 +18,6 @@ data class AmoAddon(
     val version: String,
     val users: Long,
     val rating: Double,
+    /** false = 商店只标记了桌面版，安装前提醒可能不兼容 */
+    val androidSupported: Boolean = true,
 )
