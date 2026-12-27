@@ -328,7 +328,9 @@ internal fun BoxScope.BrowserFloatingBar(
         val requestedBarWidth = fixedToolbarWidth + measuredAddressWidth + loadingIndicatorWidth + refreshWidth + readerWidth
         // 显式比较 Dp，避免当前 Kotlin/Compose 版本对 coerceAtMost 的错误重载推断。
         // 默认样式输入地址时胶囊撑满可用宽度（地址栏占满整条，其余按钮被盖住），退出后弹簧收回按文字伸缩的宽度
-        val targetBarWidth = if (requestedBarWidth < maxWidth) requestedBarWidth else maxWidth
+        // 大屏按屏幕宽度拉长；地址很长时仍可超过该下限
+        val wantedBarWidth = maxOf(requestedBarWidth, wideBarMinWidth(maxWidth))
+        val targetBarWidth = if (wantedBarWidth < maxWidth) wantedBarWidth else maxWidth
         val animatedBarWidth by animateDpAsState(
             targetValue = targetBarWidth,
             animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),

@@ -69,6 +69,16 @@ internal data class BarMetrics(
     )
 }
 
+/** 可用宽度达到它视为大屏（平板 / 折叠屏展开 / 横屏） */
+private val WideBarBreakpoint = 600.dp
+
+/** 大屏上悬浮导航栏至少占可用宽度的比例 */
+private const val WIDE_BAR_FRACTION = 0.65f
+
+/** 悬浮栏在 [available] 宽度下的最小总宽；手机竖屏返回 0（仍按地址文字伸缩） */
+internal fun wideBarMinWidth(available: Dp): Dp =
+    if (available >= WideBarBreakpoint) available * WIDE_BAR_FRACTION else 0.dp
+
 /** 悬浮三段式整体放大倍数：栏内一切 dp / sp 都按它放大（见 [SplitBar]），栏占掉的页面高度也按它算 */
 internal const val SplitBarScale = 1.05f
 

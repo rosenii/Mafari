@@ -197,7 +197,10 @@ internal fun SplitBar(
         )
         val normalDesired = with(density) { maxOf(placeholderPx, titlePx).toDp() } +
             iconSlotWidth * 2 + pillChrome
-        val normalPick = if (editing || normalDesired >= maxPill) maxPill else normalDesired
+        // 大屏：整组（两侧按钮 + 地址栏）按屏幕宽度拉长，多出的宽度都给地址栏
+        val wideMin = wideBarMinWidth(maxWidth) - (leftButtonWidth + metrics.buttonSize + SplitGap * 2)
+        val wanted = maxOf(normalDesired, wideMin)
+        val normalPick = if (editing || wanted >= maxPill) maxPill else wanted
         val normalTarget = if (normalPick > 0.dp) normalPick else 0.dp
         val normalWidth = animateDpAsState(
             targetValue = normalTarget,
