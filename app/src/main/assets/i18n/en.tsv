@@ -2850,3 +2850,4 @@ Gecko 内核不支持	Not supported by Gecko
 可能不兼容	May be incompatible
 {0} 是桌面版拓展，安装后可能无法正常使用。	{0} is a desktop extension and may not work properly.
 继续安装	Install anyway
+未找到「{0}」	"{0}" not found
