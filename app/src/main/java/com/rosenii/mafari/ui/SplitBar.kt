@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -335,6 +336,7 @@ private fun CollapseSlot(
                 // 圆钮在前半段就淡完，后半段只剩宽度在收，视觉上更干脆
                 val f = (1f - progress.value * 1.8f).coerceIn(0f, 1f)
                 alpha = f
+                compositingStrategy = CompositingStrategy.ModulateAlpha
                 val sc = 0.6f + 0.4f * f
                 scaleX = sc
                 scaleY = sc

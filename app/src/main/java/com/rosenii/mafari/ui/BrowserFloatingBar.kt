@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import androidx.compose.ui.graphics.CompositingStrategy
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
@@ -384,6 +385,7 @@ internal fun BoxScope.BrowserFloatingBar(
                         .graphicsLayer {
                             translationY = barEdgeSign * hide() * 210.dp.toPx()
                             alpha = (1f - hide()) * circleScale
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
                             scaleX = circleScale
                             scaleY = circleScale
                             transformOrigin = TransformOrigin(0.5f, if (barOnTop) 0f else 1f)
@@ -504,6 +506,7 @@ internal fun BoxScope.BrowserFloatingBar(
                     .graphicsLayer {
                         translationY = barEdgeSign * hide() * 210.dp.toPx()
                         alpha = 1f - hide()
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                         // 停靠的整宽栏只做位移 + 淡出，不缩放
                         val s = if (style.docked) 1f else 1f - 0.08f * hide()
                         scaleX = s
@@ -534,7 +537,10 @@ internal fun BoxScope.BrowserFloatingBar(
                             val f = editExpand.value.coerceIn(0f, 1f)
                             layout(placeable.width, (placeable.height * f).roundToInt()) { placeable.place(0, 0) }
                         }
-                        .graphicsLayer { alpha = editExpand.value.coerceIn(0f, 1f) }
+                        .graphicsLayer {
+                            alpha = editExpand.value.coerceIn(0f, 1f)
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
                         .then(
                             if (style.docked) {
                                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -564,7 +570,11 @@ internal fun BoxScope.BrowserFloatingBar(
             modifier = Modifier
                 .matchParentSize()
                 // 缩小成小胶囊时整条底板淡出（网页铺满屏幕，只剩标题胶囊盖在上面）
-                .graphicsLayer { alpha = if (style.splitPills) 1f - compactProgress.value else 1f - homeClearProgress.value }
+                // 不走离屏缓冲：默认图层在淡入淡出时按矩形裁掉圆角外的投影，留下灰角（同 LiquidGlassSurface）
+                .graphicsLayer {
+                    alpha = if (style.splitPills) 1f - compactProgress.value else 1f - homeClearProgress.value
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
                 .then(
                     style.surface(
                         modifier = Modifier,
