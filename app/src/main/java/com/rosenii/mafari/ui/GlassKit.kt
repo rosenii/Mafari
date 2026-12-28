@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.rosenii.mafari.i18n.tr
 
 import androidx.compose.foundation.background
@@ -166,3 +167,8 @@ fun PageGlassTopBar(
 
 
 
+
+/** Kyant 整页采样层只有液态玻璃模式才读取，其他模式不录制，避免页面每帧多画一遍。 */
+@Composable
+internal fun Modifier.liquidRecord(backdrop: com.kyant.backdrop.backdrops.LayerBackdrop): Modifier =
+    if (LocalBlurMode.current == com.rosenii.mafari.data.BLUR_LIQUID) kyantLayerBackdrop(backdrop) else this

@@ -63,7 +63,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import kotlinx.coroutines.launch
 import com.rosenii.mafari.ui.AppCard as Card
@@ -239,7 +238,7 @@ fun FxaScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(backdrop)
-                    .kyantLayerBackdrop(liquidBackdrop)
+                    .liquidRecord(liquidBackdrop)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .pageBackground(),
                 contentPadding = PaddingValues(

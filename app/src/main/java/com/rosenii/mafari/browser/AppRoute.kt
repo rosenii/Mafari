@@ -65,6 +65,7 @@ sealed interface AppRoute : NavKey {
 
     /** 设置 → 数据 → 自动清理（退出时清理记录 / 启动时清理缓存） */
     data object AutoCleanPage : AppRoute
+    data object ThemePage : AppRoute
 
     /** 设置 → 火狐账号同步 */
     data object FxaPage : AppRoute

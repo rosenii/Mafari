@@ -5,6 +5,8 @@
 
 package com.rosenii.mafari.download
 
+import com.rosenii.mafari.ui.appScrollEndHaptic
+import com.rosenii.mafari.ui.liquidRecord
 import com.rosenii.mafari.ui.SubPageScaffold
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import com.rosenii.mafari.ui.pageBackground
@@ -115,7 +117,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Pause
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -123,7 +124,6 @@ import com.rosenii.mafari.ui.AppDialogButton
 import com.rosenii.mafari.ui.AppDropdownPreference
 import com.rosenii.mafari.ui.AppGlassDialog
 import com.rosenii.mafari.ui.AppSwitchPreference
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.ui.LiquidGlassBackButton
 import com.rosenii.mafari.ui.LocalLiquidBackdrop
 import com.rosenii.mafari.ui.PageGlassTopBar
@@ -372,8 +372,8 @@ fun DownloadsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(backdrop)
-                    .kyantLayerBackdrop(liquidBackdrop)
-                    .scrollEndHaptic()
+                    .liquidRecord(liquidBackdrop)
+                    .appScrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .pageBackground(),
             ) {

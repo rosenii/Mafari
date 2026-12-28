@@ -5,7 +5,6 @@
 
 package com.rosenii.mafari.ui
 
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.i18n.tr
 
 import com.rosenii.mafari.browser.CookieControl
@@ -46,7 +45,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import kotlinx.coroutines.launch
 import com.rosenii.mafari.ui.AppCard as Card
@@ -132,8 +130,8 @@ fun CookieScreen(settings: AppSettings, currentUrl: String, onBack: () -> Unit, 
                     modifier = Modifier
                         .fillMaxSize()
                         .layerBackdrop(backdrop)
-                        .kyantLayerBackdrop(liquidBackdrop)
-                        .scrollEndHaptic()
+                        .liquidRecord(liquidBackdrop)
+                        .appScrollEndHaptic()
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                         .pageBackground()
                         .verticalScroll(rememberScrollState())

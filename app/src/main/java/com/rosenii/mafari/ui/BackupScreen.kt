@@ -7,7 +7,6 @@ package com.rosenii.mafari.ui
 
 import com.rosenii.mafari.util.readAtMost
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.i18n.tr
 
 import com.rosenii.mafari.backup.BackupAuto
@@ -92,7 +91,6 @@ import androidx.compose.ui.unit.sp
 import java.io.ByteArrayOutputStream
 import java.text.DateFormat
 import java.util.Date
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -507,8 +505,8 @@ fun BackupScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                 modifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(backdrop)
-                    .kyantLayerBackdrop(liquidBackdrop)
-                    .scrollEndHaptic()
+                    .liquidRecord(liquidBackdrop)
+                    .appScrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .pageBackground(),
             ) {

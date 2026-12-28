@@ -5,6 +5,8 @@
 
 package com.rosenii.mafari.books.ui
 
+import com.rosenii.mafari.ui.appScrollEndHaptic
+import com.rosenii.mafari.ui.liquidRecord
 import com.rosenii.mafari.ui.SubPageScaffold
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -91,7 +93,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import com.rosenii.mafari.books.data.Book
 import com.rosenii.mafari.data.AppSettings
@@ -148,7 +149,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /** 封面比例（宽 : 高 = 3 : 4）。 */
@@ -765,8 +765,8 @@ fun BookshelfScreen(
                 val contentModifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(backdrop)
-                    .kyantLayerBackdrop(liquidBackdrop)
-                    .scrollEndHaptic()
+                    .liquidRecord(liquidBackdrop)
+                    .appScrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .pageBackground()
                 val emptyHint: String? = when {

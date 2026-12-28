@@ -12,7 +12,6 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.i18n.tr
 
 import androidx.compose.ui.graphics.ImageBitmap
@@ -72,7 +71,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -333,8 +331,8 @@ fun ExtensionsManagerScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .layerBackdrop(backdrop)
-                        .kyantLayerBackdrop(liquidBackdrop)
-                        .scrollEndHaptic()
+                        .liquidRecord(liquidBackdrop)
+                        .appScrollEndHaptic()
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                         .pageBackground(),
                 ) {

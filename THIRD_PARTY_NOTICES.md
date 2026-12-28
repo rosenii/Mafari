@@ -17,6 +17,7 @@ each remains under its original license, whose full text is in `third-party-lice
 | 组件名称 / Component | 版权声明 / Copyright Notice | 许可证 / License | 来源链接 / Source |
 |---|---|---|---|
 | miuix（含 miuix-glass、glass-icons 等；本仓库对其打了补丁，见 tools/miuix-patches） | Copyright (c) compose-miuix-ui contributors | Apache-2.0 | https://github.com/compose-miuix-ui/miuix |
+| HiddenApiBypass（org.lsposed.hiddenapibypass） | Copyright (c) LSPosed Developers | Apache-2.0 | https://github.com/LSPosed/AndroidHiddenApiBypass |
 | Backdrop / AndroidLiquidGlass（io.github.kyant0:backdrop；其 catalog 示例代码被移植进 InteractiveHighlight.kt、DampedDragAnimation.kt，液态开关部分在 LiquidGlassComponents.kt） | Copyright (c) Kyant | Apache-2.0 | https://github.com/Kyant0/AndroidLiquidGlass |
 | Kyant Shapes（Backdrop 的传递依赖） | Copyright (c) Kyant | Apache-2.0 | https://github.com/Kyant0/Shapes |
 | Kotlin / kotlinx.coroutines | Copyright (c) JetBrains s.r.o. and Kotlin contributors | Apache-2.0 | https://github.com/JetBrains/kotlin |

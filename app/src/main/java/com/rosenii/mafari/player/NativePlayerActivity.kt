@@ -284,13 +284,7 @@ class NativePlayerActivity : ComponentActivity() {
             // 卡片下方的快捷菜单 / 标题 / 投屏面板跟随应用的显示模式（浅色 / 深色 / 跟随系统）和「高级材质」；
             // 叠在视频上的控件仍固定深色（见 PlayerPage 里嵌套的深色主题）
             val settings = remember { applicationContext.appContainer.settings }
-            val mode = when (settings.themeMode) {
-                1 -> ColorSchemeMode.Light
-                2 -> ColorSchemeMode.Dark
-                else -> ColorSchemeMode.System
-            }
-            val themeController = remember(mode) { ThemeController(mode) }
-            MiuixTheme(controller = themeController) {
+            com.rosenii.mafari.ui.AppTheme(settings) {
                 GlassLook.update(settings.blurMode, settings.glassParams)
                 CompositionLocalProvider(
                     LocalBlurMode provides settings.blurMode,

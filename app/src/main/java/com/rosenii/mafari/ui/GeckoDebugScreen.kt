@@ -5,7 +5,6 @@
 
 package com.rosenii.mafari.ui
 
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.i18n.tr
 
 import com.rosenii.mafari.engine.gecko.GeckoDebug
@@ -34,7 +33,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import com.rosenii.mafari.ui.AppCard as Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -85,8 +83,8 @@ fun GeckoDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                 modifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(backdrop)
-                    .kyantLayerBackdrop(liquidBackdrop)
-                    .scrollEndHaptic()
+                    .liquidRecord(liquidBackdrop)
+                    .appScrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .pageBackground(),
             ) {

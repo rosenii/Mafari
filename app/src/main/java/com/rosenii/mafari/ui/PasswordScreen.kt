@@ -7,7 +7,6 @@ package com.rosenii.mafari.ui
 
 import com.rosenii.mafari.util.readAtMost
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.i18n.tr
 
 import com.rosenii.mafari.sync.fxa.FxaUi
@@ -76,7 +75,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -241,8 +239,8 @@ fun PasswordScreen(onBack: () -> Unit, onOpenFxa: () -> Unit = {}, blurEnabled: 
                     modifier = Modifier
                         .fillMaxSize()
                         .layerBackdrop(backdrop)
-                        .kyantLayerBackdrop(liquidBackdrop)
-                        .scrollEndHaptic()
+                        .liquidRecord(liquidBackdrop)
+                        .appScrollEndHaptic()
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                         .pageBackground(),
                     contentPadding = PaddingValues(

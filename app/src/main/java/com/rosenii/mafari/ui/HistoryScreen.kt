@@ -5,6 +5,12 @@
 
 package com.rosenii.mafari.ui
 
+import top.yukonga.miuix.kmp.utils.pagerGestureOverride
+import top.yukonga.miuix.kmp.utils.PagerInterceptionMode
+import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.gestures.Orientation
+import com.rosenii.mafari.appContainer
 import com.rosenii.mafari.util.SharedStorage
 import top.yukonga.miuix.kmp.basic.DropdownItem
 
@@ -12,7 +18,6 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.i18n.tr
 
 import com.rosenii.mafari.browser.FaviconLoader
@@ -113,7 +118,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
@@ -359,13 +363,27 @@ fun LibraryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .layerBackdrop(backdrop)
-                    .kyantLayerBackdrop(liquidBackdrop)
+                    .liquidRecord(liquidBackdrop)
                     .pageBackground(),
             ) {
+                val appSettings = LocalContext.current.appContainer.settings
+                val crossAxis = appSettings.pagerMode == PagerInterceptionMode.CrossAxis.ordinal
+                val flingBehavior = PagerDefaults.flingBehavior(state = pagerState)
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = !selecting,
+                    modifier = Modifier.fillMaxSize().pagerGestureOverride(
+                        pagerState = pagerState,
+                        flingBehavior = flingBehavior,
+                        mode = appSettings.pagerMode,
+                        enabled = !selecting && appSettings.pageUserScroll,
+                    ),
+                    userScrollEnabled = !selecting && appSettings.pageUserScroll && !crossAxis,
+                    flingBehavior = flingBehavior,
+                    pageNestedScrollConnection = if (crossAxis) {
+                        PagerGestureNestedScrollConnection
+                    } else {
+                        PagerDefaults.pageNestedScrollConnection(pagerState, Orientation.Horizontal)
+                    },
                     contentPadding = PaddingValues(top = topInset),
                 ) { page ->
                     when (page) {
@@ -1202,7 +1220,7 @@ private fun BookmarksPage(
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
-            .scrollEndHaptic()
+            .appScrollEndHaptic()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(top = 0.dp, bottom = if (selecting) 120.dp else 96.dp),
     ) {
@@ -1758,7 +1776,7 @@ private fun HistoryPage(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .scrollEndHaptic()
+                .appScrollEndHaptic()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentAlignment = Alignment.Center,
         ) {
@@ -1797,7 +1815,7 @@ private fun HistoryPage(
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
-            .scrollEndHaptic()
+            .appScrollEndHaptic()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(top = 0.dp, bottom = 96.dp),
     ) {

@@ -6,7 +6,6 @@
 package com.rosenii.mafari.ui
 
 import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import com.rosenii.mafari.i18n.tr
 
 import com.rosenii.mafari.BuildConfig
@@ -88,7 +87,6 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 
 @Composable
@@ -171,9 +169,9 @@ fun AboutScreen(
         },
     ) { innerPadding ->
         val topInset = innerPadding.calculateTopPadding()
-        Box(modifier = Modifier.fillMaxSize().background(surface).layerBackdrop(contentBackdrop).kyantLayerBackdrop(contentLiquidBackdrop)) {
+        Box(modifier = Modifier.fillMaxSize().background(surface).layerBackdrop(contentBackdrop).liquidRecord(contentLiquidBackdrop)) {
             // ---- 整页背景：铺满全屏的主题色渐变，供玻璃图标与顶栏采样（顶栏在录制层之外）----
-            Box(modifier = Modifier.fillMaxSize().layerBackdrop(pageBackdrop).kyantLayerBackdrop(liquidBackdrop)) {
+            Box(modifier = Modifier.fillMaxSize().layerBackdrop(pageBackdrop).liquidRecord(liquidBackdrop)) {
                 Box(modifier = Modifier.fillMaxSize().pageBackground())
                 Box(
                     modifier = Modifier
@@ -191,7 +189,7 @@ fun AboutScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .scrollEndHaptic()
+                    .appScrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .verticalScroll(rememberScrollState())
                     .padding(top = topInset)

@@ -5,7 +5,6 @@
 
 package com.rosenii.mafari.ui
 
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /** 设置 → 高级 → 媒体嗅探与播放 → 播放器手势。改动下次打开播放器生效。 */
 @Composable
@@ -122,8 +120,8 @@ fun PlayerGestureScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .layerBackdrop(backdrop)
-                        .kyantLayerBackdrop(liquidBackdrop)
-                        .scrollEndHaptic()
+                        .liquidRecord(liquidBackdrop)
+                        .appScrollEndHaptic()
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                         .pageBackground()
                         .verticalScroll(rememberScrollState())

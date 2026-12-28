@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -130,8 +129,10 @@ internal fun SubPageScaffold(
         },
     ) { padding ->
         // 录制整页（含侧栏下方的背景）供侧栏取样
-        val record = if (wide) {
-            Modifier.layerBackdrop(pageBackdrop).kyantLayerBackdrop(liquidBackdrop).pageBackground()
+        val record = if (wide && glass && !hidden) {
+            Modifier.layerBackdrop(pageBackdrop).liquidRecord(liquidBackdrop).pageBackground()
+        } else if (wide) {
+            Modifier.pageBackground()
         } else {
             Modifier
         }

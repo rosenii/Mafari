@@ -2851,3 +2851,37 @@ Gecko 内核不支持	Not supported by Gecko
 {0} 是桌面版拓展，安装后可能无法正常使用。	{0} is a desktop extension and may not work properly.
 继续安装	Install anyway
 未找到「{0}」	"{0}" not found
+主题	Theme
+跟随主题	Follow theme
+动态取色	Dynamic color
+莫奈动态取色	Monet dynamic color
+主题色	Key color
+蓝色	Blue
+绿色	Green
+紫色	Purple
+黄色	Yellow
+橙色	Orange
+粉色	Pink
+青色	Teal
+配色风格	Palette style
+色彩规范	Color spec
+外观与交互	Appearance & interaction
+超椭圆圆角	Squircle shapes
+模糊效果	Blur effect
+滚动到底振动	Scroll end haptic
+页面滑动切换	Page swiping
+书签与历史页左右滑动切换分页	Swipe between bookmarks and history
+全局缩放	Global scale
+导航	Navigation
+过渡样式	Transition style
+圆角裁剪	Corner clip
+过渡时为上层页面裁剪圆角	Round the top page during transitions
+背景变暗	Dim
+过渡时压暗下层页面	Dim the page behind during transitions
+过渡时屏蔽触摸	Block input during transition
+分页手势模式	Pager gesture mode
+跨轴	Cross-axis
+侧滑返回	Swipe back
+滑动页面返回上一页	Swipe a page to go back
+预测性返回	Predictive back
+返回手势预览动画，切换后应用会重启	Back gesture preview animation; the app restarts after switching

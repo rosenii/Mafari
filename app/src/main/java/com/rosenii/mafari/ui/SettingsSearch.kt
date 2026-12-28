@@ -170,12 +170,12 @@ internal fun buildSettingsIndex(
     }
 
     row("语言")
-    row("显示模式")
+    row("主题")
     row("壁纸")
     sub("壁纸", actions.wallpaper, "选择壁纸", "清除壁纸", "全局应用")
     sub("壁纸", actions.wallpaperEffects, "壁纸效果", "模糊壁纸", "模糊度", "亮度")
     row("应用图标")
-    sub("应用图标", actions.appIcon, "跟随显示模式")
+    sub("应用图标", actions.appIcon, "跟随主题")
     row("高级材质", advancedMaterial)
     row("自定义材质参数", customMaterial)
     sub("自定义材质参数", actions.glassParams, *materialParams.toTypedArray(), visible = customMaterial)

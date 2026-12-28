@@ -820,6 +820,124 @@ class AppSettings(context: Context) {
     var themeMode by mutableStateOf(prefs.getInt(KEY_THEME, 0))
         private set
 
+    var monet by mutableStateOf(prefs.getBoolean("theme_monet", false))
+        private set
+    fun updateMonet(value: Boolean) {
+        monet = value
+        prefs.edit().putBoolean("theme_monet", value).apply()
+    }
+
+    var squircle by mutableStateOf(prefs.getBoolean("theme_squircle", true))
+        private set
+    fun updateSquircle(value: Boolean) {
+        squircle = value
+        prefs.edit().putBoolean("theme_squircle", value).apply()
+    }
+
+    var scrollEndHaptic by mutableStateOf(prefs.getBoolean("theme_scroll_haptic", true))
+        private set
+    fun updateScrollEndHaptic(value: Boolean) {
+        scrollEndHaptic = value
+        prefs.edit().putBoolean("theme_scroll_haptic", value).apply()
+    }
+
+    var pageUserScroll by mutableStateOf(prefs.getBoolean("theme_page_scroll", true))
+        private set
+    fun updatePageUserScroll(value: Boolean) {
+        pageUserScroll = value
+        prefs.edit().putBoolean("theme_page_scroll", value).apply()
+    }
+
+    var navCornerClip by mutableStateOf(prefs.getBoolean("nav_corner_clip", true))
+        private set
+    fun updateNavCornerClip(value: Boolean) {
+        navCornerClip = value
+        prefs.edit().putBoolean("nav_corner_clip", value).apply()
+    }
+
+    var navDim by mutableStateOf(prefs.getBoolean("nav_dim", true))
+        private set
+    fun updateNavDim(value: Boolean) {
+        navDim = value
+        prefs.edit().putBoolean("nav_dim", value).apply()
+    }
+
+    var navBlockInput by mutableStateOf(prefs.getBoolean("nav_block_input", false))
+        private set
+    fun updateNavBlockInput(value: Boolean) {
+        navBlockInput = value
+        prefs.edit().putBoolean("nav_block_input", value).apply()
+    }
+
+    var monetKeyColor by mutableStateOf(prefs.getInt("theme_key_color", 0).coerceIn(0, 7))
+        private set
+    fun updateMonetKeyColor(value: Int) {
+        monetKeyColor = value.coerceIn(0, 7)
+        prefs.edit().putInt("theme_key_color", monetKeyColor).apply()
+    }
+
+    var monetPalette by mutableStateOf(prefs.getInt("theme_palette", 0).coerceIn(0, 9))
+        private set
+    fun updateMonetPalette(value: Int) {
+        monetPalette = value.coerceIn(0, 9)
+        prefs.edit().putInt("theme_palette", monetPalette).apply()
+    }
+
+    var monetSpec by mutableStateOf(prefs.getInt("theme_color_spec", 0).coerceIn(0, 1))
+        private set
+    fun updateMonetSpec(value: Int) {
+        monetSpec = value.coerceIn(0, 1)
+        prefs.edit().putInt("theme_color_spec", monetSpec).apply()
+    }
+
+    var navStyle by mutableStateOf(prefs.getInt("nav_style", 0).coerceIn(0, 2))
+        private set
+    fun updateNavStyle(value: Int) {
+        navStyle = value.coerceIn(0, 2)
+        prefs.edit().putInt("nav_style", navStyle).apply()
+    }
+
+    var swipeBack by mutableStateOf(prefs.getBoolean("nav_swipe_back", true))
+        private set
+    fun updateSwipeBack(value: Boolean) {
+        swipeBack = value
+        prefs.edit().putBoolean("nav_swipe_back", value).apply()
+    }
+
+    var predictiveBack by mutableStateOf(prefs.getBoolean("nav_predictive_back", true))
+        private set
+    fun updatePredictiveBack(value: Boolean) {
+        predictiveBack = value
+        // 紧接着会重启应用，必须同步落盘
+        prefs.edit().putBoolean("nav_predictive_back", value).commit()
+    }
+
+    /** 0=默认 1=跨轴，对应 miuix 的 PagerInterceptionMode */
+    var pagerMode by mutableStateOf(prefs.getInt("theme_pager_mode", 0).coerceIn(0, 1))
+        private set
+    fun updatePagerMode(value: Int) {
+        pagerMode = value.coerceIn(0, 1)
+        prefs.edit().putInt("theme_pager_mode", pagerMode).apply()
+    }
+
+    /** 全局界面缩放 0.8..1.1 */
+    var uiScale by mutableStateOf(prefs.getFloat("theme_ui_scale", 1f).coerceIn(0.8f, 1.1f))
+        private set
+    fun updateUiScale(value: Float) {
+        uiScale = value.coerceIn(0.8f, 1.1f)
+        prefs.edit().putFloat("theme_ui_scale", uiScale).apply()
+    }
+
+    /** 主题页的模糊开关：关闭时记下当前材质，再打开时还原 */
+    fun updateBlurSwitch(on: Boolean) {
+        if (on) {
+            updateBlurMode(prefs.getInt("blur_mode_last", BLUR_MIUIX))
+        } else {
+            prefs.edit().putInt("blur_mode_last", blurMode).apply()
+            updateBlurMode(BLUR_OFF)
+        }
+    }
+
     /** 主页壁纸（content:// 或空） */
     var wallpaper by mutableStateOf(prefs.getString(KEY_WALL, "").orEmpty())
         private set

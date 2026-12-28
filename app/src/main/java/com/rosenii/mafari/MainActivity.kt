@@ -242,6 +242,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 必须在窗口创建前设置
+        applyPredictiveBack()
         super.onCreate(savedInstanceState)
         installCrashLogger()
         // 拓展页面里的 <input type="file">：没有 launcher 时点按没有任何反应（floccus 导入配置）
@@ -288,13 +290,7 @@ class MainActivity : ComponentActivity() {
                 controller.isAppearanceLightStatusBars = !dark
                 controller.isAppearanceLightNavigationBars = !dark
             }
-            val mode = when (settings.themeMode) {
-                1 -> ColorSchemeMode.Light
-                2 -> ColorSchemeMode.Dark
-                else -> ColorSchemeMode.System
-            }
-            val themeController = remember(mode) { ThemeController(mode) }
-            MiuixTheme(controller = themeController) {
+            com.rosenii.mafari.ui.AppTheme(settings) {
                 com.rosenii.mafari.ui.GlassLook.update(settings.blurMode, settings.glassParams)
                 CompositionLocalProvider(
                     LocalBlurMode provides settings.blurMode,
@@ -396,5 +392,19 @@ class MainActivity : ComponentActivity() {
         // 不少文件应用把 .json 标成别的类型：一起放开，免得导出的配置文件被灰掉
         val all = if ("application/json" in mapped) mapped + listOf("application/octet-stream", "text/plain") else mapped
         return all.distinct().toTypedArray().ifEmpty { arrayOf("*/*") }
+    }
+}
+
+/** 按「主题 → 预测性返回」改写本应用的返回回调开关（隐藏 API，Android 14+）。失败时沿用清单里的默认值。 */
+private fun android.content.Context.applyPredictiveBack() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+    runCatching {
+        org.lsposed.hiddenapibypass.HiddenApiBypass.addHiddenApiExemptions(
+            "Landroid/content/pm/ApplicationInfo;->setEnableOnBackInvokedCallback",
+        )
+        android.content.pm.ApplicationInfo::class.java
+            .getDeclaredMethod("setEnableOnBackInvokedCallback", Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+            .invoke(applicationInfo, appContainer.settings.predictiveBack)
     }
 }

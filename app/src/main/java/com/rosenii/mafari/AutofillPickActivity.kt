@@ -64,13 +64,7 @@ class AutofillPickActivity : ComponentActivity() {
 
         setContent {
             val settings = remember { appContainer.settings }
-            val mode = when (settings.themeMode) {
-                1 -> ColorSchemeMode.Light
-                2 -> ColorSchemeMode.Dark
-                else -> ColorSchemeMode.System
-            }
-            val themeController = remember(mode) { ThemeController(mode) }
-            MiuixTheme(controller = themeController) {
+            com.rosenii.mafari.ui.AppTheme(settings) {
                 com.rosenii.mafari.ui.GlassLook.update(settings.blurMode, settings.glassParams)
                 CompositionLocalProvider(
                     LocalBlurMode provides settings.blurMode,

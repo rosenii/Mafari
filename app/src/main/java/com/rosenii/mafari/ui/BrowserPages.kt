@@ -89,6 +89,7 @@ private fun BrowserNav.SubPageContent(route: AppRoute) {
                 onOpenBookmarks = { pushPage(AppRoute.Library(0)) },
                 onOpenBackup = { pushPage(AppRoute.BackupPage) },
                 onOpenFxa = { pushPage(AppRoute.FxaPage) },
+                onOpenTheme = { pushPage(AppRoute.ThemePage) },
                 onOpenAutoClean = { pushPage(AppRoute.AutoCleanPage) },
                 onOpenAbout = { pushPage(AppRoute.About) },
                 onOpenGuide = onOpenGuide,
@@ -195,6 +196,9 @@ private fun BrowserNav.SubPageContent(route: AppRoute) {
                 onBack = { popPage() },
                 blurEnabled = settings.blurEnabled,
             )
+        }
+        AppRoute.ThemePage -> {
+            ThemeScreen(settings = settings, onBack = { popPage() }, blurEnabled = settings.blurEnabled)
         }
         AppRoute.AutoCleanPage -> {
             AutoCleanScreen(

@@ -5,6 +5,9 @@
 
 package com.rosenii.mafari.ui
 
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import com.rosenii.mafari.data.SiteSettings
 import com.rosenii.mafari.util.advancedMaterialSupported
 import com.rosenii.mafari.ext.ExtensionPermissionPrompt
@@ -831,7 +834,8 @@ fun BrowserScreen(
     }
     Box(modifier = Modifier.fillMaxSize()) {
     // 二级页面卡片玻璃的采样层：一张只画页面背景的静态层，垫在导航栈下面
-    val cardGlass = rememberGlassActive(settings.blurEnabled)
+    // 没有全局壁纸时背景是纯色，逐卡片实时模糊看不出差别，却会拖慢进出页面的动画
+    val cardGlass = rememberGlassActive(settings.blurEnabled) && globalWallpaper != null
     val cardBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(
         LocalGlobalWallpaper provides globalWallpaper,
@@ -841,14 +845,17 @@ fun BrowserScreen(
     if (cardGlass) {
         Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBackground())
     }
+    val swipeDismiss = if (settings.swipeBack) null else NavSwipeDirection.None
     NavDisplay(
         backStack = backStack,
         modifier = Modifier.fillMaxSize(),
         onBack = { popPage() },
-        effects = NavDisplayEffects(
-            cornerClipRadius = rememberNavSystemCornerRadius(),
-            backdropColor = MiuixTheme.colorScheme.surface,
-        ),
+        transition = when (settings.navStyle) {
+            1 -> CrossActivityTransition
+            2 -> NavTransitions.Expansion
+            else -> NavTransitions.MiuixDefault
+        },
+        effects = navEffects(settings),
     ) {
     entry<AppRoute.Browser> {
     CompositionLocalProvider(
@@ -1207,28 +1214,29 @@ fun BrowserScreen(
     }
     }
     }
-    entry<AppRoute.Settings> { nav.SubPage(AppRoute.Settings) }
-    entry<AppRoute.About> { nav.SubPage(AppRoute.About) }
-    entry<AppRoute.PrivacyPolicyPage> { nav.SubPage(AppRoute.PrivacyPolicyPage) }
-    entry<AppRoute.Downloads> { nav.SubPage(AppRoute.Downloads) }
-    entry<AppRoute.Bookshelf> { nav.SubPage(AppRoute.Bookshelf) }
-    entry<AppRoute.Reader> { route -> nav.SubPage(route) }
-    entry<AppRoute.AdBlockPage> { nav.SubPage(AppRoute.AdBlockPage) }
-    entry<AppRoute.MediaSniffPage> { nav.SubPage(AppRoute.MediaSniffPage) }
-    entry<AppRoute.PlayerGesturePage> { nav.SubPage(AppRoute.PlayerGesturePage) }
-    entry<AppRoute.CookiePage> { nav.SubPage(AppRoute.CookiePage) }
-    entry<AppRoute.PasswordPage> { nav.SubPage(AppRoute.PasswordPage) }
-    entry<AppRoute.FxaPage> { nav.SubPage(AppRoute.FxaPage) }
-    entry<AppRoute.BackupPage> { nav.SubPage(AppRoute.BackupPage) }
-    entry<AppRoute.AutoCleanPage> { nav.SubPage(AppRoute.AutoCleanPage) }
-    entry<AppRoute.PrivacyEnhancePage> { nav.SubPage(AppRoute.PrivacyEnhancePage) }
-    entry<AppRoute.Extensions> { nav.SubPage(AppRoute.Extensions) }
-    entry<AppRoute.GeckoProtectionPage> { nav.SubPage(AppRoute.GeckoProtectionPage) }
-    entry<AppRoute.WebViewDebugPage> { nav.SubPage(AppRoute.WebViewDebugPage) }
-    entry<AppRoute.GeckoDebugPage> { nav.SubPage(AppRoute.GeckoDebugPage) }
-    entry<AppRoute.GeckoExtensions> { nav.SubPage(AppRoute.GeckoExtensions) }
-    entry<AppRoute.WebViewExtensions> { nav.SubPage(AppRoute.WebViewExtensions) }
-    entry<AppRoute.Library> { route -> nav.SubPage(route) }
+    entry<AppRoute.Settings>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Settings) }
+    entry<AppRoute.About>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.About) }
+    entry<AppRoute.PrivacyPolicyPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.PrivacyPolicyPage) }
+    entry<AppRoute.Downloads>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Downloads) }
+    entry<AppRoute.Bookshelf>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Bookshelf) }
+    entry<AppRoute.Reader>(swipeDismiss = swipeDismiss) { route -> nav.SubPage(route) }
+    entry<AppRoute.AdBlockPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.AdBlockPage) }
+    entry<AppRoute.MediaSniffPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.MediaSniffPage) }
+    entry<AppRoute.PlayerGesturePage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.PlayerGesturePage) }
+    entry<AppRoute.CookiePage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.CookiePage) }
+    entry<AppRoute.PasswordPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.PasswordPage) }
+    entry<AppRoute.FxaPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.FxaPage) }
+    entry<AppRoute.BackupPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.BackupPage) }
+    entry<AppRoute.ThemePage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.ThemePage) }
+    entry<AppRoute.AutoCleanPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.AutoCleanPage) }
+    entry<AppRoute.PrivacyEnhancePage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.PrivacyEnhancePage) }
+    entry<AppRoute.Extensions>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Extensions) }
+    entry<AppRoute.GeckoProtectionPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.GeckoProtectionPage) }
+    entry<AppRoute.WebViewDebugPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.WebViewDebugPage) }
+    entry<AppRoute.GeckoDebugPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.GeckoDebugPage) }
+    entry<AppRoute.GeckoExtensions>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.GeckoExtensions) }
+    entry<AppRoute.WebViewExtensions>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.WebViewExtensions) }
+    entry<AppRoute.Library>(swipeDismiss = swipeDismiss) { route -> nav.SubPage(route) }
     }
     }
     // 用户引导：盖在最上层。进入二级页面（备份 / Firefox 同步）时只是「不摆放」（visible = false），并不撤出组合：
@@ -1252,4 +1260,23 @@ fun BrowserScreen(
     // 导航栏手势指引：盖在所有页面之上（在设置里切换样式时也能立刻看到）
     NavGestureGuideHost(settings = settings, blocked = settings.onboardingPending || onboardingReplay)
     }
+}
+
+/** 按「主题 → 导航」里的选项生成过渡效果。 */
+@Composable
+private fun navEffects(settings: com.rosenii.mafari.data.AppSettings): NavDisplayEffects {
+    val card = settings.navStyle == 1
+    val radius = rememberNavSystemCornerRadius()
+    return NavDisplayEffects(
+        enableCornerClip = settings.navCornerClip,
+        cornerClipRadius = if (card && radius <= 0.dp) 32.dp else radius,
+        cornerClipMode = if (card) NavCornerClipMode.All else NavCornerClipMode.Leading,
+        dimAmount = when {
+            !settings.navDim -> 0f
+            card -> if (isAppDarkTheme()) 0.8f else 0.2f
+            else -> 0.5f
+        },
+        blockInputDuringTransition = settings.navBlockInput,
+        backdropColor = MiuixTheme.colorScheme.surface,
+    )
 }

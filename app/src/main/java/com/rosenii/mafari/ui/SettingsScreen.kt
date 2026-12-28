@@ -5,6 +5,8 @@
 
 package com.rosenii.mafari.ui
 
+import com.rosenii.mafari.browser.AppRoute
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.icon.symbol.XiaomiOneFingerLink
 import top.yukonga.miuix.kmp.icon.symbol.Moments
 import androidx.compose.ui.res.vectorResource
@@ -12,7 +14,6 @@ import com.rosenii.mafari.R
 import com.rosenii.mafari.util.advancedMaterialSupported
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.layout.LocalBottomSheetInsets
 import com.rosenii.mafari.appContainer
 import com.rosenii.mafari.i18n.tr
@@ -141,7 +142,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop as kyantLayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
@@ -213,6 +213,7 @@ fun SettingsScreen(
     onOpenBackup: () -> Unit = {},
     onOpenFxa: () -> Unit = {},
     onOpenAutoClean: () -> Unit = {},
+    onOpenTheme: () -> Unit = {},
     onOpenAbout: () -> Unit,
     /** 「使用指南」：重新打开新用户引导（由 BrowserScreen 实现：退回浏览主界面并盖上引导）。 */
     onOpenGuide: () -> Unit = {},
@@ -388,8 +389,8 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .onGloballyPositioned { anchors.viewport = it }
                     .layerBackdrop(backdrop)
-                    .kyantLayerBackdrop(liquidBackdrop)
-                    .scrollEndHaptic()
+                    .liquidRecord(liquidBackdrop)
+                    .appScrollEndHaptic()
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .pageBackground()
                     .then(wideInsets)
@@ -428,14 +429,12 @@ fun SettingsScreen(
                                     },
                                 )
                             }
-                            SettingsAnchor("显示模式") {
-                                AppDropdownPreference(
-                                    backdrop = if (glass) backdrop else null,
-                                    title = tr("显示模式"),
+                            SettingsAnchor("主题") {
+                                SettingsRow(
+                                    title = tr("主题"),
                                     startAction = settingsIcon(MiuixIcons.Symbol.SunProtectionAdvised.toImageVector(), IconOrange),
-                                    items = listOf(tr("跟随系统"), tr("浅色模式"), tr("深色模式")),
-                                    selectedIndex = settings.themeMode.coerceIn(0, 2),
-                                    onSelectedIndexChange = { settings.updateThemeMode(it) },
+                                    onClick = onOpenTheme,
+                                    route = AppRoute.ThemePage,
                                 )
                             }
                             SettingsAnchor("壁纸") {
@@ -636,6 +635,7 @@ fun SettingsScreen(
                                     title = tr("书签与历史"),
                                     startAction = settingsIcon(AppIcons.Bookmark, IconOrange),
                                     onClick = onOpenBookmarks,
+                                    route = AppRoute.Library(0),
                                 )
                             }
                             SettingsAnchor("下载") {
@@ -643,6 +643,7 @@ fun SettingsScreen(
                                     title = tr("下载"),
                                     startAction = settingsIcon(MiuixIcons.Symbol.Download.toImageVector(), IconGray),
                                     onClick = onOpenDownloads,
+                                    route = AppRoute.Downloads,
                                 )
                             }
                             SettingsAnchor("书架") {
@@ -650,6 +651,7 @@ fun SettingsScreen(
                                     title = tr("书架"),
                                     startAction = settingsIcon(AppIcons.Bookshelf, IconBrown),
                                     onClick = onOpenBookshelf,
+                                    route = AppRoute.Bookshelf,
                                 )
                             }
                             SettingsAnchor("搜索引擎") {
@@ -692,6 +694,7 @@ fun SettingsScreen(
                                     startAction = settingsIcon(MiuixIcons.Symbol.Key.toImageVector(), IconYellow),
                                     summary = passwordSummary(passwordCount),
                                     onClick = onOpenPasswords,
+                                    route = AppRoute.PasswordPage,
                                 )
                             }
                             SettingsAnchor("Cookie 管理") {
@@ -701,6 +704,7 @@ fun SettingsScreen(
                                     summary = COOKIE_MODE_NAMES[settings.cookieMode.coerceIn(0, 3)] +
                                         (if (settings.cookieClearOnLaunch > 0) tr(" · 启动时清理") else ""),
                                     onClick = onOpenCookies,
+                                    route = AppRoute.CookiePage,
                                 )
                             }
                             SettingsAnchor("网站权限管理") {
@@ -718,6 +722,7 @@ fun SettingsScreen(
                                         startAction = settingsIcon(MiuixIcons.Symbol.PrivacySecurity.toImageVector(), IconPurple),
                                         summary = privacyEnhanceSummary(settings),
                                         onClick = onOpenPrivacyEnhance,
+                                        route = AppRoute.PrivacyEnhancePage,
                                     )
                                 }
                             }
@@ -731,6 +736,7 @@ fun SettingsScreen(
                                             else tr("已开启 {0} 项保护", it)
                                         },
                                         onClick = onOpenGeckoProtection,
+                                        route = AppRoute.GeckoProtectionPage,
                                     )
                                 }
                             }
@@ -823,6 +829,7 @@ fun SettingsScreen(
                                     startAction = settingsIcon(AppIcons.Puzzle, IconGreen),
                                     summary = if (settings.geckoMode) tr("管理 Firefox 扩展") else if (!settings.pageEnhancements) tr("网页增强已关闭 · 拓展未运行") else tr("管理 WebView 拓展（实验性）"),
                                     onClick = onOpenExtensions,
+                                    route = if (settings.geckoMode) AppRoute.GeckoExtensions else AppRoute.WebViewExtensions,
                                 )
                             }
                             EngineRow(visible = !settings.geckoMode) {
@@ -836,6 +843,7 @@ fun SettingsScreen(
                                             else -> tr("已关闭")
                                         },
                                         onClick = onOpenAdBlock,
+                                        route = AppRoute.AdBlockPage,
                                     )
                                 }
                             }
@@ -845,6 +853,7 @@ fun SettingsScreen(
                                     startAction = settingsIcon(AppIcons.Script, IconBlue),
                                     summary = tr("用户脚本 / 油猴脚本"),
                                     onClick = onOpenScripts,
+                                    route = AppRoute.Extensions,
                                 )
                             }
                             SettingsAnchor("媒体嗅探与播放") {
@@ -857,6 +866,7 @@ fun SettingsScreen(
                                         else -> tr("嗅探 · 悬浮播放 · 画中画 · HLS 转 MP4")
                                     },
                                     onClick = onOpenMediaSniff,
+                                    route = AppRoute.MediaSniffPage,
                                 )
                             }
                             EngineRow(visible = settings.geckoMode) {
@@ -866,6 +876,7 @@ fun SettingsScreen(
                                         startAction = settingsIcon(MiuixIcons.Symbol.Install.toImageVector(), IconGray),
                                         summary = tr("渲染信息 · 沉浸模式 · 系统字体"),
                                         onClick = onOpenGeckoDebug,
+                                        route = AppRoute.GeckoDebugPage,
                                     )
                                 }
                             }
@@ -876,6 +887,7 @@ fun SettingsScreen(
                                         startAction = settingsIcon(MiuixIcons.Symbol.Install.toImageVector(), IconGray),
                                         summary = tr("内核信息 · 运行日志 · 远程调试"),
                                         onClick = onOpenWebViewDebug,
+                                        route = AppRoute.WebViewDebugPage,
                                     )
                                 }
                             }
@@ -902,6 +914,7 @@ fun SettingsScreen(
                                             else -> tr("登录Mozilla账号，同步您的Firefox数据")
                                         },
                                         onClick = onOpenFxa,
+                                        route = AppRoute.FxaPage,
                                     )
                                 }
                             }
@@ -911,6 +924,7 @@ fun SettingsScreen(
                                     startAction = settingsIcon(AppIcons.SyncCloud, IconBlue),
                                     summary = tr("加密备份导出 · 从备份恢复"),
                                     onClick = onOpenBackup,
+                                    route = AppRoute.BackupPage,
                                 )
                             }
                             SettingsAnchor("清理缓存") {
@@ -938,6 +952,7 @@ fun SettingsScreen(
                                     startAction = settingsIcon(MiuixIcons.Symbol.MarkAllAsRead.toImageVector(), IconYellow),
                                     summary = autoCleanSummary(settings),
                                     onClick = onOpenAutoClean,
+                                    route = AppRoute.AutoCleanPage,
                                 )
                             }
                             SettingsAnchor("镜像加速") {
@@ -980,6 +995,7 @@ fun SettingsScreen(
                                     startAction = settingsIcon(MiuixIcons.Symbol.Info.toImageVector(), IconGray),
                                     summary = tr("版本 ") + BuildConfig.VERSION_NAME,
                                     onClick = onOpenAbout,
+                                    route = AppRoute.About,
                                 )
                             }
                         }
@@ -1645,7 +1661,7 @@ private fun AppIconSheet(
             }
             Spacer(Modifier.height(8.dp))
             AppSwitchPreference(
-                title = tr("跟随显示模式"),
+                title = tr("跟随主题"),
                 summary = tr("自动切换深浅色图标，退出应用时更新"),
                 checked = followTheme,
                 onCheckedChange = onFollowChange,
@@ -1697,8 +1713,15 @@ private fun SettingsRow(
     summary: String? = null,
     onClick: () -> Unit,
     startAction: @Composable (() -> Unit)? = null,
+    /** 这一行打开的页面；「Expansion」过渡从这一行展开 */
+    route: AppRoute? = null,
 ) {
     ArrowPreference(
+        modifier = if (route != null) {
+            Modifier.navTransitionSource(route, containerColor = MiuixTheme.colorScheme.surfaceContainer, sourceKey = route.toString())
+        } else {
+            Modifier
+        },
         title = title,
         summary = summary,
         onClick = onClick,

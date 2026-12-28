@@ -60,15 +60,7 @@ internal fun CustomTabScreen(
     onRefresh: () -> Unit,
     onExpand: () -> Unit,
 ) {
-    val mode = when (settings.themeMode) {
-        1 -> ColorSchemeMode.Light
-        2 -> ColorSchemeMode.Dark
-        else -> ColorSchemeMode.System
-    }
-    // isSystemInDarkTheme 只是让系统深浅色切换时重组
-    isSystemInDarkTheme()
-    val controller = remember(mode) { ThemeController(mode) }
-    MiuixTheme(controller = controller) {
+    com.rosenii.mafari.ui.AppTheme(settings) {
         GlassLook.update(settings.blurMode, settings.glassParams)
         val bg = Color(pageBg)
         // 给采集层补一层不透明底色，避免网页透明区域出现模糊采样伪影（与主界面一致）
