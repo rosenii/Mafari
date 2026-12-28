@@ -66,6 +66,19 @@ val appServicesAligned: String? = (project.findProperty("appServicesVersion") as
 // GeckoView nightly（仅 arm64-v8a）。默认 "+" = 取 Mozilla Maven 上最新的 nightly；
 // 要锁定版本（推荐，nightly 的 API 偶尔会改）在 gradle.properties 写 geckoViewVersion=152.0.20260801093011
 val geckoViewVersion = (project.findProperty("geckoViewVersion") as String?) ?: "+"
+// Glean Kotlin 绑定必须与 GeckoView libxul.so 内置的 glean-core 版本一致（UniFFI 校验不一致会崩）。
+// GeckoView 在 .module 元数据里用 capability org.mozilla.telemetry:glean-native 声明了该版本，这里直接读取；
+// 读不到时可在 gradle.properties 写 geckoGleanVersion=<版本> 指定。
+val geckoGleanVersion: String? = (project.findProperty("geckoGleanVersion") as String?) ?: runCatching {
+    val module = configurations.detachedConfiguration(
+        dependencies.create("org.mozilla.geckoview:geckoview-nightly-arm64-v8a:$geckoViewVersion@module"),
+    ).singleFile
+    val root = groovy.json.JsonSlurper().parse(module) as Map<*, *>
+    (root["variants"] as List<*>)
+        .flatMap { ((it as Map<*, *>)["capabilities"] as? List<*>).orEmpty() }
+        .map { it as Map<*, *> }
+        .first { it["group"] == "org.mozilla.telemetry" && it["name"] == "glean-native" }["version"] as String
+}.onFailure { logger.warn("读取 GeckoView 的 Glean 版本失败：${it.message}") }.getOrNull()
 // 构建工具链：Kotlin / Compose Multiplatform / AGP 的版本声明在根 build.gradle.kts（miuix 的在 third_party/miuix/gradle/libs.versions.toml），
 // Gradle 版本在 gradle/wrapper/gradle-wrapper.properties；升级时请同步这里，仅用于「关于」页展示
 val kotlinVersion = "2.4.21"
@@ -129,7 +142,7 @@ android {
         applicationId = "com.rosenii.mafari"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20181
+        versionCode = 20182
         versionName = "v2.3.8"
         // gecko 分支的 CI 构建号（GITHUB_RUN_NUMBER，与预发布 tag「gecko-<n>」一致）；dual 是正式发布，按版本号比较，不写构建号；其它构建为 0
         val geckoBuild = if (System.getenv("GITHUB_REF") == "refs/heads/gecko" || System.getenv("GITHUB_REF_NAME") == "gecko") {
@@ -293,6 +306,8 @@ dependencies {
     // 历史记录：SQLCipher 加密数据库（HistoryDb，整库 AES-256）；androidx.sqlite 是它的接口依赖
     implementation("net.zetetic:sqlcipher-android:$sqlcipherVersion@aar")
     implementation("androidx.sqlite:sqlite:$sqliteVersion")
+    // Gecko 版显式初始化 Glean（永久关闭上传），见 src/gecko/java/.../GeckoGlean.kt
+    geckoGleanVersion?.let { "geckoImplementation"("org.mozilla.telemetry:glean:$it") }
     // 第二内核：GeckoView nightly（arm64-v8a）
     // gecko 变体：正常打包；lite 变体：仅 compileOnly（让共用源码里的 Gecko 引用能通过编译），不进 APK
     "geckoImplementation"("org.mozilla.geckoview:geckoview-nightly-arm64-v8a:$geckoViewVersion")
@@ -354,6 +369,12 @@ configurations.configureEach {
     if (!name.startsWith("detachedConfiguration") && appServicesAligned != null) {
         resolutionStrategy.eachDependency {
             if (requested.group == "org.mozilla.appservices") useVersion(appServicesAligned)
+        }
+    }
+    // Firefox 账号库传递进来的 Glean 可能更新，gecko 变体强制用 GeckoView 对应的版本
+    if (name.startsWith("gecko") && geckoGleanVersion != null) {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.mozilla.telemetry" && requested.name == "glean") useVersion(geckoGleanVersion)
         }
     }
 }

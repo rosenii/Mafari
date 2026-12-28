@@ -4,6 +4,8 @@
 # GeckoView：JNI 与反射会按名字找类，混淆 / 裁剪会直接崩
 -keep class org.mozilla.geckoview.** { *; }
 -keep class org.mozilla.gecko.** { *; }
+# Glean（UniFFI + JNA 反射加载）
+-keep class mozilla.telemetry.glean.** { *; }
 -dontwarn org.mozilla.**
 # 普通 lite 里 Firefox 同步库只 compileOnly（不进 APK），共用源码里的 Fxa* 引用的 mozilla.* 类在 R8 里不存在，忽略告警
 -dontwarn mozilla.**

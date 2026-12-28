@@ -83,6 +83,7 @@ object GeckoRuntimeHolder {
             val created = GeckoRuntime.create(context.applicationContext, settings)
             appContext = context.applicationContext
             runtime = created
+            GeckoGlean.init(context.applicationContext) // 只清空遥测队列，不上传
             // 「Gecko 高级保护」里的设置（ETP 档位 / 安全 DNS…）+ 之前记下的 about:config 偏好，此刻统一写入
             GeckoProtection.load(context)
             GeckoProtection.pushAll()
