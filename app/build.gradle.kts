@@ -68,8 +68,9 @@ val appServicesAligned: String? = (project.findProperty("appServicesVersion") as
 val geckoViewVersion = (project.findProperty("geckoViewVersion") as String?) ?: "+"
 // Glean Kotlin 绑定必须与 GeckoView libxul.so 内置的 glean-core 版本一致（UniFFI 校验不一致会崩）。
 // GeckoView 在 .module 元数据里用 capability org.mozilla.telemetry:glean-native 声明了该版本，这里直接读取；
-// 读不到时可在 gradle.properties 写 geckoGleanVersion=<版本> 指定。
-val geckoGleanVersion: String? = (project.findProperty("geckoGleanVersion") as String?) ?: runCatching {
+// 读不到时退回 mozilla-central gradle/libs.versions.toml 当前的版本（72.1.1，2026-12-28 核对）；
+// GeckoView 是浮动版本，Mozilla 升级 Glean 后可在 gradle.properties 写 geckoGleanVersion=<版本> 覆盖。
+val geckoGleanVersion: String = (project.findProperty("geckoGleanVersion") as String?) ?: runCatching {
     val module = configurations.detachedConfiguration(
         dependencies.create("org.mozilla.geckoview:geckoview-nightly-arm64-v8a:$geckoViewVersion@module"),
     ).singleFile
@@ -78,7 +79,10 @@ val geckoGleanVersion: String? = (project.findProperty("geckoGleanVersion") as S
         .flatMap { ((it as Map<*, *>)["capabilities"] as? List<*>).orEmpty() }
         .map { it as Map<*, *> }
         .first { it["group"] == "org.mozilla.telemetry" && it["name"] == "glean-native" }["version"] as String
-}.onFailure { logger.warn("读取 GeckoView 的 Glean 版本失败：${it.message}") }.getOrNull()
+}.getOrElse {
+    logger.warn("读取 GeckoView 的 Glean 版本失败（${it.message}），使用 72.1.1")
+    "72.1.1"
+}
 // 构建工具链：Kotlin / Compose Multiplatform / AGP 的版本声明在根 build.gradle.kts（miuix 的在 third_party/miuix/gradle/libs.versions.toml），
 // Gradle 版本在 gradle/wrapper/gradle-wrapper.properties；升级时请同步这里，仅用于「关于」页展示
 val kotlinVersion = "2.4.21"
@@ -307,7 +311,7 @@ dependencies {
     implementation("net.zetetic:sqlcipher-android:$sqlcipherVersion@aar")
     implementation("androidx.sqlite:sqlite:$sqliteVersion")
     // Gecko 版显式初始化 Glean（永久关闭上传），见 src/gecko/java/.../GeckoGlean.kt
-    geckoGleanVersion?.let { "geckoImplementation"("org.mozilla.telemetry:glean:$it") }
+    "geckoImplementation"("org.mozilla.telemetry:glean:$geckoGleanVersion")
     // 第二内核：GeckoView nightly（arm64-v8a）
     // gecko 变体：正常打包；lite 变体：仅 compileOnly（让共用源码里的 Gecko 引用能通过编译），不进 APK
     "geckoImplementation"("org.mozilla.geckoview:geckoview-nightly-arm64-v8a:$geckoViewVersion")
@@ -372,7 +376,7 @@ configurations.configureEach {
         }
     }
     // Firefox 账号库传递进来的 Glean 可能更新，gecko 变体强制用 GeckoView 对应的版本
-    if (name.startsWith("gecko") && geckoGleanVersion != null) {
+    if (name.startsWith("gecko")) {
         resolutionStrategy.eachDependency {
             if (requested.group == "org.mozilla.telemetry" && requested.name == "glean") useVersion(geckoGleanVersion)
         }
