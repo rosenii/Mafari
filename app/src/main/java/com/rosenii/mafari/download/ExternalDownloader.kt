@@ -39,7 +39,10 @@ object ExternalDownloader {
     @Volatile
     var target: String = ""
 
-    /** 已知的下载器；只有设备上实际装了的才会出现在设置里（Manifest 的 <queries> 要同步） */
+    /**
+     * 已知的下载器：排在列表前面；固定使用某个应用时，只有它们会收到 Cookie。
+     * 其他下载器靠 [installed] 自动发现。
+     */
     private val KNOWN = listOf(
         ExternalApp("com.dv.adm.pay", "ADM Pro"),
         ExternalApp("com.dv.adm", "ADM"),
@@ -47,13 +50,46 @@ object ExternalDownloader {
         ExternalApp("idm.internet.download.manager", "1DM"),
         ExternalApp("org.freedownloadmanager.fdm", "Free Download Manager"),
         ExternalApp("com.gopeed", "Gopeed"),
+        ExternalApp("com.gopeed.gopeed", "Gopeed"),
+        ExternalApp("com.abdownloadmanager", "AB Download Manager"),
+        ExternalApp("com.fluxdown.app", "FluxDown"),
+        ExternalApp("dev.fluxdown.mobile", "FluxDown Mobile"),
+        ExternalApp("com.xychr.ghostdownloader", "Ghost Downloader"),
+        ExternalApp("com.misterdownloadmanager.android", "Mister Download Manager"),
+        ExternalApp("com.tachibana.downloader", "Download Navi"),
         ExternalApp("com.xunlei.downloadprovider", tr("迅雷")),
     )
 
-    /** 设备上已安装的已知下载器 */
+    /** 自动发现时查询的链接类型（Manifest 的 <queries> 要同步） */
+    private val PROBE_TYPES = listOf(
+        "application/octet-stream",
+        "application/zip",
+        "application/vnd.android.package-archive",
+        "application/x-bittorrent",
+    )
+
+    /** 自动发现到的应用名，供 [labelOf] 使用 */
+    private val discoveredLabels = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * 设备上可选的下载器：已知的在前，其后是能接收下载类型链接的其他应用。
+     * 只在本机查询，结果不保存、不上传。
+     */
     fun installed(context: Context): List<ExternalApp> {
         val pm = context.packageManager
-        return KNOWN.filter { isInstalled(pm, it.pkg) }
+        val known = KNOWN.filter { isInstalled(pm, it.pkg) }
+        val skip = known.mapTo(mutableSetOf(context.packageName)) { it.pkg }
+        val others = PROBE_TYPES.flatMap { type ->
+            val probe = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("https://example.com/file"), type)
+            @Suppress("DEPRECATION")
+            runCatching { pm.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY) }.getOrDefault(emptyList())
+        }
+            .filter { it.activityInfo.packageName !in skip }
+            .distinctBy { it.activityInfo.packageName }
+            .map { ExternalApp(it.activityInfo.packageName, it.activityInfo.applicationInfo.loadLabel(pm).toString()) }
+            .sortedBy { it.label.lowercase() }
+        others.forEach { discoveredLabels[it.pkg] = it.label }
+        return known + others
     }
 
     @Suppress("DEPRECATION")
@@ -65,7 +101,7 @@ object ExternalDownloader {
         "" -> tr("内置下载器")
         SYSTEM -> tr("系统下载器")
         CHOOSER -> tr("下载器")
-        else -> KNOWN.firstOrNull { it.pkg == value }?.label ?: value
+        else -> KNOWN.firstOrNull { it.pkg == value }?.label ?: discoveredLabels[value] ?: value
     }
 
     /** 是否配置了外部下载器，且（固定包名时）仍然安装着 */
@@ -98,7 +134,8 @@ object ExternalDownloader {
         val headers = Bundle().apply {
             if (!userAgent.isNullOrBlank()) putString("User-Agent", userAgent)
             if (!referer.isNullOrBlank() && referer.startsWith("http", ignoreCase = true)) putString("Referer", referer)
-            if (!cookie.isNullOrBlank()) putString("Cookie", cookie)
+            // Cookie 是登录凭据：只交给已知下载器，或「每次询问」时用户当场选中的应用；固定使用的自动发现应用不带
+            if (!cookie.isNullOrBlank() && (target == CHOOSER || KNOWN.any { it.pkg == target })) putString("Cookie", cookie)
         }
 
         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -120,7 +157,12 @@ object ExternalDownloader {
                 )
             } else {
                 intent.setPackage(t)
-                context.startActivity(intent)
+                // 有的下载器只声明了通用二进制类型：具体类型匹配不到时换 octet-stream 再试一次
+                try {
+                    context.startActivity(intent)
+                } catch (_: ActivityNotFoundException) {
+                    context.startActivity(intent.setDataAndType(uri, "application/octet-stream"))
+                }
             }
             true
         } catch (_: ActivityNotFoundException) {

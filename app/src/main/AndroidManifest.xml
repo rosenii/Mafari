@@ -31,12 +31,36 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- 发现第三方下载器：只匹配能接收下载类型链接的应用，不申请 QUERY_ALL_PACKAGES -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:mimeType="application/octet-stream" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:mimeType="application/zip" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:mimeType="application/x-bittorrent" />
+        </intent>
         <package android:name="com.dv.adm.pay" />
         <package android:name="com.dv.adm" />
         <package android:name="idm.internet.download.manager.plus" />
         <package android:name="idm.internet.download.manager" />
         <package android:name="org.freedownloadmanager.fdm" />
         <package android:name="com.gopeed" />
+        <package android:name="com.gopeed.gopeed" />
+        <package android:name="com.abdownloadmanager" />
+        <package android:name="com.fluxdown.app" />
+        <package android:name="dev.fluxdown.mobile" />
+        <package android:name="com.xychr.ghostdownloader" />
+        <package android:name="com.misterdownloadmanager.android" />
+        <package android:name="com.tachibana.downloader" />
         <!-- 自动填充下拉里的原生 App 名字：不再枚举全部已安装应用，查不到时 MafariAutofillService.appLabel 退回包名 -->
         <package android:name="com.xunlei.downloadprovider" />
     </queries>

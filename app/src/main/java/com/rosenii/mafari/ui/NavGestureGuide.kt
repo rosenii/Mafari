@@ -74,8 +74,9 @@ private enum class Gesture { HORIZONTAL, UP, DOWN, FAST_UP, FAST_DOWN, LONG_PRES
 
 /**
  * 决定何时弹出手势指引：
- * 1. 版本更新（含首次安装、引导结束后）第一次打开时弹一次，不受「不再显示」影响；
- * 2. 导航栏切换到 顶部 / 底部 / 悬浮三段式 时弹出（设置里切换或快速滑动换边都算），除非勾过「不再显示」。
+ * 1. 版本更新（含首次安装、引导结束后）第一次打开时弹一次；
+ * 2. 导航栏切换到 顶部 / 底部 / 悬浮三段式 时弹出（设置里切换或快速滑动换边都算）。
+ * 勾过「切换样式时不再显示」后两种都不再自动弹，只能从设置里手动打开。
  * [blocked]：新手引导进行中，不弹。
  */
 @Composable
@@ -84,7 +85,7 @@ internal fun NavGestureGuideHost(settings: AppSettings, blocked: Boolean) {
     var lastPos by rememberSaveable { mutableIntStateOf(settings.barPosition) }
 
     LaunchedEffect(blocked) {
-        if (!blocked && settings.gestureGuideVersion < BuildConfig.VERSION_CODE) {
+        if (!blocked && !settings.gestureGuideHidden && settings.gestureGuideVersion < BuildConfig.VERSION_CODE) {
             shown = settings.barPosition.takeIf { it in GuidedStyles } ?: BAR_POS_BOTTOM
         }
     }

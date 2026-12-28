@@ -116,7 +116,8 @@ fun ScriptMenuSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 4.dp),
+                    // 右边距 12dp：总开关与下方各脚本开关对齐
+                    .padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -200,7 +201,7 @@ fun ScriptMenuSheet(
                         .heightIn(max = 380.dp + insets.bottom),
                 ) {
                     // 标题区宽度：整行减去 外边距 / 图标 / 箭头，保证 marquee 有确定宽度
-                    val nameWidth = (maxWidth - 24.dp - 30.dp - 8.dp - 44.dp - 64.dp).coerceAtLeast(80.dp)
+                    val nameWidth = (maxWidth - 24.dp - 30.dp - 8.dp - 44.dp - 60.dp).coerceAtLeast(80.dp)
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -229,7 +230,6 @@ fun ScriptMenuSheet(
                                         onCheckedChange = { onScriptEnabledChange(script, it) },
                                         enabled = scriptsEnabled,
                                     )
-                                    Spacer(Modifier.width(4.dp))
                                 }
                             }
                         }
