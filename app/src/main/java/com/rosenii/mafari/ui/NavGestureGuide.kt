@@ -5,7 +5,6 @@
 
 package com.rosenii.mafari.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
@@ -57,6 +56,8 @@ import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.rememberUpdatedState
 import com.rosenii.mafari.BuildConfig
 import com.rosenii.mafari.data.AppSettings
 import com.rosenii.mafari.data.BAR_POS_BOTTOM
@@ -72,60 +73,81 @@ private val GuidedStyles = listOf(BAR_POS_TOP, BAR_POS_BOTTOM, BAR_POS_SPLIT_BOT
 
 private enum class Gesture { HORIZONTAL, UP, DOWN, FAST_UP, FAST_DOWN, LONG_PRESS }
 
+/** 指引页的状态，放在导航栈外面：页面退场动画期间内容不变，离栈后还能记下「不再显示」。 */
+@Stable
+internal class GestureGuideState {
+    var style by mutableIntStateOf(BAR_POS_BOTTOM)
+    var dontShow by mutableStateOf(false)
+}
+
 /**
  * 决定何时弹出手势指引：
  * 1. 版本更新（含首次安装、引导结束后）第一次打开时弹一次；
  * 2. 导航栏切换到 顶部 / 底部 / 悬浮三段式 时弹出（设置里切换或快速滑动换边都算）。
  * 勾过「切换样式时不再显示」后两种都不再自动弹，只能从设置里手动打开。
  * [blocked]：新手引导进行中，不弹。
+ * 页面本身是导航栈里的 AppRoute.GestureGuide，这里只负责压栈 / 出栈和记录已看过。
  */
 @Composable
-internal fun NavGestureGuideHost(settings: AppSettings, blocked: Boolean) {
-    var shown by rememberSaveable { mutableStateOf<Int?>(null) }
+internal fun NavGestureGuideHost(
+    settings: AppSettings,
+    blocked: Boolean,
+    guide: GestureGuideState,
+    onStack: Boolean,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+) {
     var lastPos by rememberSaveable { mutableIntStateOf(settings.barPosition) }
+    val currentOnStack by rememberUpdatedState(onStack)
+
+    fun show(pos: Int) {
+        guide.style = pos
+        if (!currentOnStack) {
+            guide.dontShow = settings.gestureGuideHidden
+            onOpen()
+        }
+    }
 
     LaunchedEffect(blocked) {
         if (!blocked && !settings.gestureGuideHidden && settings.gestureGuideVersion < BuildConfig.VERSION_CODE) {
-            shown = settings.barPosition.takeIf { it in GuidedStyles } ?: BAR_POS_BOTTOM
+            show(settings.barPosition.takeIf { it in GuidedStyles } ?: BAR_POS_BOTTOM)
         }
     }
     // 设置里手动点「手势指引」
     LaunchedEffect(settings.gestureGuideRequested) {
         if (!settings.gestureGuideRequested) return@LaunchedEffect
         settings.gestureGuideRequested = false
-        shown = settings.barPosition.takeIf { it in GuidedStyles } ?: BAR_POS_BOTTOM
+        if (!blocked) show(settings.barPosition.takeIf { it in GuidedStyles } ?: BAR_POS_BOTTOM)
     }
     LaunchedEffect(settings.barPosition, blocked) {
         val pos = settings.barPosition
         if (pos == lastPos) return@LaunchedEffect
         lastPos = pos
-        if (!blocked && !settings.gestureGuideHidden) shown = pos.takeIf { it in GuidedStyles }
+        if (!blocked && !settings.gestureGuideHidden) {
+            if (pos in GuidedStyles) show(pos) else onClose()
+        }
     }
 
-    val style = shown ?: return
-    if (blocked) return
-    NavGestureGuide(
-        style = style,
-        initialHidden = settings.gestureGuideHidden,
-        blurEnabled = settings.blurEnabled,
-        onSelect = { shown = it },
-        onDismiss = { hide ->
-            settings.markGestureGuideSeen(BuildConfig.VERSION_CODE, hide)
-            shown = null
-        },
-    )
+    // 离栈（按钮 / 返回键 / 返回手势 / 快捷方式清栈）统一在这里记为已看过
+    var wasOnStack by remember { mutableStateOf(false) }
+    LaunchedEffect(onStack) {
+        if (onStack) {
+            wasOnStack = true
+        } else if (wasOnStack) {
+            wasOnStack = false
+            settings.markGestureGuideSeen(BuildConfig.VERSION_CODE, guide.dontShow)
+        }
+    }
 }
 
 @Composable
-private fun NavGestureGuide(
-    style: Int,
-    initialHidden: Boolean,
+internal fun NavGestureGuide(
+    guide: GestureGuideState,
     blurEnabled: Boolean,
-    onSelect: (Int) -> Unit,
-    onDismiss: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    var dontShow by rememberSaveable { mutableStateOf(initialHidden) }
-    BackHandler { onDismiss(dontShow) }
+    val style = guide.style
+    val dontShow = guide.dontShow
     val colors = MiuixTheme.colorScheme
     val glass = rememberGlassActive(blurEnabled)
     val backdrop = rememberLayerBackdrop()
@@ -138,10 +160,7 @@ private fun NavGestureGuide(
 
     CompositionLocalProvider(LocalLiquidBackdrop provides if (glass) liquidBackdrop else null) {
         Scaffold(
-            modifier = Modifier
-                .fillMaxSize()
-                // 吃掉点击，避免穿透到下面的页面
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            modifier = Modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 PageGlassTopBar(
@@ -149,18 +168,18 @@ private fun NavGestureGuide(
                     backdrop = backdrop,
                     glass = glass,
                     scrollBehavior = scrollBehavior,
-                    onBack = { onDismiss(dontShow) },
+                    onBack = { onDismiss() },
                     backButton = {
                         LiquidGlassBackButton(
                             backdrop = if (glass) liquidBackdrop else null,
                             surfaceVisible = topScrolled,
-                            onClick = { onDismiss(dontShow) },
+                            onClick = { onDismiss() },
                         )
                     },
                     bottomContent = {
                         GestureStyleTabs(
                             style = style,
-                            onSelect = onSelect,
+                            onSelect = { guide.style = it },
                             backdrop = if (glass) backdrop else null,
                             modifier = Modifier
                                 .windowInsetsPadding(sideInsets)
@@ -221,20 +240,20 @@ private fun NavGestureGuide(
                     Row(
                         modifier = Modifier
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                                dontShow = !dontShow
+                                guide.dontShow = !guide.dontShow
                             }
                             .padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
                             state = if (dontShow) ToggleableState.On else ToggleableState.Off,
-                            onClick = { dontShow = !dontShow },
+                            onClick = { guide.dontShow = !guide.dontShow },
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(text = tr("切换样式时不再显示"), fontSize = 14.sp, color = colors.onSurface)
                     }
                     AppDialogButton(
-                        onClick = { onDismiss(dontShow) },
+                        onClick = { onDismiss() },
                         modifier = Modifier.fillMaxWidth(),
                         role = GlassDialogButtonRole.Primary,
                     ) { Text(text = tr("知道了"), style = MiuixTheme.textStyles.button) }

@@ -299,10 +299,15 @@ fun DownloadsScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val topScrolled = rememberTopBarScrolled(scrollBehavior)
     // 下载器选项（右上角「更多」菜单的二级菜单）；只有「内置下载器」才会用到多线程
-    val extApps = remember { ExternalDownloader.installed(context) }
+    // 查应用列表是一串跨进程调用，放主线程会卡住进页动画
+    val foundApps by produceState(ExternalDownloader.lastInstalled) {
+        value = withContext(Dispatchers.IO) { ExternalDownloader.installed(context.applicationContext) }
+    }
+    val extApps = foundApps.orEmpty()
     val extValues = listOf("", ExternalDownloader.SYSTEM, ExternalDownloader.CHOOSER) + extApps.map { it.pkg }
     val extLabels = listOf(tr("内置下载器"), tr("系统下载器"), tr("每次询问")) + extApps.map { it.label }
-    val extIndex = extValues.indexOf(externalDownloader).coerceAtLeast(0)
+    // 列表还没查到时，第三方下载器先记为 -1，避免首帧误当成内置下载器
+    val extIndex = extValues.indexOf(externalDownloader).let { if (it < 0 && foundApps != null) 0 else it }
 
     CompositionLocalProvider(LocalLiquidBackdrop provides if (glass) liquidBackdrop else null) {
     SubPageScaffold(
@@ -326,7 +331,7 @@ fun DownloadsScreen(
                                     DropdownItem(
                                         text = tr("下载器"),
                                         icon = menuIcon(MiuixIcons.Symbol.Download.toImageVector()),
-                                        summary = extLabels[extIndex],
+                                        summary = extLabels.getOrNull(extIndex) ?: ExternalDownloader.labelOf(externalDownloader),
                                         children = extLabels.mapIndexed { index, label ->
                                             DropdownItem(
                                                 text = label,

@@ -362,6 +362,7 @@ fun BrowserScreen(
     // 二级页面返回栈：官方 miuix-nav NavDisplay。栈底是浏览主界面。
     val backStack = remember { navBackStackOf(AppRoute.Browser) }
     val settingsRail = rememberSettingsRailHost()
+    val gestureGuide = remember { GestureGuideState() }
     fun pushPage(route: AppRoute) {
         if (backStack.lastOrNull() == route) return
         // 从外面重新进入设置时回到「通用」
@@ -833,18 +834,17 @@ fun BrowserScreen(
         } else null
     }
     Box(modifier = Modifier.fillMaxSize()) {
-    // 二级页面卡片玻璃的采样层：一张只画页面背景的静态层，垫在导航栈下面
-    // 没有全局壁纸时背景是纯色，逐卡片实时模糊看不出差别，却会拖慢进出页面的动画
-    val cardGlass = rememberGlassActive(settings.blurEnabled) && globalWallpaper != null
-    val cardBackdrop = rememberLayerBackdrop()
+    // 二级页面卡片玻璃：跟随「高级材质」（纯色时不做）。取样源是静态的纯色 / 预模糊图，不做逐帧实时模糊
+    val cardGlass = rememberCardGlass(
+        enabled = rememberGlassActive(settings.blurEnabled),
+        wallpaper = globalWallpaper,
+        preBlurred = wallpaperFromCache,
+    )
     CompositionLocalProvider(
         LocalGlobalWallpaper provides globalWallpaper,
-        LocalCardBackdrop provides if (cardGlass) cardBackdrop else null,
+        LocalCardGlass provides cardGlass,
         LocalSettingsRailHost provides settingsRail,
     ) {
-    if (cardGlass) {
-        Box(Modifier.fillMaxSize().layerBackdrop(cardBackdrop).pageBackground())
-    }
     val swipeDismiss = if (settings.swipeBack) null else NavSwipeDirection.None
     NavDisplay(
         backStack = backStack,
@@ -1214,6 +1214,14 @@ fun BrowserScreen(
     }
     }
     }
+    entry<AppRoute.GestureGuide>(swipeDismiss = swipeDismiss) {
+        NavGestureGuide(
+            guide = gestureGuide,
+            blurEnabled = settings.blurEnabled,
+            // 只弹自己：转场中连点不会把下面的页面也弹掉
+            onDismiss = { if (backStack.lastOrNull() == AppRoute.GestureGuide) popPage() },
+        )
+    }
     entry<AppRoute.Settings>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Settings) }
     entry<AppRoute.About>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.About) }
     entry<AppRoute.PrivacyPolicyPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.PrivacyPolicyPage) }
@@ -1257,8 +1265,15 @@ fun BrowserScreen(
             },
         )
     }
-    // 导航栏手势指引：盖在所有页面之上（在设置里切换样式时也能立刻看到）
-    NavGestureGuideHost(settings = settings, blocked = settings.onboardingPending || onboardingReplay)
+    // 导航栏手势指引：压在当前页面之上（在设置里切换样式时也能立刻看到）
+    NavGestureGuideHost(
+        settings = settings,
+        blocked = settings.onboardingPending || onboardingReplay,
+        guide = gestureGuide,
+        onStack = AppRoute.GestureGuide in backStack,
+        onOpen = { pushPage(AppRoute.GestureGuide) },
+        onClose = { backStack.indexOf(AppRoute.GestureGuide).let { if (it > 0) backStack.removeAt(it) } },
+    )
     }
 }
 

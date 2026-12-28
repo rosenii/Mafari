@@ -16,6 +16,8 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
  */
 sealed interface AppRoute : NavKey {
     data object Browser : AppRoute
+    /** 导航栏手势指引：走导航栈，进出过渡 / 预见性返回与其他二级页面一致 */
+    data object GestureGuide : AppRoute
     data object Settings : AppRoute
     data object About : AppRoute
     data object Downloads : AppRoute

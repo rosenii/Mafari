@@ -1062,7 +1062,13 @@ private fun BookmarksPage(
     var sortMode by remember { mutableStateOf(BookmarkSortMode.fromId(sp.getString("bookmark_sort_mode", null))) }
     // 订阅文件夹注册表的变化（拖动排序改的是注册表顺序）
     @Suppress("UNUSED_VARIABLE") val folderRev = favorites.folderRev
-    val roots = buildBookmarkTree(favorites, q, sortMode)
+    // 建树要遍历 + 按语言排序，只在书签 / 搜索词 / 排序方式变化时重建
+    val roots = remember(favorites, q, sortMode) {
+        androidx.compose.runtime.derivedStateOf {
+            favorites.folderRev
+            buildBookmarkTree(favorites, q, sortMode)
+        }
+    }.value
     val density = androidx.compose.ui.platform.LocalDensity.current
     // 拖动排序状态：[dragPointer] 是手指在列表里的 y（与 layoutInfo 的 offset 同一坐标），[dragGrab] 是手指距行顶的距离
     var dragPath by remember { mutableStateOf<String?>(null) }

@@ -14,6 +14,10 @@ import com.rosenii.mafari.browser.BrowserState
 import com.rosenii.mafari.browser.BrowserTab
 import com.rosenii.mafari.data.AppSettings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -61,7 +65,11 @@ internal fun BrowserNav.SubPage(route: AppRoute) {
     } else {
         null
     }
-    CompositionLocalProvider(LocalSubPageRail provides sub) { SubPageContent(route) }
+    // 记下本页根布局：卡片底图按「相对本页」的位置取样，不受页面转场平移影响
+    val cardPage = remember { CardPage() }
+    CompositionLocalProvider(LocalSubPageRail provides sub, LocalCardPage provides cardPage) {
+        Box(Modifier.fillMaxSize().onPlaced { cardPage.coordinates = it }) { SubPageContent(route) }
+    }
 }
 
 @Composable

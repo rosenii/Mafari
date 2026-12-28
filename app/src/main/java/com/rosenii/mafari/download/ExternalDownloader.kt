@@ -89,8 +89,13 @@ object ExternalDownloader {
             .map { ExternalApp(it.activityInfo.packageName, it.activityInfo.applicationInfo.loadLabel(pm).toString()) }
             .sortedBy { it.label.lowercase() }
         others.forEach { discoveredLabels[it.pkg] = it.label }
-        return known + others
+        return (known + others).also { lastInstalled = it }
     }
+
+    /** 上一次 [installed] 的结果；还没查过为 null。页面先用它出首帧，再在后台刷新。 */
+    @Volatile
+    var lastInstalled: List<ExternalApp>? = null
+        private set
 
     @Suppress("DEPRECATION")
     private fun isInstalled(pm: PackageManager, pkg: String): Boolean =

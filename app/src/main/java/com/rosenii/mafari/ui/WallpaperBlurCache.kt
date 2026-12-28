@@ -44,6 +44,7 @@ object WallpaperBlurCache {
         else -> null
     }
     private const val MAX_SIDE = 360
+    private const val CARD_MAX_SIDE = 480
     /** 模糊半径占短边的比例，约等于原先 28dp 在手机屏宽上的视觉强度。 */
     private const val RADIUS_RATIO = 0.075f
 
@@ -111,6 +112,25 @@ object WallpaperBlurCache {
     fun clear(context: Context) {
         memKey = null; memRef = null
         runCatching { File(context.cacheDir, DIR).listFiles()?.forEach { it.delete() } }
+    }
+
+    /** 把已解码的壁纸缩小后做盒式模糊（不叠明暗层、不落盘，不改动 [source]）。须在后台线程调用。 */
+    fun blur(source: Bitmap, radiusDp: Float): Bitmap {
+        // 轻模糊（柔光玻璃）要保留更多细节，长边比整页背景缓存图取得大一些
+        val scale = (CARD_MAX_SIDE.toFloat() / max(source.width, source.height)).coerceAtMost(1f)
+        val w = max(1, (source.width * scale).roundToInt())
+        val h = max(1, (source.height * scale).roundToInt())
+        val small = Bitmap.createScaledBitmap(source, w, h, true)
+        val px = IntArray(w * h)
+        small.getPixels(px, 0, w, 0, 0, w, h)
+        if (small !== source) small.recycle()
+        val ratio = RADIUS_RATIO * (radiusDp / 28f).coerceIn(0f, 2f)
+        val radius = max(1, (min(w, h) * ratio).roundToInt())
+        repeat(3) {
+            boxBlurH(px, w, h, radius)
+            boxBlurV(px, w, h, radius)
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
     private fun generate(context: Context, uri: String, dark: Boolean, radiusDp: Float): Bitmap? {
