@@ -37,8 +37,8 @@ internal class TabElementInspector(private val tab: BrowserTab) {
 
     /**
      * 「标记为广告」：长按图片 / 链接时系统只给出图片地址或链接，拿不到元素。
-     * 这里按最近一次按下的位置取页面元素，向上找到广告位容器（浮层 / 带广告类名 / iframe / ins / 紧贴的包装层），
-     * 生成选择器后走与「长按广告浮层」相同的 ElementHit 流程（标记并移除 / 仅移除）。
+     * 这里按最近一次按下的位置取页面元素，向上找到整个广告位容器（见 assets/mafari_admark.js），
+     * 生成选择器（可能多条，换行分隔）后走与「长按广告浮层」相同的 ElementHit 流程（标记并移除 / 仅移除）。
      * [onNotFound] 在没找到可标记元素时回调。
      */
     fun markAdAtTouch(onNotFound: () -> Unit) {
@@ -49,53 +49,15 @@ internal class TabElementInspector(private val tab: BrowserTab) {
         val cssY = lastTouchY / scale
         val js = """(function(){
   $SEND_FN
+  ${pickerJs()}
   try {
     var el = document.elementFromPoint($cssX, $cssY);
-    if (!el) return 0;
-    var AD = /(^|[\s_-])(ad|ads|adv|advert|advertisement|banner|popup|float|floating|modal|overlay|mask|sponsor|sponsored|promo|gg|dsp)([\s_-]|${'$'})/i;
-    function keyOf(n){
-      var cls = (typeof n.className === 'string') ? n.className : '';
-      return cls + ' ' + (n.id || '');
-    }
-    function selectorOf(node){
-      var parts = [], cur = node;
-      while (cur && cur.nodeType === 1 && cur !== document.body && cur !== document.documentElement && parts.length < 8) {
-        if (cur.id) {
-          var idSel = '#' + CSS.escape(cur.id);
-          if (document.querySelectorAll(idSel).length === 1) { parts.unshift(idSel); break; }
-        }
-        var seg = cur.tagName.toLowerCase();
-        var cls = (typeof cur.className === 'string' ? cur.className : '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
-        for (var k = 0; k < cls.length; k++) seg += '.' + CSS.escape(cls[k]);
-        var parent = cur.parentElement;
-        if (parent) seg += ':nth-child(' + (Array.prototype.indexOf.call(parent.children, cur) + 1) + ')';
-        parts.unshift(seg);
-        var sel = parts.join(' > ');
-        try { if (document.querySelectorAll(sel).length === 1 && document.querySelector(sel) === node) return sel; } catch (e) {}
-        cur = parent;
-      }
-      return parts.join(' > ');
-    }
-    var vw = innerWidth, vh = innerHeight;
-    var target = null, cur = el, depth = 0;
-    var base = el.getBoundingClientRect();
-    while (cur && cur.nodeType === 1 && cur !== document.body && cur !== document.documentElement && depth < 8) {
-      var tag = cur.tagName;
-      var pos = getComputedStyle(cur).position;
-      var r = cur.getBoundingClientRect();
-      // 接近整页的容器不是广告位本身，不再往上找
-      if (depth > 0 && r.width * r.height > vw * vh * 0.9) break;
-      if (tag === 'INS' || tag === 'IFRAME' || pos === 'fixed' || pos === 'sticky' || AD.test(keyOf(cur))) { target = cur; break; }
-      // 紧贴内容的包装层（宽高与触摸点元素相近）也算广告位的一部分，继续向上
-      if (depth > 0 && r.width <= base.width * 1.2 + 2 && r.height <= base.height * 1.2 + 2) target = cur;
-      cur = cur.parentElement; depth++;
-    }
-    if (!target) target = el.closest('a') || el;
+    var hit = __mafariPick(el);
+    if (!hit) return 0;
+    var target = hit.target;
     var img = target.tagName === 'IMG' ? target : (target.querySelector ? target.querySelector('img') : null);
     var src = img ? (img.currentSrc || img.src || '') : '';
-    var sel = selectorOf(target);
-    if (!sel) return 0;
-    __mafariSend(sel, target.tagName, src);
+    __mafariSend(hit.selectors.join('\n'), target.tagName, src);
     return 1;
   } catch (e) { return 0; }
 })()"""
@@ -104,6 +66,13 @@ internal class TabElementInspector(private val tab: BrowserTab) {
         }
     }
 
+    private var pickerSource: String? = null
+
+    /** 取元素与生成选择器的脚本（assets/mafari_admark.js），两条长按路径共用 */
+    private fun pickerJs(): String = pickerSource
+        ?: tab.webView.context.assets.open("mafari_admark.js").bufferedReader().use { it.readText() }
+            .also { pickerSource = it }
+
     /** 只在广告浮层（fixed/absolute 且像广告或面积大）上响应长按，文字区域交给系统选词 */
     fun install(view: WebView) {
         if (!tab.pageEnhancements || !tab.adMarkLongPress) return
@@ -111,21 +80,7 @@ internal class TabElementInspector(private val tab: BrowserTab) {
   $SEND_FN
   if (window.__mafariInspector) return;
   window.__mafariInspector = true;
-  function selectorOf(el){
-    try {
-      if (el.id) return '#' + CSS.escape(el.id);
-      var parts = []; var cur = el;
-      while (cur && cur.nodeType === 1 && parts.length < 4) {
-        var p = cur.tagName.toLowerCase();
-        var cls = (typeof cur.className === 'string' ? cur.className : '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
-        for (var k = 0; k < cls.length; k++) { p += '.' + CSS.escape(cls[k]); }
-        var parent = cur.parentElement;
-        if (parent) { p += ':nth-child(' + (Array.prototype.indexOf.call(parent.children, cur) + 1) + ')'; }
-        parts.unshift(p); cur = parent;
-      }
-      return parts.join(' > ');
-    } catch (e) { return ''; }
-  }
+  ${pickerJs()}
   function isAdLike(el){
     var st = getComputedStyle(el);
     var pos = st.position;
@@ -140,9 +95,13 @@ internal class TabElementInspector(private val tab: BrowserTab) {
     var tag = el.tagName;
     if (tag === 'IMG' || tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (!isAdLike(el)) return;
-    var img = el.querySelector ? el.querySelector('img') : null;
-    var src = img ? (img.currentSrc || img.src || '') : '';
-    try { __mafariSend(selectorOf(el), tag, src); } catch (e) {}
+    try {
+      var hit = __mafariPick(el);
+      if (!hit) return;
+      var img = hit.target.querySelector ? hit.target.querySelector('img') : null;
+      var src = img ? (img.currentSrc || img.src || '') : '';
+      __mafariSend(hit.selectors.join('\n'), hit.target.tagName, src);
+    } catch (e) {}
     try { var sel = getSelection(); if (sel) sel.removeAllRanges(); } catch (e) {}
   }
   var timer = null, sx = 0, sy = 0, moved = false;

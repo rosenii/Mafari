@@ -1707,5 +1707,10 @@ internal fun SheetRow(
 
 /** 按选择器移除页面元素（长按菜单用） */
 internal fun removeElementJs(selector: String): String =
-    "(function(){try{var el=document.querySelector(" + org.json.JSONObject.quote(selector) +
-        ");if(el){el.style.setProperty('display','none','important');el.remove();}}catch(e){}})();"
+    "(function(){var list=" + org.json.JSONObject.quote(selector) + ".split('\\n');var floated=false;" +
+        "list.forEach(function(s){try{document.querySelectorAll(s).forEach(function(el){" +
+        "if(getComputedStyle(el).position==='fixed')floated=true;" +
+        "el.style.setProperty('display','none','important');});}catch(e){}});" +
+        // 去掉弹窗后把它加的滚动锁一起解开
+        "if(floated)[document.documentElement,document.body].forEach(function(n){" +
+        "if(n&&getComputedStyle(n).overflow==='hidden')n.style.setProperty('overflow','auto','important');});})();"

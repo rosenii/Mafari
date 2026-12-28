@@ -489,6 +489,14 @@ fun SettingsScreen(
                                 .padding(horizontal = 12.dp),
                             insideMargin = PaddingValues(0.dp),
                         ) {
+                            SettingsAnchor("定制主页") {
+                                SettingsRow(
+                                    title = tr("定制主页"),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.Desktop.toImageVector(), IconPurple),
+                                    summary = homeContentSummary(settings),
+                                    onClick = { showHomeSheet = true },
+                                )
+                            }
                             SettingsAnchor("地址栏显示") {
                                 AppDropdownPreference(
                                     backdrop = if (glass) backdrop else null,
@@ -527,14 +535,6 @@ fun SettingsScreen(
                                     startAction = settingsIcon(MiuixIcons.Symbol.Moments.toImageVector(), IconYellow),
                                     summary = tr("导航栏手势怎么用"),
                                     onClick = { settings.gestureGuideRequested = true },
-                                )
-                            }
-                            SettingsAnchor("定制主页") {
-                                SettingsRow(
-                                    title = tr("定制主页"),
-                                    startAction = settingsIcon(MiuixIcons.Symbol.Desktop.toImageVector(), IconPurple),
-                                    summary = homeContentSummary(settings),
-                                    onClick = { showHomeSheet = true },
                                 )
                             }
                             SettingsAnchor("同站链接新标签页打开") {
