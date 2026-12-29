@@ -424,8 +424,13 @@ fun AdBlockScreen(settings: AppSettings, onBack: () -> Unit, blurEnabled: Boolea
                     }
                     item {
                         Text(
-                            text = tr("规则来自第三方订阅源。网络拦截只作用于页面的子资源请求，不影响页面本身的打开；") +
-                                tr("不支持正则规则、重定向 / 改写类选项和扩展选择器，遇到会自动跳过。"),
+                            // 订阅规则只接在系统 WebView 上，两个内核分开描述
+                            text = if (settings.geckoMode) {
+                                tr("Gecko 标签页暂不执行订阅规则和元素隐藏，只拦截你在请求记录里手动屏蔽的域名；另有内核自带防护，见「Gecko 高级保护」。")
+                            } else {
+                                tr("规则来自第三方订阅源。支持网络拦截（含安全的正则规则和弹窗规则）、元素隐藏、部分扩展选择器和内置白名单脚本；重定向规则只替换为内置空资源。") +
+                                    tr("不支持参数 / 响应改写、网页源码过滤、XPath 和任意脚本。网络拦截不影响页面本身的打开。")
+                            },
                             fontSize = 12.sp,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),

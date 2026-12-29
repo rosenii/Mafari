@@ -202,7 +202,7 @@ internal fun BrowserTab.setupWebView() {
         }
     }
     webView.settings.apply {
-        javaScriptEnabled = true
+        javaScriptEnabled = com.rosenii.mafari.engine.webview.WebViewDebug.javaScript
         domStorageEnabled = true
         databaseEnabled = true
         loadWithOverviewMode = true
@@ -338,6 +338,7 @@ internal fun BrowserTab.setupWebView() {
             redrawWebLayer(view)
             val pageUrl = com.rosenii.mafari.net.ech.EchLocal.toReal(rawUrl)
             if (!incognito) WebViewDebug.logPage("finish", pageUrl)
+            com.rosenii.mafari.engine.webview.WebViewDevtools.inject(view, pageUrl)
             // 拓展晚加载：第一个网页加载完成后才开始（已开闸则是空操作）
             if (!com.rosenii.mafari.ext.ExtStartupGate.ready && !pageUrl.isNullOrBlank() && !pageUrl.startsWith("about:")) {
                 com.rosenii.mafari.ext.ExtStartupGate.scheduleOpen(

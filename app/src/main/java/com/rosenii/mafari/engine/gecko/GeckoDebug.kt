@@ -82,10 +82,27 @@ object GeckoDebug {
         // 默认开启：从未设置过时跟随系统字体（旧版放在「Gecko 高级保护」里的同名开关不再沿用）
         systemFont = p.getBoolean("system_font", true)
         pageZoom = p.getInt("page_zoom", 100).coerceIn(25, 500)
+        javaScript = p.getBoolean("javascript", true)
+        devtools = p.getBoolean("devtools", false)
     }
 
     private inline fun save(block: SharedPreferences.Editor.() -> Unit) {
         prefs?.edit()?.apply(block)?.apply()
+    }
+
+    /** 允许网页运行 JavaScript（默认开）。网站设定里的单站开关只能在此基础上进一步关闭 */
+    var javaScript by mutableStateOf(true); private set
+
+    /** 网页调试面板（Eruda），默认关 */
+    var devtools by mutableStateOf(false); private set
+
+    fun updateDevtools(v: Boolean) {
+        devtools = v; save { putBoolean("devtools", v) }
+        GeckoRuntimeHolder.peek()?.let { GeckoDevtools.sync(it) }
+    }
+
+    fun updateJavaScript(v: Boolean) {
+        javaScript = v; save { putBoolean("javascript", v) }
     }
 
     fun updateRemoteDebug(v: Boolean) {

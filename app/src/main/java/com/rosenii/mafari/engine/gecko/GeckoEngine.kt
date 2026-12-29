@@ -93,6 +93,7 @@ object GeckoRuntimeHolder {
             GeckoLogins.install(created, context) // 网页登录的存储端（密码库）+ 自动填充开关
             runCatching { created.setWebNotificationDelegate(GeckoWebNotifications(context.applicationContext)) }
             GeckoDebug.pushPrefs()
+            GeckoDevtools.sync(created)
             FloccusPatcher.applyOnStartup(context) // 装过改包版 Floccus：保持签名校验关闭
             GeckoPrefs.flush()
             CookieControl.runPendingGeckoColdClear()
@@ -113,7 +114,9 @@ object GeckoRuntimeHolder {
 
 /** 创建一个未打开的 session（普通标签自己 open；拓展 tabs.create 的由 Gecko 负责 open） */
 fun newGeckoSession(privateMode: Boolean = false): GeckoSession =
-    GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(privateMode).build())
+    GeckoSession(
+        GeckoSessionSettings.Builder().usePrivateMode(privateMode).allowJavascript(GeckoDebug.javaScript).build(),
+    )
 
 /**
  * 一个标签页的 Gecko 内核：一个 [GeckoSession] + 一个 [GeckoView]。

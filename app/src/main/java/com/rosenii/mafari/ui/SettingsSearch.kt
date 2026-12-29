@@ -183,6 +183,7 @@ internal fun buildSettingsIndex(
     group = tr("布局")
     row("定制主页")
     sub("定制主页", actions.home, "LOGO 标识", "快捷菜单", "个人收藏", "书签分组", "隐私报告", "最近浏览", "下载项")
+    row("网页缩放")
     row("地址栏显示")
     row("标签栏样式")
     row("导航栏样式")
@@ -240,7 +241,7 @@ internal fun buildSettingsIndex(
     row("浏览器内核", geckoBundled)
     row("网页增强", !gecko)
     row("拓展")
-    row("去广告", !gecko)
+    row("去广告")
     sub(
         "去广告", actions.adBlock,
         "启用去广告", "隐藏页面广告元素", "手动标记广告", "自动更新订阅", "在无痕浏览中启用",
@@ -263,14 +264,14 @@ internal fun buildSettingsIndex(
     row("实验性与调试", gecko)
     sub(
         "实验性与调试", actions.geckoDebug,
-        "默认字体使用系统字体", "渲染方式", "网页缩放", "请求高刷新率", "进程隔离", "渲染性能叠层", "运行日志",
+        "默认字体使用系统字体", "渲染方式", "请求高刷新率", "允许网页运行 JavaScript", "网页调试面板", "进程隔离", "渲染性能叠层", "运行日志",
         "USB 远程调试", "允许 about:config",
         visible = gecko,
     )
     row("实验性与调试", !gecko)
     sub(
         "实验性与调试", actions.webViewDebug,
-        "网页缩放", "记录页面性能", "清空性能记录", "预连接", "运行日志", "控制台日志", "页面加载日志", "复制日志路径",
+        "允许网页运行 JavaScript", "网页调试面板", "记录页面性能", "清空性能记录", "预连接", "运行日志", "控制台日志", "页面加载日志", "复制日志路径",
         "清空日志", "USB 远程调试", "网页缓存上限", "清除 WebView 网页缓存",
         visible = !gecko,
     )

@@ -539,7 +539,11 @@ open class WebAppActivity : ComponentActivity() {
             }
         }
         webView.settings.apply {
-            javaScriptEnabled = true
+            javaScriptEnabled = if (settings.geckoMode) {
+                com.rosenii.mafari.engine.gecko.GeckoDebug.javaScript
+            } else {
+                com.rosenii.mafari.engine.webview.WebViewDebug.javaScript
+            }
             domStorageEnabled = true
             databaseEnabled = true
             loadWithOverviewMode = true

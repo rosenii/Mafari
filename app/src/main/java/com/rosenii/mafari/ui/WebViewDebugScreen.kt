@@ -136,16 +136,20 @@ fun WebViewDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                         }
                     }
 
-                    item { SmallTitle(text = tr("显示")) }
+                    item { SmallTitle(text = tr("网页内容")) }
                     item {
                         WebViewDebugGroup {
-                            AppDropdownPreference(
-                                backdrop = if (glass) backdrop else null,
-                                title = tr("网页缩放"),
-                                summary = tr("缩放所有网页的文字大小（系统 WebView 的文字缩放），立即生效并保存；100% 为不缩放。网页版式不变，只放大 / 缩小字体"),
-                                items = d.ZOOM_CHOICES.map { "$it%" },
-                                selectedIndex = d.ZOOM_CHOICES.indexOf(d.pageZoom).let { if (it < 0) d.ZOOM_CHOICES.indexOf(100) else it },
-                                onSelectedIndexChange = { d.updatePageZoom(d.ZOOM_CHOICES[it]) },
+                            AppSwitchPreference(
+                                title = tr("允许网页运行 JavaScript"),
+                                summary = tr("关闭后网页不执行脚本，多数网站以及用户脚本、阅读模式等功能会失效；刷新后生效"),
+                                checked = d.javaScript,
+                                onCheckedChange = { d.updateJavaScript(it) },
+                            )
+                            AppSwitchPreference(
+                                title = tr("网页调试面板"),
+                                summary = tr("页面上显示 Eruda 调试按钮（控制台 / 元素 / 网络 / 存储）；需开启 JavaScript，刷新后生效"),
+                                checked = d.devtools,
+                                onCheckedChange = { d.updateDevtools(it) },
                             )
                         }
                     }
@@ -155,13 +159,18 @@ fun WebViewDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                         WebViewDebugGroup {
                             AppSwitchPreference(
                                 title = tr("记录页面性能"),
-                                summary = tr("记录每次加载的首次内容绘制（FCP）和最大内容绘制（LCP）；关闭后不再采集，已有记录保留。需要系统 WebView 支持导航监听"),
+                                summary = if (d.perfRecord) {
+                                    tr("记录每次加载的首次内容绘制（FCP）和最大内容绘制（LCP）；关闭后不再采集，已有记录保留。需要系统 WebView 支持导航监听")
+                                } else {
+                                    tr("已关闭记录。打开后，之后加载的页面会显示 FCP / LCP")
+                                },
                                 checked = d.perfRecord,
                                 onCheckedChange = { d.updatePerfRecord(it) },
                             )
                         }
                     }
-                    item { PerfCard() }
+                    // 关闭且没有历史记录时不显示卡片（状态已写在开关的说明里）
+                    if (d.perfRecord || WebViewPerf.entries.isNotEmpty()) item { PerfCard() }
                     item {
                         WebViewDebugGroup {
                             ArrowPreference(
@@ -252,7 +261,9 @@ fun WebViewDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                                 val autoLabel = WebViewNetSavings.defaultQuotaBytes()
                                     ?.let { tr("自动（约 {0}）", android.text.format.Formatter.formatShortFileSize(context, it)) }
                                     ?: tr("自动")
-                                val choices = listOf(autoLabel) + WebViewNetSavings.QUOTA_CHOICES_MB.map { "$it MB" }
+                                val choices = listOf(autoLabel) + WebViewNetSavings.QUOTA_CHOICES_MB.map {
+                                    if (it == WebViewNetSavings.QUOTA_CHOICES_MB.last()) tr("最大（{0} MB）", it) else "$it MB"
+                                }
                                 AppDropdownPreference(
                                     backdrop = if (glass) backdrop else null,
                                     title = tr("网页缓存上限"),
@@ -284,12 +295,12 @@ fun WebViewDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
 private fun PerfCard() {
     val rows = WebViewPerf.entries.take(15)
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         if (rows.isEmpty()) {
             Text(
-                text = if (!WebViewDebug.perfRecord) tr("已关闭记录。打开上面的开关后，之后加载的页面会显示 FCP / LCP") else tr("还没有记录：打开一个网页后，这里会显示首次内容绘制（FCP）和最大内容绘制（LCP）。系统 WebView 不支持导航监听时不会有数据"),
+                text = tr("还没有记录：打开一个网页后，这里会显示首次内容绘制（FCP）和最大内容绘制（LCP）。系统 WebView 不支持导航监听时不会有数据"),
                 fontSize = 13.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )

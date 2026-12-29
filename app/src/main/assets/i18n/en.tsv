@@ -665,8 +665,6 @@ Mafari · 基于 miuix 与系统 WebView	Mafari · built on miuix and the system
 站点白名单	Site allowlist
 这些站点不执行去广告	Ad blocking is not applied to these sites
 {0} 个站点不执行去广告	Ad blocking is not applied to {0} sites
-规则来自第三方订阅源。网络拦截只作用于页面的子资源请求，不影响页面本身的打开；	Rules come from third-party subscriptions. Network blocking only affects sub-resource requests of a page and doesn't affect opening the page itself; 
-不支持正则规则、重定向 / 改写类选项和扩展选择器，遇到会自动跳过。	Regex rules, redirect / rewrite options and extended selectors aren't supported and are skipped automatically.
 删除订阅	Delete subscription
 添加订阅	Add subscription
 更新中…	Updating…
@@ -2885,3 +2883,21 @@ Gecko 内核不支持	Not supported by Gecko
 滑动页面返回上一页	Swipe a page to go back
 预测性返回	Predictive back
 返回手势预览动画，切换后应用会重启	Back gesture preview animation; the app restarts after switching
+缩放网页文字大小	Scale text size on web pages
+整页等比缩放，刷新后生效	Scales the whole page; refresh to apply
+已关闭记录。打开后，之后加载的页面会显示 FCP / LCP	Recording is off. When on, pages loaded afterwards will show FCP / LCP
+规则来自第三方订阅源。支持网络拦截（含安全的正则规则和弹窗规则）、元素隐藏、部分扩展选择器和内置白名单脚本；重定向规则只替换为内置空资源。	Rules come from third-party subscriptions. Supports network blocking (including safe regex and popup rules), element hiding, some extended selectors and built-in allowlisted scriptlets; redirect rules only substitute built-in empty resources. 
+不支持参数 / 响应改写、网页源码过滤、XPath 和任意脚本。网络拦截不影响页面本身的打开。	Parameter / response rewriting, HTML filtering, XPath and arbitrary scripts are not supported. Network blocking does not affect opening the page itself.
+Gecko 标签页暂不执行订阅规则和元素隐藏，只拦截你在请求记录里手动屏蔽的域名；另有内核自带防护，见「Gecko 高级保护」。	Gecko tabs do not yet apply subscription rules or element hiding; only domains you block manually in the request log are blocked. Built-in engine protection is under "Gecko advanced protection".
+Gecko 内核不使用内置去广告。安装开源扩展 uBlock Origin 即可拦截广告，订阅和自定义规则在扩展里设置。	The Gecko engine does not use the built-in ad blocker. Install the open-source extension uBlock Origin to block ads; subscriptions and custom rules are set in the extension.
+uBlock Origin 已启用。订阅和自定义规则请在扩展里设置。	uBlock Origin is enabled. Manage subscriptions and custom rules in the extension.
+uBlock Origin 已安装但未启用，请到拓展页开启。	uBlock Origin is installed but disabled. Turn it on in Extensions.
+打开拓展页	Open Extensions
+安装 uBlock Origin	Install uBlock Origin
+uBlock Origin 未启用	uBlock Origin disabled
+网页内容	Web content
+允许网页运行 JavaScript	Allow web pages to run JavaScript
+关闭后网页不执行脚本，多数网站以及用户脚本、阅读模式等功能会失效；刷新后生效	When off, pages run no scripts; most sites, userscripts, reader mode and similar features stop working. Refresh to apply
+最大（{0} MB）	Maximum ({0} MB)
+网页调试面板	Web debugging panel
+页面上显示 Eruda 调试按钮（控制台 / 元素 / 网络 / 存储）；需开启 JavaScript，刷新后生效	Shows an Eruda button on pages (console / elements / network / storage); requires JavaScript, refresh to apply

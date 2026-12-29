@@ -37,6 +37,7 @@ import com.rosenii.mafari.appContainer
 import com.rosenii.mafari.util.Diag
 import com.rosenii.mafari.util.ErrorPages
 import com.rosenii.mafari.util.ErrorSpec
+import com.rosenii.mafari.engine.gecko.GeckoDebug
 import com.rosenii.mafari.engine.webview.WebViewDebug
 import com.rosenii.mafari.adblock.RequestLog
 import com.rosenii.mafari.util.isSameSite
@@ -1333,13 +1334,15 @@ class BrowserTab(
         val site = SiteSettings.active(host)
         var changed = false
         if (isGecko) {
-            changed = gecko?.applyJavaScript(site?.javaScript != false) == true
+            // 扩展页面（uBlock Origin 设置页等）不受网页 JavaScript 开关限制
+            val js = url.startsWith("moz-extension:") || (GeckoDebug.javaScript && site?.javaScript != false)
+            changed = gecko?.applyJavaScript(js) == true
         } else {
             val wv = webViewOrNull ?: return false
             runCatching {
                 wv.settings.textZoom = site?.textZoom ?: WebViewDebug.pageZoom
                 wv.settings.blockNetworkImage = site?.images == false
-                wv.settings.javaScriptEnabled = site?.javaScript != false
+                wv.settings.javaScriptEnabled = WebViewDebug.javaScript && site?.javaScript != false
             }
             runCatching {
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.BACK_FORWARD_CACHE)) {

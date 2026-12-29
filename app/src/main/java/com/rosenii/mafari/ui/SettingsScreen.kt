@@ -50,6 +50,7 @@ import com.rosenii.mafari.engine.EngineSupport
 import com.rosenii.mafari.sync.fxa.FxaSync
 import com.rosenii.mafari.sync.fxa.FxaUi
 import com.rosenii.mafari.engine.gecko.GeckoDebug
+import com.rosenii.mafari.engine.webview.WebViewDebug
 import com.rosenii.mafari.engine.gecko.GeckoProtection
 import com.rosenii.mafari.engine.gecko.GeckoRuntimeHolder
 import com.rosenii.mafari.engine.gecko.GeckoSitePerms
@@ -162,6 +163,7 @@ import top.yukonga.miuix.kmp.icon.symbol.AiWriting
 import top.yukonga.miuix.kmp.icon.symbol.Custom
 import top.yukonga.miuix.kmp.icon.symbol.BottomSplitScreen1
 import top.yukonga.miuix.kmp.icon.symbol.Desktop
+import top.yukonga.miuix.kmp.icon.symbol.View
 import top.yukonga.miuix.kmp.icon.symbol.IcMultiSplitScreen
 import top.yukonga.miuix.kmp.icon.symbol.ComputerBackupRestore
 import top.yukonga.miuix.kmp.icon.symbol.IcReference
@@ -266,6 +268,11 @@ fun SettingsScreen(
         } == true
     }
     var showHomeSheet by remember { mutableStateOf(false) }
+    var showGeckoAdBlock by remember { mutableStateOf(false) }
+    // 读取 Gecko 扩展列表，用来判断 uBlock Origin 是否已安装
+    LaunchedEffect(settings.geckoMode) {
+        if (settings.geckoMode) runCatching { com.rosenii.mafari.engine.gecko.GeckoExtensionStore.refresh(context) }
+    }
     var showHomeUrlDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var reclaimable by remember { mutableStateOf(0L) }
@@ -496,6 +503,34 @@ fun SettingsScreen(
                                     summary = homeContentSummary(settings),
                                     onClick = { showHomeSheet = true },
                                 )
+                            }
+                            EngineRow(visible = !settings.geckoMode) {
+                                SettingsAnchor("网页缩放") {
+                                    AppDropdownPreference(
+                                        backdrop = if (glass) backdrop else null,
+                                        title = tr("网页缩放"),
+                                        summary = tr("缩放网页文字大小"),
+                                        startAction = settingsIcon(MiuixIcons.Symbol.View.toImageVector(), IconYellow),
+                                        items = WebViewDebug.ZOOM_CHOICES.map { "$it%" },
+                                        selectedIndex = WebViewDebug.ZOOM_CHOICES.indexOf(WebViewDebug.pageZoom)
+                                            .let { if (it < 0) WebViewDebug.ZOOM_CHOICES.indexOf(100) else it },
+                                        onSelectedIndexChange = { WebViewDebug.updatePageZoom(WebViewDebug.ZOOM_CHOICES[it]) },
+                                    )
+                                }
+                            }
+                            EngineRow(visible = settings.geckoMode) {
+                                SettingsAnchor("网页缩放") {
+                                    AppDropdownPreference(
+                                        backdrop = if (glass) backdrop else null,
+                                        title = tr("网页缩放"),
+                                        summary = tr("整页等比缩放，刷新后生效"),
+                                        startAction = settingsIcon(MiuixIcons.Symbol.View.toImageVector(), IconYellow),
+                                        items = GeckoDebug.ZOOM_CHOICES.map { "$it%" },
+                                        selectedIndex = GeckoDebug.ZOOM_CHOICES.indexOf(GeckoDebug.pageZoom)
+                                            .let { if (it < 0) GeckoDebug.ZOOM_CHOICES.indexOf(100) else it },
+                                        onSelectedIndexChange = { GeckoDebug.updatePageZoom(GeckoDebug.ZOOM_CHOICES[it]) },
+                                    )
+                                }
                             }
                             SettingsAnchor("地址栏显示") {
                                 AppDropdownPreference(
@@ -844,6 +879,23 @@ fun SettingsScreen(
                                         },
                                         onClick = onOpenAdBlock,
                                         route = AppRoute.AdBlockPage,
+                                    )
+                                }
+                            }
+                            // Gecko 没有内置去广告：同一位置引导安装 uBlock Origin
+                            EngineRow(visible = settings.geckoMode) {
+                                SettingsAnchor("去广告") {
+                                    val ubo = GeckoAdBlock.find()
+                                    SettingsRow(
+                                        title = tr("去广告"),
+                                        startAction = settingsIcon(AppIcons.AdShield, IconRed),
+                                        summary = when {
+                                            GeckoAdBlock.installing -> tr("安装中…")
+                                            ubo == null -> tr("安装 uBlock Origin")
+                                            ubo.enabled -> tr("已由 uBlock Origin 接管")
+                                            else -> tr("uBlock Origin 未启用")
+                                        },
+                                        onClick = { showGeckoAdBlock = true },
                                     )
                                 }
                             }
@@ -1242,6 +1294,18 @@ fun SettingsScreen(
                 backdrop = if (glass) backdrop else null,
                 onDismissRequest = { showGlassParams = false },
             )
+
+            AppBottomSheet(
+                show = showGeckoAdBlock,
+                title = tr("去广告"),
+                backdrop = if (glass) backdrop else null,
+                onDismissRequest = { showGeckoAdBlock = false },
+            ) {
+                GeckoAdBlockSheetContent(context) {
+                    showGeckoAdBlock = false
+                    onOpenExtensions()
+                }
+            }
 
             AppBottomSheet(
                 show = showHomeSheet,

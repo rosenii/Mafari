@@ -436,6 +436,28 @@ fun BrowserScreen(
         state.tabs.forEach { it.pageEnhancements = settings.pageEnhancements }
     }
 
+    // 实验性与调试 → 允许网页运行 JavaScript：应用到已打开的标签页，刷新后生效
+    LaunchedEffect(
+        com.rosenii.mafari.engine.webview.WebViewDebug.javaScript,
+        com.rosenii.mafari.engine.gecko.GeckoDebug.javaScript,
+    ) {
+        state.tabs.forEach { t ->
+            if (t.isGecko) {
+                t.applySiteProfile(t.pageHost)
+            } else runCatching {
+                t.webViewOrNull?.settings?.javaScriptEnabled =
+                    com.rosenii.mafari.engine.webview.WebViewDebug.javaScript && SiteSettings.active(t.pageHost)?.javaScript != false
+            }
+        }
+    }
+
+    // 打开「网页调试面板」时，已打开的 WebView 页面立即注入
+    LaunchedEffect(com.rosenii.mafari.engine.webview.WebViewDebug.devtools) {
+        state.tabs.forEach { t ->
+            t.webViewOrNull?.let { com.rosenii.mafari.engine.webview.WebViewDevtools.inject(it, it.url) }
+        }
+    }
+
     // 网页缩放（WebView 调试 → 网页缩放）→ 所有 WebView 标签页
     LaunchedEffect(com.rosenii.mafari.engine.webview.WebViewDebug.pageZoom, state.tabs.size) {
         val z = com.rosenii.mafari.engine.webview.WebViewDebug.pageZoom

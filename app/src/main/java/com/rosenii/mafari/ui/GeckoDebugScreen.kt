@@ -150,19 +150,29 @@ fun GeckoDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                                     Toast.makeText(context, tr("已切换，新打开的标签页生效"), Toast.LENGTH_SHORT).show()
                                 },
                             )
-                            AppDropdownPreference(
-                                backdrop = if (glass) backdrop else null,
-                                title = tr("网页缩放"),
-                                summary = tr("整页缩放（写入 layout.css.devPixelsPerPx，文字与布局等比缩放），立即生效并保存；100% 为不缩放。已打开的页面刷新后生效"),
-                                items = d.ZOOM_CHOICES.map { "$it%" },
-                                selectedIndex = d.ZOOM_CHOICES.indexOf(d.pageZoom).let { if (it < 0) d.ZOOM_CHOICES.indexOf(100) else it },
-                                onSelectedIndexChange = { d.updatePageZoom(d.ZOOM_CHOICES[it]) },
-                            )
                             AppSwitchPreference(
                                 title = tr("请求高刷新率"),
                                 summary = tr("向系统声明屏幕最高刷新率，避免滑动时被降到低刷新率"),
                                 checked = d.highRefresh,
                                 onCheckedChange = { d.updateHighRefresh(it) },
+                            )
+                        }
+                    }
+
+                    item { SmallTitle(text = tr("网页内容")) }
+                    item {
+                        DebugGroup {
+                            AppSwitchPreference(
+                                title = tr("允许网页运行 JavaScript"),
+                                summary = tr("关闭后网页不执行脚本，多数网站以及用户脚本、阅读模式等功能会失效；刷新后生效"),
+                                checked = d.javaScript,
+                                onCheckedChange = { d.updateJavaScript(it) },
+                            )
+                            AppSwitchPreference(
+                                title = tr("网页调试面板"),
+                                summary = tr("页面上显示 Eruda 调试按钮（控制台 / 元素 / 网络 / 存储）；需开启 JavaScript，刷新后生效"),
+                                checked = d.devtools,
+                                onCheckedChange = { d.updateDevtools(it) },
                             )
                         }
                     }

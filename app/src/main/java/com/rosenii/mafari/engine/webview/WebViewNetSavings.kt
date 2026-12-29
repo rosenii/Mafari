@@ -38,8 +38,8 @@ object WebViewNetSavings {
 
     /* ---------------------------- HTTP 缓存配额 ---------------------------- */
 
-    /** 下拉里除「自动」外的档位（MB）。 */
-    val QUOTA_CHOICES_MB = listOf(64, 128, 256, 512)
+    /** 下拉里除「自动」外的档位（MB）。WebView 当前把配额上限夹在 320 MiB，更大的值不会生效。 */
+    val QUOTA_CHOICES_MB = listOf(64, 128, 256, 320)
 
     private fun mb(n: Int) = n * 1024L * 1024L
 

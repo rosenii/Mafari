@@ -30,7 +30,7 @@ import com.rosenii.mafari.util.Diag
  * - 运行日志：与 Gecko 调试页共用同一个开关（[Diag]），写 Android/media/<包名>/diag.txt
  * - [consoleLog]：把网页 console.* / JS 报错写进运行日志（需先开运行日志）
  * - [pageLog]：记录页面开始 / 完成加载、加载失败、HTTP 4xx/5xx 的子资源（需先开运行日志）
- * - [perfRecord]：页面性能记录（FCP / LCP，见 [WebViewPerf]）。默认开（沿用此前的行为）；关掉后不再采集，已有记录保留
+ * - [perfRecord]：页面性能记录（FCP / LCP，见 [WebViewPerf]）。默认关（键名 perf_record_opt_in：旧版 perf_record 一律作废，升级后全部关闭）；关掉后不再采集，已有记录保留
  * - [remoteDebug]：允许桌面 Chrome 通过 chrome://inspect 经 USB 检查页面。WebView.setWebContentsDebuggingEnabled
  *   是进程级静态开关，立即生效，对已有和新建的 WebView 都有效；不跨启动保存——冷启动时一律关闭（见 [load]）
  */
@@ -41,7 +41,7 @@ object WebViewDebug {
 
     var consoleLog by mutableStateOf(false); private set
     var pageLog by mutableStateOf(false); private set
-    var perfRecord by mutableStateOf(true); private set
+    var perfRecord by mutableStateOf(false); private set
     var remoteDebug by mutableStateOf(false); private set
 
     /** 网页缩放百分比（WebSettings.textZoom，100 = 不缩放）；全局生效，跨启动保存 */
@@ -55,8 +55,12 @@ object WebViewDebug {
         prefs = p
         consoleLog = p.getBoolean("console_log", false)
         pageLog = p.getBoolean("page_log", false)
-        perfRecord = p.getBoolean("perf_record", true)
+        perfRecord = p.getBoolean("perf_record_opt_in", false)
+        // 旧版默认开启时写下的值不再沿用
+        if (p.contains("perf_record")) p.edit().remove("perf_record").apply()
         pageZoom = p.getInt("page_zoom", 100).coerceIn(25, 500)
+        javaScript = p.getBoolean("javascript", true)
+        devtools = p.getBoolean("devtools", false)
         // USB 远程调试只对「当前这次运行」有效：上次开着的，冷启动时自动关掉（忘了关会一直让 USB 另一端读到页面内容）
         if (p.getBoolean("remote_debug", false)) {
             p.edit().putBoolean("remote_debug", false).apply()
@@ -69,6 +73,20 @@ object WebViewDebug {
         prefs?.edit()?.apply(block)?.apply()
     }
 
+    /** 允许网页运行 JavaScript（默认开）。网站设定里的单站开关只能在此基础上进一步关闭 */
+    var javaScript by mutableStateOf(true); private set
+
+    /** 网页调试面板（Eruda），默认关 */
+    var devtools by mutableStateOf(false); private set
+
+    fun updateDevtools(v: Boolean) {
+        devtools = v; save { putBoolean("devtools", v) }
+    }
+
+    fun updateJavaScript(v: Boolean) {
+        javaScript = v; save { putBoolean("javascript", v) }
+    }
+
     fun updateConsoleLog(v: Boolean) {
         consoleLog = v; save { putBoolean("console_log", v) }
     }
@@ -78,7 +96,7 @@ object WebViewDebug {
     }
 
     fun updatePerfRecord(v: Boolean) {
-        perfRecord = v; save { putBoolean("perf_record", v) }
+        perfRecord = v; save { putBoolean("perf_record_opt_in", v) }
     }
 
     /** 设置网页缩放；已打开的标签页由 BrowserScreen 监听 [pageZoom] 后统一应用 */
