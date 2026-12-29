@@ -1,4 +1,4 @@
-From 05717d9305c78082bdaa4a5758d1f3b50a08b52d Mon Sep 17 00:00:00 2001
+From b96fb909ed46dd0042f8af81046ea39a0b5dd3ad Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 10:08:59 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E5=BC=B9=E7=AA=97=E5=BD=A2=E5=8F=98?=
@@ -15,10 +15,10 @@ Content-Transfer-Encoding: 8bit
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
-index e9c42ba4..c784981f 100644
+index 3e8322a0..22ef223a 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
-@@ -488,7 +488,10 @@ private class MeasuredPanel {
+@@ -510,7 +510,10 @@ private class MeasuredPanel {
  
  /** Resolves the animated radius at draw time to avoid a one-frame delay. */
  private class MeasuredCorner(private val measured: MeasuredPanel) : CornerSize {

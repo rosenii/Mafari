@@ -1,4 +1,4 @@
-From 46f6d9602bff1fd48c2d27c682e5423e81907c05 Mon Sep 17 00:00:00 2001
+From 133f1bcd42b66d06b3f7749f693f51002759b677 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Tue, 15 Dec 2026 03:10:17 +0000
 Subject: [PATCH] =?UTF-8?q?glass:=20=E6=82=AC=E6=B5=AE=E5=BA=95=E6=A0=8F?=
@@ -10,14 +10,14 @@ Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- .../miuix/kmp/glass/GlassNavigationBar.kt     | 39 ++++++++++++-------
- 1 file changed, 26 insertions(+), 13 deletions(-)
+ .../miuix/kmp/glass/GlassNavigationBar.kt     | 36 ++++++++++++-------
+ 1 file changed, 24 insertions(+), 12 deletions(-)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt
-index 81c5cefa..08e02f3b 100644
+index 7bf28502..02141b94 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt
-@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
+@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
  import androidx.compose.foundation.gestures.awaitFirstDown
  import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Box
@@ -25,15 +25,15 @@ index 81c5cefa..08e02f3b 100644
  import androidx.compose.foundation.layout.Row
  import androidx.compose.foundation.layout.WindowInsets
  import androidx.compose.foundation.layout.WindowInsetsSides
-@@ -255,6 +256,7 @@ fun GlassNavigationBar(
-     selectedColor: Color = if (MiuixTheme.isDynamicColor) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onBackground,
+@@ -264,6 +265,7 @@ fun GlassNavigationBar(
      unselectedColor: Color = MiuixTheme.colorScheme.onBackground,
+     capsuleMaxWidth: Dp = Dp.Unspecified,
      trailingAction: (@Composable () -> Unit)? = null,
 +    surface: (@Composable BoxScope.(GlassShape) -> Unit)? = null,
  ) {
      if (items.isEmpty()) return
      val index = selectedIndex.coerceIn(0, items.lastIndex)
-@@ -408,21 +410,28 @@ fun GlassNavigationBar(
+@@ -412,19 +414,25 @@ fun GlassNavigationBar(
              modifier = Modifier
                  .fillMaxWidth()
                  .heightIn(min = height)
@@ -47,15 +47,13 @@ index 81c5cefa..08e02f3b 100644
 -                    shadow = shadow,
 -                    shading = false,
 -                    fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
+-                        Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
 +                .then(
 +                    if (surface != null) {
-                         Modifier
--                            .clip(shape)
--                            .background(MiuixTheme.colorScheme.surfaceContainer)
++                        Modifier
                      } else {
 -                        null
-+                        Modifier
-+                        .glassPanel(
++                        Modifier.glassPanel(
 +                            backdrop = backdrop,
 +                            shape = shape,
 +                            style = style,
@@ -65,9 +63,7 @@ index 81c5cefa..08e02f3b 100644
 +                            shadow = shadow,
 +                            shading = false,
 +                            fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
-+                                Modifier
-+                                    .clip(shape)
-+                                    .background(MiuixTheme.colorScheme.surfaceContainer)
++                                Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
 +                            } else {
 +                                null
 +                            },
@@ -75,7 +71,7 @@ index 81c5cefa..08e02f3b 100644
                      },
                  )
                  .onSizeChanged { barWidthState.intValue = it.width }
-@@ -511,6 +520,10 @@ fun GlassNavigationBar(
+@@ -519,6 +527,10 @@ fun GlassNavigationBar(
                  ),
              contentAlignment = Alignment.Center,
          ) {

@@ -163,7 +163,7 @@ import top.yukonga.miuix.kmp.icon.symbol.AiWriting
 import top.yukonga.miuix.kmp.icon.symbol.Custom
 import top.yukonga.miuix.kmp.icon.symbol.BottomSplitScreen1
 import top.yukonga.miuix.kmp.icon.symbol.Desktop
-import top.yukonga.miuix.kmp.icon.symbol.View
+import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
 import top.yukonga.miuix.kmp.icon.symbol.IcMultiSplitScreen
 import top.yukonga.miuix.kmp.icon.symbol.ComputerBackupRestore
 import top.yukonga.miuix.kmp.icon.symbol.IcReference
@@ -510,7 +510,7 @@ fun SettingsScreen(
                                         backdrop = if (glass) backdrop else null,
                                         title = tr("网页缩放"),
                                         summary = tr("缩放网页文字大小"),
-                                        startAction = settingsIcon(MiuixIcons.Symbol.View.toImageVector(), IconYellow),
+                                        startAction = settingsIcon(MiuixIcons.Symbol.ZoomOut.toImageVector(), IconYellow),
                                         items = WebViewDebug.ZOOM_CHOICES.map { "$it%" },
                                         selectedIndex = WebViewDebug.ZOOM_CHOICES.indexOf(WebViewDebug.pageZoom)
                                             .let { if (it < 0) WebViewDebug.ZOOM_CHOICES.indexOf(100) else it },
@@ -524,7 +524,7 @@ fun SettingsScreen(
                                         backdrop = if (glass) backdrop else null,
                                         title = tr("网页缩放"),
                                         summary = tr("整页等比缩放，刷新后生效"),
-                                        startAction = settingsIcon(MiuixIcons.Symbol.View.toImageVector(), IconYellow),
+                                        startAction = settingsIcon(MiuixIcons.Symbol.ZoomOut.toImageVector(), IconYellow),
                                         items = GeckoDebug.ZOOM_CHOICES.map { "$it%" },
                                         selectedIndex = GeckoDebug.ZOOM_CHOICES.indexOf(GeckoDebug.pageZoom)
                                             .let { if (it < 0) GeckoDebug.ZOOM_CHOICES.indexOf(100) else it },

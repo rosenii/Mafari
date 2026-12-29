@@ -1,4 +1,4 @@
-From c26f55b6c054b36e55275b5e569b1b9eb005aa0e Mon Sep 17 00:00:00 2001
+From c8aada412c87353c5ef7932f63d3eb763a74d26a Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 08:00:10 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E6=B8=90=E8=BF=9B=E6=A8=A1=E7=B3=8A?=
@@ -16,7 +16,7 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetInsets.kt
 
 diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt
-index 0c3a84ea..34bd4417 100644
+index f515b351..91d36304 100644
 --- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt
 +++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt
 @@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +28,7 @@ index 0c3a84ea..34bd4417 100644
  import androidx.compose.foundation.layout.imePadding
  import androidx.compose.foundation.layout.padding
  import androidx.compose.foundation.layout.statusBars
-@@ -852,6 +854,7 @@ private fun BottomSheetColumn(
+@@ -855,6 +857,7 @@ private fun BottomSheetColumn(
  ) {
      val density = LocalDensity.current
      val imeInsets = WindowInsets.ime
@@ -36,7 +36,7 @@ index 0c3a84ea..34bd4417 100644
  
      Box(
          modifier = Modifier.fillMaxWidth(),
-@@ -1065,9 +1068,16 @@ private fun BottomSheetOverlayColumn(
+@@ -1068,9 +1071,16 @@ private fun BottomSheetOverlayColumn(
              contentPadding.paddingHolder = PaddingValues(top = topPaddingDp)
          }
  

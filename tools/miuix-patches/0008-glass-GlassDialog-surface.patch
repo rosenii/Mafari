@@ -1,4 +1,4 @@
-From 6e95e03dc69fcde5000967d7083d0343cf8686db Mon Sep 17 00:00:00 2001
+From 65ed47468398aa6f6a7dd57ce16c320f1da5fe43 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 08:01:53 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20GlassDialog=20=E6=94=AF=E6=8C=81?=
@@ -12,7 +12,7 @@ Content-Transfer-Encoding: 8bit
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialog.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialog.kt
-index 3ba93f97..136beda9 100644
+index b3f8c08e..595d1a2f 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialog.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialog.kt
 @@ -11,6 +11,7 @@ import androidx.compose.ui.unit.DpSize

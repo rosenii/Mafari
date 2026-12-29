@@ -1,4 +1,4 @@
-From e6f4ddf7e02f7cc8484dfdd0a0439bbc53707a9f Mon Sep 17 00:00:00 2001
+From 3f3a85fac1f60b9f32cdb8ac9d11e1126e2767a5 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 27 Dec 2026 03:11:56 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E6=82=AC=E6=B5=AE=E4=BE=A7=E6=A0=8F?=
@@ -10,11 +10,11 @@ Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- .../miuix/kmp/glass/GlassNavigationRail.kt    | 45 +++++++++++++------
- 1 file changed, 31 insertions(+), 14 deletions(-)
+ .../miuix/kmp/glass/GlassNavigationRail.kt    | 40 +++++++++++++------
+ 1 file changed, 28 insertions(+), 12 deletions(-)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationRail.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationRail.kt
-index 3133530b..a64ffb12 100644
+index 57ee2894..5a168db9 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationRail.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationRail.kt
 @@ -29,6 +29,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,7 +25,7 @@ index 3133530b..a64ffb12 100644
  import androidx.compose.foundation.layout.BoxWithConstraints
  import androidx.compose.foundation.layout.Row
  import androidx.compose.foundation.layout.WindowInsets
-@@ -260,6 +261,8 @@ fun rememberGlassNavigationRailState(initialExpanded: Boolean = true): GlassNavi
+@@ -277,6 +278,8 @@ fun rememberGlassNavigationRailState(initialExpanded: Boolean = true): GlassNavi
   * @param expandContentDescription The accessible description of the toggle while collapsed.
   * @param collapseContentDescription The accessible description of the toggle while expanded.
   * @param scrollState The [ScrollState] of the expanded destination column.
@@ -34,7 +34,7 @@ index 3133530b..a64ffb12 100644
   */
  @Composable
  fun GlassNavigationRail(
-@@ -287,6 +290,7 @@ fun GlassNavigationRail(
+@@ -304,6 +307,7 @@ fun GlassNavigationRail(
      expandContentDescription: String = GlassNavigationRailDefaults.ExpandContentDescription,
      collapseContentDescription: String = GlassNavigationRailDefaults.CollapseContentDescription,
      scrollState: ScrollState = rememberScrollState(),
@@ -42,7 +42,7 @@ index 3133530b..a64ffb12 100644
  ) {
      if (items.isEmpty()) return
      val totalItems = items.size + secondaryItems.size
-@@ -418,6 +422,7 @@ fun GlassNavigationRail(
+@@ -433,6 +437,7 @@ fun GlassNavigationRail(
              toggleContentDescription = if (expanded) collapseContentDescription else expandContentDescription,
              onSelect = onSelect,
              scrollState = scrollState,
@@ -50,7 +50,7 @@ index 3133530b..a64ffb12 100644
          )
      }
  }
-@@ -455,6 +460,7 @@ private fun GlassNavigationRailPanel(
+@@ -470,6 +475,7 @@ private fun GlassNavigationRailPanel(
      toggleContentDescription: String,
      onSelect: (Int) -> Unit,
      scrollState: ScrollState,
@@ -58,7 +58,7 @@ index 3133530b..a64ffb12 100644
  ) {
      val expanded = state.expanded
      // The corner eases from the capsule's half-height to the panel's radius on the morph's clock,
-@@ -534,25 +540,36 @@ private fun GlassNavigationRailPanel(
+@@ -551,23 +557,33 @@ private fun GlassNavigationRailPanel(
                      y = lerp(collapsedTop.toPx(), expandedTop.toPx(), state.progress).fastRoundToInt(),
                  )
              }
@@ -72,17 +72,14 @@ index 3133530b..a64ffb12 100644
 -                shadow = shadow,
 -                shading = false,
 -                fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
--                    Modifier
--                        .clip(shape)
--                        .background(MiuixTheme.colorScheme.surfaceContainer)
+-                    Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
 +            .then(
 +                if (surface != null) {
 +                    // The clip below would cut off a shadow drawn by the surface itself.
 +                    Modifier.glassShadow(shape, shadow)
                  } else {
 -                    null
-+                    Modifier
-+                    .glassPanel(
++                    Modifier.glassPanel(
 +                        backdrop = backdrop,
 +                        shape = shape,
 +                        style = style,
@@ -92,9 +89,7 @@ index 3133530b..a64ffb12 100644
 +                        shadow = shadow,
 +                        shading = false,
 +                        fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
-+                            Modifier
-+                                .clip(shape)
-+                                .background(MiuixTheme.colorScheme.surfaceContainer)
++                            Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
 +                        } else {
 +                            null
 +                        },

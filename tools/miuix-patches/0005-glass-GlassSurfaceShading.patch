@@ -1,4 +1,4 @@
-From 3ffe3451bfc8985da1120a2f36eb7ddef5cf77e3 Mon Sep 17 00:00:00 2001
+From c8f58f1c02476d7e1afec8b3f119204d0a022664 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 07:58:34 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E5=BC=B9=E7=AA=97/=E5=AF=B9=E8=AF=9D?=
@@ -19,18 +19,18 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassSurfaceShading.kt
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassBottomSheetSurface.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassBottomSheetSurface.kt
-index 58394bcd..ddaaa0d2 100644
+index 39afaf60..7dcbdbec 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassBottomSheetSurface.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassBottomSheetSurface.kt
-@@ -27,6 +27,7 @@ import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+@@ -28,6 +28,7 @@ import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
  import top.yukonga.miuix.kmp.material.GlassMaterial
  import top.yukonga.miuix.kmp.material.GlassMaterials
  import top.yukonga.miuix.kmp.material.GlassShape
 +import top.yukonga.miuix.kmp.material.GlassStyle
  import top.yukonga.miuix.kmp.material.drawEdgeStroke
  import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
- import top.yukonga.miuix.kmp.theme.MiuixTheme
-@@ -111,6 +112,8 @@ object GlassBottomSheetDefaults {
+ import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
+@@ -106,6 +107,8 @@ object GlassBottomSheetDefaults {
   * @param material Shared dialog/sheet blur and ordered blend layers.
   * @param stroke Optional bloom stroke, omitted on the overscroll extension.
   * @param containerColor Opaque fallback fill.
@@ -39,7 +39,7 @@ index 58394bcd..ddaaa0d2 100644
   */
  @Composable
  fun glassBottomSheetSurface(
-@@ -118,8 +121,10 @@ fun glassBottomSheetSurface(
+@@ -113,8 +116,10 @@ fun glassBottomSheetSurface(
      material: GlassMaterial = GlassBottomSheetDefaults.material(),
      stroke: EdgeStroke? = GlassBottomSheetDefaults.stroke(),
      containerColor: Color = GlassBottomSheetDefaults.containerColor(),
@@ -48,10 +48,10 @@ index 58394bcd..ddaaa0d2 100644
  ): @Composable BottomSheetSurfaceScope.() -> Modifier = {
 -    val panel = glassBottomSheetPanelSurface(backdrop, material, containerColor).invoke(this)
 +    val panel = glassBottomSheetPanelSurface(backdrop, material, containerColor, shading, style).invoke(this)
-     val shape = remember(cornerRadius) {
-         GlassShape(topStart = cornerRadius, topEnd = cornerRadius, bottomEnd = 0.dp, bottomStart = 0.dp)
-     }
-@@ -131,6 +136,8 @@ internal fun glassBottomSheetPanelSurface(
+     val shape = rememberBottomSheetShape(cornerRadius)
+     panel.glassBottomSheetEdgeStroke(shape = shape, stroke = stroke, isOverscroll = isOverscroll)
+ }
+@@ -124,6 +129,8 @@ internal fun glassBottomSheetPanelSurface(
      backdrop: Backdrop?,
      material: GlassMaterial = GlassBottomSheetDefaults.material(),
      containerColor: Color = GlassBottomSheetDefaults.containerColor(),
@@ -60,7 +60,7 @@ index 58394bcd..ddaaa0d2 100644
  ): @Composable BottomSheetSurfaceScope.() -> Modifier = {
      val effectiveBackdrop = if (backdrop != null && isRuntimeShaderSupported()) {
          remember(backdrop, scrimColor) { ScrimBackdrop(backdrop, scrimColor) }
-@@ -145,10 +152,11 @@ internal fun glassBottomSheetPanelSurface(
+@@ -136,10 +143,11 @@ internal fun glassBottomSheetPanelSurface(
      (if (isOverscroll) Modifier else deform.layer).glassPanel(
          backdrop = effectiveBackdrop,
          shape = shape,
@@ -70,21 +70,21 @@ index 58394bcd..ddaaa0d2 100644
          shadow = null,
 -        shading = false,
 +        shading = shading,
-         fallback = if (effectiveBackdrop == null) Modifier.clip(shape).background(containerColor) else null,
+         fallback = if (effectiveBackdrop == null) Modifier.background(containerColor) else null,
      )
  }
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialogSurface.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialogSurface.kt
-index 03e50ab6..ad9b5e30 100644
+index 4ca906c1..05dfe940 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialogSurface.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDialogSurface.kt
-@@ -19,6 +19,7 @@ import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+@@ -18,6 +18,7 @@ import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
  import top.yukonga.miuix.kmp.material.GlassMaterial
  import top.yukonga.miuix.kmp.material.GlassMaterials
  import top.yukonga.miuix.kmp.material.GlassShape
 +import top.yukonga.miuix.kmp.material.GlassStyle
  import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+ import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
  import top.yukonga.miuix.kmp.theme.MiuixTheme
- 
 @@ -63,6 +64,8 @@ object GlassDialogDefaults {
   * @param material The dialog's blur input and ordered color layers.
   * @param stroke Optional full-resolution bloom stroke.
@@ -113,14 +113,14 @@ index 03e50ab6..ad9b5e30 100644
          shadow = null,
 -        shading = false,
 +        shading = shading,
-         fallback = if (effectiveBackdrop == null) Modifier.clip(shape).background(containerColor) else null,
+         fallback = if (effectiveBackdrop == null) Modifier.background(containerColor) else null,
      )
  }
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopup.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopup.kt
-index b6c38db8..1179e60b 100644
+index ce869c65..b913dd1c 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopup.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopup.kt
-@@ -150,7 +150,7 @@ object GlassPopupDefaults {
+@@ -155,7 +155,7 @@ object GlassPopupDefaults {
      /** Creates the popup surface appearance. */
      @Composable
      fun visuals(
@@ -130,10 +130,10 @@ index b6c38db8..1179e60b 100644
          stroke: EdgeStroke? = stroke(),
          shadow: GlassShadow? = GlassShadows.Regular,
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
-index 4baf90e3..e9c42ba4 100644
+index 835b4866..3e8322a0 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
-@@ -421,7 +421,7 @@ internal fun BoxScope.GlassPopupBackground(
+@@ -431,7 +431,7 @@ internal fun BoxScope.GlassPopupBackground(
                      alpha = visuals.alpha,
                      material = visuals.material,
                      stroke = visuals.stroke,

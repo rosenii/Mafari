@@ -1,4 +1,4 @@
-From 162d42a2ae0d5c28fc4467b354108f53f30a97c7 Mon Sep 17 00:00:00 2001
+From 8c71ba0200f95aeeebe0d04b8dffbbba7f0e086a Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 08:03:15 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E7=BA=A7=E8=81=94=E8=8F=9C=E5=8D=95?=
@@ -18,18 +18,18 @@ Content-Transfer-Encoding: 8bit
  5 files changed, 34 insertions(+), 19 deletions(-)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
-index 35226da2..13c3a97c 100644
+index 63c42870..a526636b 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
-@@ -34,6 +34,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
+@@ -32,6 +32,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
  import top.yukonga.miuix.kmp.blur.layerBackdrop
  import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
  import top.yukonga.miuix.kmp.layout.CascadingPopupDefaults
 +import top.yukonga.miuix.kmp.material.GlassShape
  
  /**
-  * A glass menu opened from an existing [GlassIconButton] anchor.
-@@ -60,6 +61,7 @@ fun BoxScope.GlassIconDropdownMenu(
+  * A glass menu opened from an existing [GlassIconButton] anchor for one [DropdownEntry].
+@@ -99,6 +100,7 @@ fun BoxScope.GlassIconDropdownMenu(
      horizontalAlignment: Alignment.Horizontal = Alignment.End,
      visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
      collapseOnSelection: Boolean = entries.size <= 1,
@@ -37,7 +37,7 @@ index 35226da2..13c3a97c 100644
  ) {
      var hasOpened by remember { mutableStateOf(show) }
      if (show) hasOpened = true
-@@ -135,6 +137,7 @@ fun BoxScope.GlassIconDropdownMenu(
+@@ -176,6 +178,7 @@ fun BoxScope.GlassIconDropdownMenu(
              sizing = sizing,
              horizontalAlignment = horizontalAlignment,
              visuals = visuals,
@@ -45,7 +45,7 @@ index 35226da2..13c3a97c 100644
              onMeasured = { primaryWidth = with(density) { it.width.toDp() } },
          ) {
              groups.forEachIndexed { groupIndex, entry ->
-@@ -225,6 +228,7 @@ fun BoxScope.GlassIconDropdownMenu(
+@@ -264,6 +267,7 @@ fun BoxScope.GlassIconDropdownMenu(
                  materialAnchor = anchor,
                  sizing = sizing.copy(minWidth = primaryWidth),
                  visuals = visuals,
@@ -54,7 +54,7 @@ index 35226da2..13c3a97c 100644
                      submenuPresent = false
                      submenuPathState.value = null
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassSecondaryPopup.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassSecondaryPopup.kt
-index 8e07144f..a58ca1df 100644
+index acff3da0..ebd995f1 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassSecondaryPopup.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassSecondaryPopup.kt
 @@ -27,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
@@ -79,10 +79,10 @@ index 8e07144f..a58ca1df 100644
          modifier = modifier,
 +        surface = surface,
          interactive = show,
+         dismissible = show,
          scrollable = true,
-         content = content,
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt
-index 4e3be967..656442e0 100644
+index a759e618..21dd6e97 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassTransformPopup.kt
 @@ -63,6 +63,7 @@ import top.yukonga.miuix.kmp.blur.Backdrop
@@ -155,10 +155,10 @@ index 4e3be967..656442e0 100644
          },
          onMeasured = onMeasured,
 diff --git a/miuix-ui/build.gradle.kts b/miuix-ui/build.gradle.kts
-index a6e1504c..28e06939 100644
+index 4d051bdb..8bd231fe 100644
 --- a/miuix-ui/build.gradle.kts
 +++ b/miuix-ui/build.gradle.kts
-@@ -126,5 +126,6 @@ tasks.matching { it.name == "generateBaselineProfile" }.configureEach {
+@@ -123,5 +123,6 @@ tasks.matching { it.name == "generateBaselineProfile" }.configureEach {
  }
  
  dependencies {
@@ -167,10 +167,10 @@ index a6e1504c..28e06939 100644
 +    rootProject.findProject(":baselineprofile")?.let { "baselineProfile"(it) }
  }
 diff --git a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt
-index 34bd4417..d453ec21 100644
+index 91d36304..53129922 100644
 --- a/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt
 +++ b/miuix-ui/src/commonMain/kotlin/top/yukonga/miuix/kmp/layout/BottomSheetContentLayout.kt
-@@ -854,7 +854,6 @@ private fun BottomSheetColumn(
+@@ -857,7 +857,6 @@ private fun BottomSheetColumn(
  ) {
      val density = LocalDensity.current
      val imeInsets = WindowInsets.ime
@@ -178,7 +178,7 @@ index 34bd4417..d453ec21 100644
  
      Box(
          modifier = Modifier.fillMaxWidth(),
-@@ -960,6 +959,7 @@ private fun BottomSheetOverlayColumn(
+@@ -963,6 +962,7 @@ private fun BottomSheetOverlayColumn(
      content: @Composable (PaddingValues) -> Unit,
  ) {
      val headerHeightPx = remember { mutableIntStateOf(0) }

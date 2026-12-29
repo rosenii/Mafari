@@ -1,0 +1,40 @@
+From 4e46b1d77bb5689c98ce24ff2282de0c9ddc7be0 Mon Sep 17 00:00:00 2001
+From: mafari <mafari@local>
+Date: Sun, 29 Nov 2026 07:57:29 +0800
+Subject: [PATCH] =?UTF-8?q?glass:=20=E6=A8=A1=E7=B3=8A=E5=8D=8A=E5=BE=84?=
+ =?UTF-8?q?=E4=B8=BA=200=20=E6=97=B6=E8=B7=B3=E8=BF=87=E6=A8=A1=E7=B3=8A?=
+ =?UTF-8?q?=20pass?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../kotlin/top/yukonga/miuix/kmp/glass/Glass.kt   | 15 +++++++++------
+ 1 file changed, 9 insertions(+), 6 deletions(-)
+
+diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/Glass.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/Glass.kt
+index e1eb1ec2..f1c155bd 100644
+--- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/Glass.kt
++++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/Glass.kt
+@@ -334,12 +334,15 @@ private class GlassPipeline(
+             val radiusDp = material?.blurRadius?.value ?: (style.blur.small / GlassDefaults.SourceDensity)
+             val radius = radiusDp.fastCoerceIn(0f, BlurDefaults.MaxBlurRadius) * density
+             val hasColorBlend = underlayMaterial != null || material != null
+-            // Refraction and wide tint taps must see the entire backdrop.
+-            blurBackdrop(
+-                radius = radius,
+-                fitFullBackdrop = shading,
+-                foldStackDither = !shading && !hasColorBlend,
+-            )
++            // 半径为 0（调用方已提供预模糊的取样源）时跳过模糊 pass
++            if (radius > 0f) {
++                // Refraction and wide tint taps must see the entire backdrop.
++                blurBackdrop(
++                    radius = radius,
++                    fitFullBackdrop = shading,
++                    foldStackDither = !shading && !hasColorBlend,
++                )
++            }
+             if (hasColorBlend) {
+                 val blendDither = if (!shading) inlineStackDitherCoeff() else 0f
+                 val blend = if (cachedBlendEffect != null && cachedBlendDitherCoeff == blendDither) {

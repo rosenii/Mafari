@@ -1,4 +1,4 @@
-From b3f14e3e0ffb3a0ebd8aedf5afcc2ea5594117e3 Mon Sep 17 00:00:00 2001
+From 7c71cf2858b4b9ed6c5563646187bd864fd2e554 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 13:48:50 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E8=A1=A5=E4=B8=8A=E5=90=91=E4=B8=8A?=
@@ -13,10 +13,10 @@ Content-Transfer-Encoding: 8bit
  1 file changed, 20 insertions(+)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
-index c784981f..de3b712e 100644
+index 22ef223a..7c6c276a 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassPopupSurface.kt
-@@ -159,6 +159,26 @@ internal fun placeGlassPopup(
+@@ -161,6 +161,26 @@ internal fun placeGlassPopup(
      return GlassPopupPlacement(Rect(left, top, left + size.width, top + size.height), alignTop)
  }
  
@@ -40,6 +40,6 @@ index c784981f..de3b712e 100644
 +    return GlassPopupPlacement(Rect(left, top, left + size.width, top + size.height), alignTop = false)
 +}
 +
- /**
-  * Shared glass popup surface with outside-tap dismissal and fixed-size content during transitions.
-  *
+ private val ConsumeInitialPointerInput: Modifier = Modifier.pointerInput(Unit) {
+     awaitPointerEventScope {
+         while (true) {
