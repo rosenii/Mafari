@@ -207,6 +207,7 @@ fun SettingsScreen(
     onOpenGeckoDebug: () -> Unit = {},
     onOpenWebViewDebug: () -> Unit = {},
     onOpenAdBlock: () -> Unit,
+    onOpenWebTools: () -> Unit = {},
     onOpenMediaSniff: () -> Unit = {},
     onOpenPrivacyEnhance: () -> Unit,
     onOpenCookies: () -> Unit = {},
@@ -862,7 +863,13 @@ fun SettingsScreen(
                                 SettingsRow(
                                     title = tr("拓展"),
                                     startAction = settingsIcon(AppIcons.Puzzle, IconGreen),
-                                    summary = if (settings.geckoMode) tr("管理 Firefox 扩展") else if (!settings.pageEnhancements) tr("网页增强已关闭 · 拓展未运行") else tr("管理 WebView 拓展（实验性）"),
+                                    summary = when {
+                                        settings.geckoMode && !settings.geckoExtensionsEnabled -> tr("拓展已关闭")
+                                        settings.geckoMode -> tr("管理 Firefox 扩展")
+                                        !settings.webViewExtensionsEnabled -> tr("拓展已关闭")
+                                        !settings.pageEnhancements -> tr("网页增强已关闭 · 拓展未运行")
+                                        else -> tr("管理 WebView 拓展（实验性）")
+                                    },
                                     onClick = onOpenExtensions,
                                     route = if (settings.geckoMode) AppRoute.GeckoExtensions else AppRoute.WebViewExtensions,
                                 )
@@ -919,6 +926,15 @@ fun SettingsScreen(
                                     },
                                     onClick = onOpenMediaSniff,
                                     route = AppRoute.MediaSniffPage,
+                                )
+                            }
+                            SettingsAnchor("网页相关") {
+                                SettingsRow(
+                                    title = tr("网页相关"),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.Compass.toImageVector(), IconOrange),
+                                    summary = tr("网络请求 · 网站设定 · 调试工具"),
+                                    onClick = onOpenWebTools,
+                                    route = AppRoute.WebToolsPage,
                                 )
                             }
                             EngineRow(visible = settings.geckoMode) {
@@ -1587,6 +1603,7 @@ fun SettingsScreen(
                 cookies = onOpenCookies,
                 privacyEnhance = onOpenPrivacyEnhance,
                 geckoProtection = onOpenGeckoProtection,
+                webTools = onOpenWebTools,
                 adBlock = onOpenAdBlock,
                 mediaSniff = onOpenMediaSniff,
                 geckoDebug = onOpenGeckoDebug,

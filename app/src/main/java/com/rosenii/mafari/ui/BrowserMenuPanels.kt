@@ -280,6 +280,8 @@ internal fun MenuGrid(
     translateActive: Boolean = false,
     /** 正在朗读 / 暂停：「朗读」图标和文字变主题色 */
     speechActive: Boolean = false,
+    /** 网站页面上调试面板开着时「调试」图标和文字变主题色 */
+    debugActive: Boolean = false,
     badgeFor: (MenuAction) -> Int = { 0 },
     lockedFor: (MenuAction) -> Boolean = { false },
     /**
@@ -403,6 +405,7 @@ internal fun MenuGrid(
                                 action == MenuAction.Sync && syncActive -> MiuixTheme.colorScheme.primary
                                 action == MenuAction.Translate && translateActive -> MiuixTheme.colorScheme.primary
                                 action == MenuAction.Speech && speechActive -> MiuixTheme.colorScheme.primary
+                                action == MenuAction.Debug && debugActive -> MiuixTheme.colorScheme.primary
                                 else -> MiuixTheme.colorScheme.onSurface
                             },
                             dragged = dragAction == action,

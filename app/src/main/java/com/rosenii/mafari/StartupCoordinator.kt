@@ -157,8 +157,8 @@ internal object StartupCoordinator {
 
     /** [ExtStartupGate] 开闸并给已有标签补装完拓展后（主线程）：拉起所有已启用拓展的后台页（每个一个隐藏 WebView，依次错开）。幂等。 */
     fun startExtensionBackgroundsWhenReady(app: Context) {
-        // Gecko 默认：不拉 WebView 拓展的后台页；网页增强关着：什么都不起
-        if (!EngineSupport.webViewNeeded(app) || !EngineSupport.pageEnhancementsOn(app)) return
+        // Gecko 默认：不拉 WebView 拓展的后台页；网页增强 / 拓展总开关关着：什么都不起
+        if (!EngineSupport.webViewNeeded(app) || !EngineSupport.webViewExtensionsOn(app)) return
         if (!extBackgroundsStarted) startExtensionBackgrounds(app)
     }
 
@@ -170,6 +170,22 @@ internal object StartupCoordinator {
         val app = context.applicationContext
         if (!EngineSupport.pageEnhancementsOn(app)) return // 网页增强关着：什么都不补
         AdBlock.ensureEngine()
+        if (!extBackgroundsStarted && EngineSupport.webViewExtensionsOn(app)) startExtensionBackgrounds(app)
+    }
+
+    /**
+     * WebView「拓展」页的总开关变化（主线程，[AppSettings][com.rosenii.mafari.data.AppSettings] 已先写入）。
+     * 关：停掉后台页 / 连接；标签里的注入由调用方随后对各标签 applyWebExtensions() 撤销。开：恢复运行。
+     */
+    fun onWebViewExtensionsChanged(context: Context) {
+        val app = context.applicationContext
+        if (!EngineSupport.webViewExtensionsOn(app)) {
+            extBackgroundsStarted = false
+            app.appContainer.webExtensionsIfCreated?.setActive(false)
+            return
+        }
+        if (!EngineSupport.webViewNeeded(app)) return
+        app.appContainer.webExtensions.setActive(true)
         if (!extBackgroundsStarted) startExtensionBackgrounds(app)
     }
 
@@ -187,8 +203,10 @@ internal object StartupCoordinator {
             return
         }
         if (!EngineSupport.webViewNeeded(app)) return // Gecko 默认且没建过 WebView：和 WebView 有关的都不碰
-        app.appContainer.webExtensions.setActive(true)
-        if (!extBackgroundsStarted) startExtensionBackgrounds(app)
+        if (EngineSupport.webViewExtensionsOn(app)) {
+            app.appContainer.webExtensions.setActive(true)
+            if (!extBackgroundsStarted) startExtensionBackgrounds(app)
+        }
         AdBlock.ensureEngine()
     }
 

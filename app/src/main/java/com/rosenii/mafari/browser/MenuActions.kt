@@ -32,6 +32,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Earphones
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.PrivacyLab
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 enum class MenuAction(
@@ -80,6 +81,9 @@ enum class MenuAction(
 
     /** 去广告开关（仅 WebView 内核）：开启时图标变红，角标是本页拦截数 */
     AdBlock("adblock", tr("去广告"), AppIcons.AdShield),
+
+    /** 调试：开关当前内核的网页调试面板（同「实验性与调试 → 网页调试面板」） */
+    Debug("debug", tr("调试"), MiuixIcons.Symbol.PrivacyLab.toImageVector()),
 
     /** Firefox 账户（仅带 Firefox 同步的版本）：点开进入「Firefox账户同步」，登录后图标换成账号头像 */
     Account("account", tr("账户"), AppIcons.Account),
@@ -181,7 +185,7 @@ const val HOME_QUICK_ROWS_MAX = 2
 private val QUICK_MENU_NEEDS_PAGE = setOf(
     MenuAction.Find, MenuAction.Translate, MenuAction.Favorite, MenuAction.Share, MenuAction.Refresh,
     MenuAction.CopyLink, MenuAction.External, MenuAction.AddToDesktop, MenuAction.Home, MenuAction.Requests,
-    MenuAction.Speech, MenuAction.OfflinePage, MenuAction.SiteSettings,
+    MenuAction.Speech, MenuAction.OfflinePage, MenuAction.SiteSettings, MenuAction.Debug,
 )
 
 /** 快捷菜单里可以添加的功能（与底部「更多」菜单同一套，去掉依赖网页的和本安装包没有的） */

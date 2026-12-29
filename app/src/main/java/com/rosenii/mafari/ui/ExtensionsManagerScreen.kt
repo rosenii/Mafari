@@ -6,6 +6,10 @@
 package com.rosenii.mafari.ui
 
 import com.rosenii.mafari.net.InstallFailureHint
+import com.rosenii.mafari.StartupCoordinator
+import com.rosenii.mafari.appContainer
+import com.rosenii.mafari.data.AppSettings
+import com.rosenii.mafari.engine.gecko.GeckoExtensionStore
 import com.rosenii.mafari.net.AmoAddon
 import top.yukonga.miuix.kmp.basic.DropdownItem
 
@@ -98,10 +102,34 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /** Gecko 内核的「拓展」页：共用的 [ExtensionsManagerScreen] + [GeckoExtBackend]（WebExtensionController） */
 @Composable
-fun GeckoExtensionsScreen(onBack: () -> Unit, onOpenUrl: (String) -> Unit = {}, blurEnabled: Boolean = true) {
+fun GeckoExtensionsScreen(settings: AppSettings, onBack: () -> Unit, onOpenUrl: (String) -> Unit = {}, blurEnabled: Boolean = true) {
     // 只在 Gecko 内核下才会走到这里（无内核版没有 Gecko 类，见 EngineSupport）
-    val backend = remember { GeckoExtBackend() }
-    ExtensionsManagerScreen(backend = backend, onBack = onBack, onOpenUrl = onOpenUrl, blurEnabled = blurEnabled)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var switching by remember { mutableStateOf(false) }
+    val enabled = settings.geckoExtensionsEnabled
+    val backend = remember(enabled) { if (enabled) GeckoExtBackend() else DisabledExtBackend }
+    ExtensionsManagerScreen(
+        backend = backend,
+        onBack = onBack,
+        onOpenUrl = onOpenUrl,
+        blurEnabled = blurEnabled,
+        master = ExtMasterSwitch(
+            checked = enabled,
+            busy = switching,
+            summary = if (enabled) tr("关闭后一键停用所有拓展") else tr("所有拓展已停用"),
+            onChange = { on ->
+                settings.updateGeckoExtensionsEnabled(on)
+                switching = true
+                scope.launch {
+                    runCatching { GeckoExtensionStore.applyMasterSwitch(context, on) }
+                        .onSuccess { if (it > 0) Toast.makeText(context, tr("{0} 个拓展切换失败", it), Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(context, it.message ?: tr("操作失败"), Toast.LENGTH_LONG).show() }
+                    switching = false
+                }
+            },
+        ),
+    )
 }
 
 /**
@@ -110,21 +138,46 @@ fun GeckoExtensionsScreen(onBack: () -> Unit, onOpenUrl: (String) -> Unit = {}, 
  */
 @Composable
 fun WebViewExtensionsScreen(
-    system: com.rosenii.mafari.ext.ExtensionSystem,
+    settings: AppSettings,
     onBack: () -> Unit,
     onChanged: () -> Unit = {},
     blurEnabled: Boolean = true,
 ) {
+    val context = LocalContext.current
     val currentOnChanged by rememberUpdatedState(onChanged)
-    val backend = remember(system) { WebViewExtBackend(system) { currentOnChanged() } }
+    val enabled = settings.webViewExtensionsEnabled
+    // 总开关关着时不取 appContainer.webExtensions：拓展系统不会因为打开这个页面而被创建
+    val system = if (enabled) context.appContainer.webExtensions else null
+    val backend = remember(system) {
+        if (system == null) DisabledExtBackend else WebViewExtBackend(system) { currentOnChanged() }
+    }
+    // 功能菜单 / 设置页需要拓展 bridge，用 Sheet 承载拓展自己的页面
+    val pageSheet: (@Composable (ExtPageRequest?, top.yukonga.miuix.kmp.blur.Backdrop?, () -> Unit) -> Unit)? =
+        if (system == null) {
+            null
+        } else {
+            { request, backdrop, onDismiss ->
+                WebViewExtPageSheet(system = system, request = request, backdrop = backdrop, onDismiss = onDismiss)
+            }
+        }
     ExtensionsManagerScreen(
         backend = backend,
         onBack = onBack,
         blurEnabled = blurEnabled,
-        // 功能菜单 / 设置页需要拓展 bridge，用 Sheet 承载拓展自己的页面
-        pageSheet = { request, backdrop, onDismiss ->
-            WebViewExtPageSheet(system = system, request = request, backdrop = backdrop, onDismiss = onDismiss)
-        },
+        pageSheet = pageSheet,
+        master = ExtMasterSwitch(
+            checked = enabled,
+            summary = when {
+                !enabled -> tr("不加载、不运行任何拓展")
+                !settings.pageEnhancements -> tr("网页增强已关闭 · 拓展未运行")
+                else -> tr("关闭后不加载、不运行任何拓展")
+            },
+            onChange = { on ->
+                settings.updateWebViewExtensionsEnabled(on)
+                StartupCoordinator.onWebViewExtensionsChanged(context)
+                currentOnChanged()
+            },
+        ),
     )
 }
 
@@ -145,7 +198,10 @@ fun ExtensionsManagerScreen(
     blurEnabled: Boolean = true,
     /** 承载拓展自己的页面（功能菜单 / 设置页）的 Sheet；null = 当前内核不支持，相关入口不显示 */
     pageSheet: (@Composable (ExtPageRequest?, top.yukonga.miuix.kmp.blur.Backdrop?, () -> Unit) -> Unit)? = null,
+    /** 页面顶部的拓展总开关；关着时页面只剩这个开关 */
+    master: ExtMasterSwitch? = null,
 ) {
+    val active = master?.checked != false
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -184,12 +240,12 @@ fun ExtensionsManagerScreen(
     }
 
     // 安装确认框要 Activity；页面存在期间登记，离开时撤销
-    DisposableEffect(Unit) {
+    DisposableEffect(backend) {
         backend.bind(context)
         // 不在离开页面时清掉：浏览页里点 .xpi 链接同样需要弹确认框（由 MainActivity 统一维护）
         onDispose { }
     }
-    LaunchedEffect(Unit) { runCatching { backend.refresh(context) }.onFailure { toast(tr("读取拓展失败：{0}", it.message)) } }
+    LaunchedEffect(backend) { runCatching { backend.refresh(context) }.onFailure { toast(tr("读取拓展失败：{0}", it.message)) } }
 
     fun installFrom(key: String, uri: String, label: String) {
         if (key in installingIds) {
@@ -259,7 +315,8 @@ fun ExtensionsManagerScreen(
                         backButton = {
                             LiquidGlassBackButton(backdrop = liquid, surfaceVisible = topScrolled, onClick = onBack)
                         },
-                        actions = {
+                        actions = actions@{
+                            if (!active) return@actions
                             if (backend.supportsStore) LiquidGlassButton(
                                 onClick = { storeSearch.toggle() },
                                 backdrop = liquid,
@@ -322,7 +379,7 @@ fun ExtensionsManagerScreen(
                         },
                         bottomContent = {
                             // 搜索框：在顶栏下方展开 / 收起
-                            ExtStoreSearchBox(state = storeSearch, onSearch = { scope.launch { storeSearch.search(backend) } })
+                            if (active) ExtStoreSearchBox(state = storeSearch, onSearch = { scope.launch { storeSearch.search(backend) } })
                         },
                     )
                 },
@@ -349,6 +406,23 @@ fun ExtensionsManagerScreen(
                             isInstalling = { "amo:${it.id}" in installingIds },
                             onAdd = { installAddon(it) },
                         )
+
+                        // ---- 总开关
+                        if (master != null) item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
+                                insideMargin = PaddingValues(0.dp),
+                            ) {
+                                AppSwitchPreference(
+                                    title = tr("启用拓展"),
+                                    summary = master.summary,
+                                    checked = master.checked,
+                                    enabled = !master.busy,
+                                    onCheckedChange = master.onChange,
+                                )
+                            }
+                        }
+                        if (!active) return@LazyColumn
 
                         // ---- 自动更新
                         if (backend.supportsAutoUpdate) item {
@@ -567,6 +641,14 @@ fun ExtensionsManagerScreen(
         }
     }
 }
+
+/** 拓展管理页顶部的总开关 */
+class ExtMasterSwitch(
+    val checked: Boolean,
+    val summary: String,
+    val onChange: (Boolean) -> Unit,
+    val busy: Boolean = false,
+)
 
 @Composable
 private fun HintText(text: String) {

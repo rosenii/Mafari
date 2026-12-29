@@ -96,9 +96,9 @@ object GeckoDebug {
     /** 网页调试面板（Eruda），默认关 */
     var devtools by mutableStateOf(false); private set
 
-    fun updateDevtools(v: Boolean) {
+    fun updateDevtools(v: Boolean, onApplied: () -> Unit = {}) {
         devtools = v; save { putBoolean("devtools", v) }
-        GeckoRuntimeHolder.peek()?.let { GeckoDevtools.sync(it) }
+        GeckoRuntimeHolder.peek()?.let { GeckoDevtools.sync(it, onApplied) }
     }
 
     fun updateJavaScript(v: Boolean) {

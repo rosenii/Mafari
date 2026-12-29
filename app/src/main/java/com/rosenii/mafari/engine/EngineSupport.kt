@@ -9,6 +9,7 @@ import com.rosenii.mafari.BuildConfig
 import com.rosenii.mafari.data.ENGINE_GECKO
 import com.rosenii.mafari.data.readBrowserEngine
 import com.rosenii.mafari.data.readPageEnhancements
+import com.rosenii.mafari.data.readWebViewExtensionsEnabled
 import android.content.Context
 import android.os.Build
 
@@ -75,6 +76,23 @@ object EngineSupport {
     }
 
     fun notePageEnhancements(on: Boolean) { enhanceCache = if (on) 1 else 0 }
+
+    @Volatile private var wvExtCache = -1 // 同 enhanceCache
+
+    /**
+     * WebView 拓展现在是否应当运行：「网页增强」与 WebView「拓展」页的总开关都打开。
+     * 请求拦截等热路径会问，所以缓存；改动时由 [noteWebViewExtensions] / [notePageEnhancements] 更新。
+     */
+    fun webViewExtensionsOn(context: Context): Boolean {
+        if (!pageEnhancementsOn(context)) return false
+        val c = wvExtCache
+        if (c >= 0) return c == 1
+        val v = readWebViewExtensionsEnabled(context.applicationContext)
+        wvExtCache = if (v) 1 else 0
+        return v
+    }
+
+    fun noteWebViewExtensions(on: Boolean) { wvExtCache = if (on) 1 else 0 }
 
     /** 现在是否需要为 WebView 付出开销：默认内核是 WebView，或本进程已经建过 WebView（中途从 Gecko 切过来）。 */
     fun webViewNeeded(context: Context): Boolean = webViewTouched || !defaultIsGecko(context)

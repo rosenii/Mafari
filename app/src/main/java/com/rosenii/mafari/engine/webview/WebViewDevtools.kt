@@ -12,6 +12,13 @@ import com.rosenii.mafari.util.Diag
 object WebViewDevtools {
     private var source: String? = null
 
+    /** 从当前页面移除已注入的面板（没注入过则什么都不做） */
+    fun remove(webView: WebView) {
+        runCatching {
+            webView.evaluateJavascript("typeof window.__mafariDevtools==='function'&&window.__mafariDevtools()", null)
+        }.onFailure { Diag.log("devtools remove failed: ${it.message}") }
+    }
+
     fun inject(webView: WebView, url: String?) {
         if (!WebViewDebug.devtools) return
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return

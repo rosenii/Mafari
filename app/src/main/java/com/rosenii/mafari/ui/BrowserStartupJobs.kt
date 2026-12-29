@@ -31,8 +31,14 @@ internal fun BrowserStartupJobs(
     extensions: ExtensionStore,
 ) {
     // Gecko 拓展定期检查更新：应用在前台、Gecko 模式下，启动后稍等一会儿检查一次，之后每 6 小时看一次是否到点
-    LaunchedEffect(settings.geckoMode) {
+    LaunchedEffect(settings.geckoMode, settings.geckoExtensionsEnabled) {
         if (!settings.geckoMode) return@LaunchedEffect
+        if (!settings.geckoExtensionsEnabled) {
+            // 总开关关着：补停一次（例如从备份恢复了开关状态，或上次停用没执行完）
+            kotlinx.coroutines.delay(3_000)
+            runCatching { GeckoExtensionStore.applyMasterSwitch(context, false) }
+            return@LaunchedEffect
+        }
         kotlinx.coroutines.delay(15_000)
         while (true) {
             runCatching { GeckoExtensionStore.maybeAutoUpdate(context) }

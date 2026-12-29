@@ -47,6 +47,9 @@ sealed interface AppRoute : NavKey {
     /** 设置 → 高级 → WebView 调试 */
     data object WebViewDebugPage : AppRoute
 
+    /** 设置 → 高级 → 网页相关（网络请求 / 网站设定 / 调试工具） */
+    data object WebToolsPage : AppRoute
+
     /** 设置 → 高级 → 去广告 */
     data object AdBlockPage : AppRoute
 

@@ -44,8 +44,8 @@ class AppContainer(app: Application) {
         get() = webExt ?: synchronized(this) {
             webExt ?: ExtensionSystem(appContext, File(appContext.filesDir, "webext"), nativeScripts = { extensions }) { Diag.log(it) }
                 .also {
-                    // 网页增强关着时创建出来（比如打开拓展管理页）也不运行任何拓展
-                    it.setActive(com.rosenii.mafari.engine.EngineSupport.pageEnhancementsOn(appContext))
+                    // 网页增强 / WebView 拓展总开关关着时即使被创建出来也不运行任何拓展
+                    it.setActive(com.rosenii.mafari.engine.EngineSupport.webViewExtensionsOn(appContext))
                     webExt = it
                 }
         }
@@ -54,12 +54,12 @@ class AppContainer(app: Application) {
     val webExtensionsIfCreated: ExtensionSystem? get() = webExt
 
     /**
-     * 标签页 / 请求拦截 / 菜单这些热路径用它：网页增强关闭时为 null 且不会创建拓展系统（零内存、零线程），调用方用 `?.` 跳过。
+     * 标签页 / 请求拦截 / 菜单这些热路径用它：网页增强或 WebView 拓展总开关关闭时为 null 且不会创建拓展系统（零内存、零线程），调用方用 `?.` 跳过。
      * 冷启动期间（[com.rosenii.mafari.ext.ExtStartupGate] 开闸前）同样返回 null：首页加载不经过任何拓展逻辑，拓展晚加载。
      */
     val webExtensionsOrNull: ExtensionSystem?
         get() = if (com.rosenii.mafari.ext.ExtStartupGate.ready &&
-            com.rosenii.mafari.engine.EngineSupport.pageEnhancementsOn(appContext)
+            com.rosenii.mafari.engine.EngineSupport.webViewExtensionsOn(appContext)
         ) webExtensions else null
 }
 

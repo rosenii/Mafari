@@ -76,8 +76,8 @@ internal object ExtStartupGate {
         if (!opened.compareAndSet(false, true)) return
         val appCtx = app.applicationContext
         Diag.log("ext: late load starts ($reason)")
-        // Gecko 默认且没建过 WebView / 网页增强关着：没有拓展要预热，直接放行（之后再打开网页增强时按需同步装配）
-        if (!EngineSupport.webViewNeeded(appCtx) || !EngineSupport.pageEnhancementsOn(appCtx)) {
+        // Gecko 默认且没建过 WebView / 网页增强或 WebView 拓展总开关关着：没有拓展要预热，直接放行（之后再打开网页增强时按需同步装配）
+        if (!EngineSupport.webViewNeeded(appCtx) || !EngineSupport.webViewExtensionsOn(appCtx)) {
             main.post { finish(appCtx) }
             return
         }

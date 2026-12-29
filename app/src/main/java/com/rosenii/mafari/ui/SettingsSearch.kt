@@ -135,6 +135,7 @@ internal class SettingsSearchActions(
     val cookies: () -> Unit,
     val privacyEnhance: () -> Unit,
     val geckoProtection: () -> Unit,
+    val webTools: () -> Unit,
     val adBlock: () -> Unit,
     val mediaSniff: () -> Unit,
     val geckoDebug: () -> Unit,
@@ -261,6 +262,8 @@ internal fun buildSettingsIndex(
         "媒体嗅探与播放", actions.mediaSniff,
         "默认倍速", "左侧长按 / 双击倍速", "右侧长按 / 双击倍速", "水平滑动灵敏度", "垂直滑动灵敏度",
     )
+    row("网页相关")
+    sub("网页相关", actions.webTools, "网络请求", "网站设定", "网页调试面板", "USB 远程调试")
     row("实验性与调试", gecko)
     sub(
         "实验性与调试", actions.geckoDebug,

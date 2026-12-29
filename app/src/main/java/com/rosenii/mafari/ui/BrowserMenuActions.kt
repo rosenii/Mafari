@@ -5,6 +5,8 @@
 
 package com.rosenii.mafari.ui
 
+import com.rosenii.mafari.appContainer
+
 import com.rosenii.mafari.i18n.tr
 import com.rosenii.mafari.browser.MenuSyncState
 import com.rosenii.mafari.adblock.AdBlock
@@ -121,7 +123,13 @@ internal fun BrowserUiState.performMenuAction(
         MenuAction.OfflinePage -> saveCurrentPage(context, tab)
         MenuAction.Scan -> launchers.launchScan()
         // 两种内核单击均打开拓展快捷菜单；长按仍进入拓展管理页。
-        MenuAction.GeckoExtensions -> if (tab.isGecko) geckoExtSheetShow = true else webViewExtSheetShow = true
+        // 对应内核的拓展总开关关着：没有快捷菜单可开，直接进「拓展」页
+        MenuAction.GeckoExtensions -> when {
+            tab.isGecko && !context.appContainer.settings.geckoExtensionsEnabled -> pushPage(AppRoute.GeckoExtensions)
+            tab.isGecko -> geckoExtSheetShow = true
+            !context.appContainer.settings.webViewExtensionsEnabled -> pushPage(AppRoute.WebViewExtensions)
+            else -> webViewExtSheetShow = true
+        }
         MenuAction.ScriptMenu -> {
             scriptSheetShow = true
             refreshScriptSheet(state)
@@ -166,6 +174,27 @@ internal fun BrowserUiState.performMenuAction(
                 }
                 android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
             }
+        }
+        // 调试面板开关：按当前标签的内核分别对应两个「实验性与调试」页里的同一个设置
+        MenuAction.Debug -> {
+            val on = if (tab.isGecko) {
+                val v = !com.rosenii.mafari.engine.gecko.GeckoDebug.devtools
+                // 扩展装好 / 卸掉之后刷新当前页，立即看到结果
+                com.rosenii.mafari.engine.gecko.GeckoDebug.updateDevtools(v) {
+                    if (tab.url.startsWith("http://", true) || tab.url.startsWith("https://", true)) tab.reload()
+                }
+                v
+            } else {
+                val v = !com.rosenii.mafari.engine.webview.WebViewDebug.devtools
+                com.rosenii.mafari.engine.webview.WebViewDebug.updateDevtools(v)
+                v
+            }
+            val msg = when {
+                !on -> tr("调试面板已关闭")
+                !tab.isGecko && !com.rosenii.mafari.engine.webview.WebViewDebug.javaScript -> tr("调试面板需开启 JavaScript")
+                else -> tr("调试面板已开启")
+            }
+            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
         }
         // 去广告开关：只有 WebView 内核有（Gecko 标签下菜单里是置灰的）
         MenuAction.AdBlock -> if (!tab.isGecko) {

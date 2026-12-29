@@ -6,6 +6,10 @@
 package com.rosenii.mafari.engine.gecko
 
 import com.rosenii.mafari.i18n.tr
+import com.rosenii.mafari.data.readGeckoExtensionsEnabled
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 import com.rosenii.mafari.util.cancelCompat
 import com.rosenii.mafari.net.HttpFetcher
@@ -209,6 +213,8 @@ object GeckoExtensionStore {
 
     /** 安装：uri 可以是 https 的 .xpi 链接或 file:// 本地文件；确认框由提示委托弹出 */
     suspend fun install(context: Context, uri: String): Result<GeckoExtItem> {
+        // 网页里点 .xpi、去广告页一键装 uBO 等所有安装入口都走这里
+        if (!readGeckoExtensionsEnabled(context)) return Result.failure(IllegalStateException(masterOffMessage()))
         // Floccus 会先改包加书签垫片；改过的包装不上（例如内核要求签名）时退回原包，至少能装上
         val patched = withContext(Dispatchers.IO) { FloccusPatcher.prepare(context, uri) }
         if (patched == uri) return installOnce(context, uri)
@@ -381,11 +387,51 @@ object GeckoExtensionStore {
 
     suspend fun setEnabled(context: Context, item: GeckoExtItem, enabled: Boolean): Result<Unit> = runCatching {
         val c = controller(context)
+        if (enabled && !readGeckoExtensionsEnabled(context)) error(masterOffMessage())
         val r = if (enabled) c.enable(item.ext, WebExtensionController.EnableSource.USER)
         else c.disable(item.ext, WebExtensionController.EnableSource.USER)
         r.await()
         refresh(context)
     }.recoverCatching { throw IllegalStateException(if (enabled) tr("启用失败") else tr("停用失败")) }
+
+    private fun masterOffMessage() = tr("拓展已关闭，请先在「拓展」页打开开关")
+
+    /** 总开关停用时记下的扩展 id：重新打开只恢复这些，用户本来就停用的保持停用 */
+    private const val KEY_SUSPENDED = "suspended_by_master"
+    private val masterMutex = Mutex()
+
+    /**
+     * 「拓展」页总开关（开关值由调用方先写入设置）。关：停用全部用户扩展；内置扩展（脚本 / 阅读 / 翻译等）不受影响。
+     * 开：恢复之前由总开关停用的扩展。幂等。返回没能切换成功的个数。
+     */
+    suspend fun applyMasterSwitch(context: Context, on: Boolean): Int = withContext(NonCancellable) { masterMutex.withLock {
+        if (on != readGeckoExtensionsEnabled(context)) return@withLock 0 // 排队期间开关又变了，以最新值为准
+        val c = controller(context)
+        val list = (c.list().await() ?: emptyList()).filter { !it.isBuiltIn }
+        val store = prefs(context)
+        val suspended = store.getStringSet(KEY_SUSPENDED, emptySet()).orEmpty().toMutableSet()
+        var failed = 0
+        if (!on) {
+            closePopup()
+            for (ext in list.filter { it.metaData?.enabled != false }) {
+                // 先落盘再停用：中途被杀进程也知道该恢复哪些
+                suspended.add(ext.id)
+                store.edit().putStringSet(KEY_SUSPENDED, HashSet(suspended)).commit()
+                runCatching { c.disable(ext, WebExtensionController.EnableSource.USER).await() }
+                    .onFailure { failed++; Diag.log("ext: disable ${ext.id} failed $it") }
+            }
+        } else {
+            for (ext in list.filter { it.id in suspended }) {
+                runCatching { c.enable(ext, WebExtensionController.EnableSource.USER).await() }
+                    .onSuccess { suspended.remove(ext.id) }
+                    .onFailure { failed++; Diag.log("ext: enable ${ext.id} failed $it") }
+            }
+            suspended.retainAll(list.map { it.id }.toSet()) // 已卸载的不再记
+            store.edit().putStringSet(KEY_SUSPENDED, HashSet(suspended)).apply()
+        }
+        refresh(context)
+        failed
+    } }
 
     suspend fun uninstall(context: Context, item: GeckoExtItem): Result<Unit> = runCatching {
         controller(context).uninstall(item.ext).await()
@@ -445,6 +491,7 @@ object GeckoExtensionStore {
      */
     suspend fun maybeAutoUpdate(context: Context): Int? {
         loadPrefs(context)
+        if (!readGeckoExtensionsEnabled(context)) return null
         val interval = INTERVALS_MS[autoUpdate.value]
         if (interval == 0L) return null
         if (System.currentTimeMillis() - lastCheck.value < interval) return null

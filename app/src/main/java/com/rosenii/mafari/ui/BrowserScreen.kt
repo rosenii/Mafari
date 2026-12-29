@@ -167,11 +167,11 @@ fun BrowserScreen(
     // 摘桥接时按身份比对：界面重建时旧界面晚到的 onDispose 不会把新界面刚接上的桥接摘掉
     // 拓展晚加载：闸门开启前（冷启动首页加载期间）不创建拓展系统、不接标签桥接；就绪后 key 变化会重新进来
     val extReady = com.rosenii.mafari.ext.ExtStartupGate.readyState.value
-    DisposableEffect(state, context, settings.browserEngine, settings.pageEnhancements, extReady) {
+    DisposableEffect(state, context, settings.browserEngine, settings.pageEnhancements, settings.webViewExtensionsEnabled, extReady) {
         if (!extReady) return@DisposableEffect onDispose { }
         // Gecko 默认且没建过 WebView：不创建 WebView 拓展系统（注册二十多个 API + 一个后台线程）。切到 WebView 后 key 变化会重新进来
         // 网页增强关着：拓展整体不运行，不创建拓展系统；重新打开时 key 变化会重新进来
-        if (!settings.pageEnhancements) return@DisposableEffect onDispose { }
+        if (!settings.pageEnhancements || !settings.webViewExtensionsEnabled) return@DisposableEffect onDispose { }
         if (settings.geckoMode && !EngineSupport.webViewTouched) return@DisposableEffect onDispose { }
         val extSystem = context.appContainer.webExtensions
         // scripting.executeScript 的 ISOLATED 世界：借标签页宿主里该拓展的隔离世界桥执行（见 WebViewExtensionHost.executeInIsolatedWorld）
@@ -451,10 +451,16 @@ fun BrowserScreen(
         }
     }
 
-    // 打开「网页调试面板」时，已打开的 WebView 页面立即注入
+    // 「网页调试面板」开关变化时，已打开的 WebView 页面立即注入 / 移除
     LaunchedEffect(com.rosenii.mafari.engine.webview.WebViewDebug.devtools) {
         state.tabs.forEach { t ->
-            t.webViewOrNull?.let { com.rosenii.mafari.engine.webview.WebViewDevtools.inject(it, it.url) }
+            t.webViewOrNull?.let {
+                if (com.rosenii.mafari.engine.webview.WebViewDebug.devtools) {
+                    com.rosenii.mafari.engine.webview.WebViewDevtools.inject(it, it.url)
+                } else {
+                    com.rosenii.mafari.engine.webview.WebViewDevtools.remove(it)
+                }
+            }
         }
     }
 
@@ -1250,6 +1256,7 @@ fun BrowserScreen(
     entry<AppRoute.Downloads>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Downloads) }
     entry<AppRoute.Bookshelf>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Bookshelf) }
     entry<AppRoute.Reader>(swipeDismiss = swipeDismiss) { route -> nav.SubPage(route) }
+    entry<AppRoute.WebToolsPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.WebToolsPage) }
     entry<AppRoute.AdBlockPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.AdBlockPage) }
     entry<AppRoute.MediaSniffPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.MediaSniffPage) }
     entry<AppRoute.PlayerGesturePage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.PlayerGesturePage) }

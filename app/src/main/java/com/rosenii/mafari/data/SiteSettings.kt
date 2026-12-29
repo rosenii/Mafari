@@ -69,6 +69,11 @@ object SiteSettings {
     /** 保存的配置（不论开关） */
     fun get(host: String): Config = sites[norm(host)] ?: Config()
 
+    /** 所有保存过设定的站点（含开关已关的），开着的排前面 */
+    fun all(): List<Pair<String, Config>> =
+        sites.entries.map { it.key to it.value }
+            .sortedWith(compareByDescending<Pair<String, Config>> { it.second.enabled }.thenBy { it.first })
+
     /** 生效中的配置；开关没开返回 null */
     fun active(host: String): Config? = sites[norm(host)]?.takeIf { it.enabled }
 

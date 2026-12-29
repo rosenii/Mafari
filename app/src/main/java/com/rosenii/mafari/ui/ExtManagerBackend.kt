@@ -93,6 +93,29 @@ interface ExtManagerBackend {
     fun updateAutoUpdate(context: Context, index: Int) {}
 }
 
+/** 拓展总开关关闭时的占位后端：不碰任何内核、不读取任何拓展。页面此时只显示总开关 */
+internal object DisabledExtBackend : ExtManagerBackend {
+    override val items: List<ExtEntry> = emptyList()
+    override val loading: Boolean = false
+    override fun icon(id: String): ImageBitmap? = null
+    override val supportsStore = false
+    override val supportsAutoUpdate = false
+    override val supportsPrivate = false
+    override val importSummary = ""
+    override val emptyHint = ""
+    override val footerHint = ""
+    private fun <T> off(): Result<T> = Result.failure(IllegalStateException("extensions disabled"))
+    override fun bind(context: Context) {}
+    override suspend fun refresh(context: Context) {}
+    override suspend fun install(context: Context, uri: String): Result<String> = off()
+    override suspend fun stageFile(context: Context, source: Uri): String = error("extensions disabled")
+    override suspend fun setEnabled(context: Context, id: String, enabled: Boolean): Result<Unit> = off()
+    override suspend fun setAllowedInPrivate(context: Context, id: String, allowed: Boolean): Result<Unit> = off()
+    override suspend fun uninstall(context: Context, id: String): Result<Unit> = off()
+    override suspend fun updateOne(context: Context, id: String): Result<Boolean> = off()
+    override suspend fun updateAll(context: Context): Pair<Int, Int> = 0 to 0
+}
+
 /** Compose 的 context 常是 ContextWrapper，剥到 Activity（不依赖 Gecko 包里的同名函数，无内核版也能用） */
 internal fun Context.asActivity(): Activity? {
     var c: Context? = this

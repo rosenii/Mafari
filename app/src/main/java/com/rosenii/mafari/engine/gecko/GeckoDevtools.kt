@@ -15,11 +15,15 @@ object GeckoDevtools {
     private const val EXT_URI = "resource://android/assets/mafari-devtools-ext/"
     private const val EXT_ID = "devtools@mafari.dev"
 
-    fun sync(runtime: GeckoRuntime) {
+    /** [onApplied]：扩展装好 / 卸掉后回调（主线程） */
+    fun sync(runtime: GeckoRuntime, onApplied: () -> Unit = {}) {
         val controller = runtime.webExtensionController
         if (GeckoDebug.devtools) {
             controller.ensureBuiltIn(EXT_URI, EXT_ID).then(
-                { _: WebExtension? -> GeckoResult<Void>() },
+                { _: WebExtension? ->
+                    onApplied()
+                    GeckoResult<Void>()
+                },
                 { t: Throwable ->
                     Diag.log("devtools: ensureBuiltIn failed: $t")
                     GeckoResult<Void>()
@@ -27,7 +31,10 @@ object GeckoDevtools {
             )
         } else {
             controller.list().accept(
-                { list -> list?.firstOrNull { it.id == EXT_ID }?.let { controller.uninstall(it) } },
+                { list ->
+                    val ext = list?.firstOrNull { it.id == EXT_ID }
+                    if (ext != null) controller.uninstall(ext).accept { onApplied() } else onApplied()
+                },
                 { t -> Diag.log("devtools: list failed: $t") },
             )
         }

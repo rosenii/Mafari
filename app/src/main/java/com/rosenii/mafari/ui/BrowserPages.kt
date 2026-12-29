@@ -89,6 +89,7 @@ private fun BrowserNav.SubPageContent(route: AppRoute) {
                 onOpenGeckoProtection = { pushPage(AppRoute.GeckoProtectionPage) },
                 onOpenGeckoDebug = { pushPage(AppRoute.GeckoDebugPage) },
                 onOpenWebViewDebug = { pushPage(AppRoute.WebViewDebugPage) },
+                onOpenWebTools = { pushPage(AppRoute.WebToolsPage) },
                 onOpenAdBlock = { pushPage(AppRoute.AdBlockPage) },
                 onOpenMediaSniff = { pushPage(AppRoute.MediaSniffPage) },
                 onOpenCookies = { pushPage(AppRoute.CookiePage) },
@@ -165,6 +166,14 @@ private fun BrowserNav.SubPageContent(route: AppRoute) {
                 onOpenGestures = { pushPage(AppRoute.PlayerGesturePage) },
                 // 总开关：一键启停 M3U8 媒体下载器脚本；其余（嗅探、自动画中画、自动悬浮播放、宿主能力）由 MediaFeatures 即时生效
                 onMasterChange = { on -> extensions.setMediaScriptsEnabled(on) },
+                blurEnabled = settings.blurEnabled,
+            )
+        }
+        AppRoute.WebToolsPage -> {
+            WebToolsScreen(
+                settings = settings,
+                state = state,
+                onBack = { popPage() },
                 blurEnabled = settings.blurEnabled,
             )
         }
@@ -250,6 +259,7 @@ private fun BrowserNav.SubPageContent(route: AppRoute) {
         }
         AppRoute.GeckoExtensions -> {
             GeckoExtensionsScreen(
+                settings = settings,
                 onBack = { popPage() },
                 // 拓展的「选项」页（moz-extension://…）在新标签里打开
                 onOpenUrl = { url ->
@@ -260,9 +270,8 @@ private fun BrowserNav.SubPageContent(route: AppRoute) {
             )
         }
         AppRoute.WebViewExtensions -> {
-            val system = LocalContext.current.appContainer.webExtensions
             WebViewExtensionsScreen(
-                system = system,
+                settings = settings,
                 onBack = { popPage() },
                 // 拓展集合变了：已打开的 WebView 标签重新装配 content script（对下一次页面加载生效）
                 onChanged = { state.tabs.forEach { it.applyWebExtensions() } },

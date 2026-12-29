@@ -134,6 +134,18 @@ fun readPageEnhancements(context: Context): Boolean =
     context.getSharedPreferences("mafari_settings", Context.MODE_PRIVATE)
         .getBoolean("page_enhancements", true)
 
+private const val KEY_WV_EXTENSIONS = "webview_extensions_enabled"
+private const val KEY_GECKO_EXTENSIONS = "gecko_extensions_enabled"
+
+/** WebView / Gecko 拓展总开关：没有 AppSettings 实例的地方直接读。默认开 */
+fun readWebViewExtensionsEnabled(context: Context): Boolean =
+    context.getSharedPreferences("mafari_settings", Context.MODE_PRIVATE)
+        .getBoolean(KEY_WV_EXTENSIONS, true)
+
+fun readGeckoExtensionsEnabled(context: Context): Boolean =
+    context.getSharedPreferences("mafari_settings", Context.MODE_PRIVATE)
+        .getBoolean(KEY_GECKO_EXTENSIONS, true)
+
 /** 阅读器排版（书架 → 阅读）：字号 sp、行距（占字号的百分比）、左右 / 上下页边距 dp。默认值与最初的固定排版一致 */
 const val READER_FONT_MIN = 14
 const val READER_FONT_MAX = 32
@@ -1165,6 +1177,25 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_ENHANCE, enabled).apply()
         EngineSupport.notePageEnhancements(enabled)
         syncMediaFeatures()
+    }
+
+    /** WebView 内核「拓展」页的总开关：关闭后不创建、不加载、不运行任何 WebView 拓展能力（不改每个拓展自己的启用状态） */
+    var webViewExtensionsEnabled by mutableStateOf(prefs.getBoolean(KEY_WV_EXTENSIONS, true))
+        private set
+
+    fun updateWebViewExtensionsEnabled(enabled: Boolean) {
+        webViewExtensionsEnabled = enabled
+        prefs.edit().putBoolean(KEY_WV_EXTENSIONS, enabled).apply()
+        EngineSupport.noteWebViewExtensions(enabled)
+    }
+
+    /** Gecko 内核「拓展」页的总开关：关闭时一键停用所有 Firefox 扩展（见 GeckoExtensionStore.applyMasterSwitch） */
+    var geckoExtensionsEnabled by mutableStateOf(prefs.getBoolean(KEY_GECKO_EXTENSIONS, true))
+        private set
+
+    fun updateGeckoExtensionsEnabled(enabled: Boolean) {
+        geckoExtensionsEnabled = enabled
+        prefs.edit().putBoolean(KEY_GECKO_EXTENSIONS, enabled).apply()
     }
 
     /** 手动标记广告：长按网页元素时是否出现「标记为广告」（需要网页增强开启，WebView 内核） */

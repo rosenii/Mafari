@@ -264,6 +264,12 @@ BrowserChunk {
                         // 译文显示中（翻译进行中 / 已完成）为主题色；切到原文时不高亮
                         translateActive = tab.translate.iconVisible && !tab.translate.showingOriginal,
                         speechActive = speechActive,
+                        debugActive = (tab.url.startsWith("http://", true) || tab.url.startsWith("https://", true)) &&
+                            if (tab.isGecko) {
+                                com.rosenii.mafari.engine.gecko.GeckoDebug.devtools
+                            } else {
+                                com.rosenii.mafari.engine.webview.WebViewDebug.devtools
+                            },
                         scriptsActive = settings.scriptsEnabled,
                         extensionsActive = if (settings.geckoMode) {
                             GeckoExtensionStore.items.any { it.enabled && (!tab.incognito || it.allowedInPrivate) }

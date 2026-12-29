@@ -2901,3 +2901,27 @@ uBlock Origin 未启用	uBlock Origin disabled
 最大（{0} MB）	Maximum ({0} MB)
 网页调试面板	Web debugging panel
 页面上显示 Eruda 调试按钮（控制台 / 元素 / 网络 / 存储）；需开启 JavaScript，刷新后生效	Shows an Eruda button on pages (console / elements / network / storage); requires JavaScript, refresh to apply
+调试面板已开启	Debug panel on
+调试面板已关闭	Debug panel off
+调试面板需开启 JavaScript	The debug panel needs JavaScript
+关闭后一键停用所有拓展	Turning this off disables all extensions
+所有拓展已停用	All extensions are disabled
+{0} 个拓展切换失败	{0} extension(s) could not be switched
+不加载、不运行任何拓展	No extensions are loaded or run
+关闭后不加载、不运行任何拓展	When off, no extensions are loaded or run
+启用拓展	Enable extensions
+拓展已关闭	Extensions are off
+拓展已关闭，请先在「拓展」页打开开关	Extensions are off. Turn them on in the Extensions page first
+网页相关	Web page tools
+网络请求 · 网站设定 · 调试工具	Network requests · site settings · DevTools
+查看与管理请求	View and manage requests
+已屏蔽 {0} 个 · 已放行 {1} 个域名	Domains: {0} blocked · {1} allowed
+添加屏蔽域名	Block a domain
+去广告已关闭，屏蔽暂不生效	Ad blocking is off, so blocks don't apply yet
+同时屏蔽其子域名	Subdomains are blocked too
+设置当前网站	Configure current site
+还没有单独设定的网站。打开网页后，可在这里或菜单「网站设定」里添加	No per-site settings yet. Open a page, then add one here or from “Site settings” in the menu
+调试工具（DevTools）	DevTools
+请输入有效的域名	Enter a valid domain
+已开启 · 点击修改	On · tap to edit
+已关闭 · 点击修改	Off · tap to edit
