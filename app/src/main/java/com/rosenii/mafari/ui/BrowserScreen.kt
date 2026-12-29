@@ -246,11 +246,8 @@ fun BrowserScreen(
     val haptic = LocalHapticFeedback.current
     val wallpaperBackdrop = rememberLayerBackdrop()
     val browserSurfaceColor = MiuixTheme.colorScheme.surface
-    val browserBackdrop = rememberLayerBackdrop {
-        // 给采集层补一层不透明底色，避免网页透明区域出现模糊采样伪影。
-        drawRect(browserSurfaceColor)
-        drawContent()
-    }
+    // 给采集层垫一层不透明底色（只用于取样，不画到屏幕上），避免网页透明区域出现模糊采样伪影。
+    val browserBackdrop = rememberLayerBackdrop(onDrawUnderlay = { drawRect(browserSurfaceColor) })
     // 首页的玻璃取样源：有壁纸时统一取壁纸（不再采样含卡片的整页内容，避免重复模糊）；无壁纸时回退整页采集层
     val homeBackdrop = if (wallpaperBitmap != null) wallpaperBackdrop else browserBackdrop
     // liquid glass 的取样源（Kyant）：首页卡片只取未模糊的壁纸；底栏取整页采集层（见 barLiquidBackdrop）
