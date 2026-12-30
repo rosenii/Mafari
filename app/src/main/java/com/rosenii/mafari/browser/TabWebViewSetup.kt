@@ -92,9 +92,28 @@ private fun redrawWebLayer(view: WebView) {
     view.postVisualStateCallback(0L, object : WebView.VisualStateCallback() {
         override fun onComplete(requestId: Long) {
             view.invalidate()
-            view.postDelayed({ view.invalidate() }, 500L)
+            nudgeIfNoScript(view)
+            view.postDelayed({
+                view.invalidate()
+                nudgeIfNoScript(view)
+            }, 500L)
         }
     })
+}
+
+/**
+ * 关闭 JavaScript 时刷新，页面可能停在模糊的旧画面上（invalidate 不一定让内核出新帧），手动滑动后恢复。
+ * 这里模拟一次滑动：挪 1px，下一帧挪回。页面不可纵向滚动时不处理。
+ */
+private fun nudgeIfNoScript(view: WebView) {
+    if (view.settings.javaScriptEnabled || !view.isAttachedToWindow) return
+    val dy = when {
+        view.canScrollVertically(1) -> 1
+        view.canScrollVertically(-1) -> -1
+        else -> return
+    }
+    view.scrollBy(0, dy)
+    view.postOnAnimation { view.postOnAnimation { view.scrollBy(0, -dy) } }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
