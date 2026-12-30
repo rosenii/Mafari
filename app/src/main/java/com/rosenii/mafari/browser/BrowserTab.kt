@@ -1621,6 +1621,39 @@ class BrowserTab(
 
     private var desktopHandler: androidx.webkit.ScriptHandler? = null
 
+    private var safeTopHandler: androidx.webkit.ScriptHandler? = null
+    private var safeTopDp = 0f
+    private var safeTopWeb: android.webkit.WebView? = null
+
+    /** 「网页自适应」沉浸脚本：[dp] > 0 安装并对当前页面执行，0 撤销 */
+    internal fun setSafeTop(dp: Float) {
+        val web = webViewOrNull ?: return
+        if (web !== safeTopWeb) {
+            safeTopWeb = web
+            safeTopHandler = null
+            safeTopDp = 0f
+        }
+        if (dp <= 0f && safeTopDp <= 0f) return
+        runCatching {
+            val script = if (dp > 0f) {
+                InjectAssets.read(appContext, "mafari_safe_top.js")?.replace("__MAFARI_DP__", dp.toString())
+            } else {
+                null
+            }
+            if (dp != safeTopDp) {
+                safeTopHandler?.remove()
+                safeTopHandler = null
+                if (script != null &&
+                    androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)
+                ) {
+                    safeTopHandler = androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, script, setOf("*"))
+                }
+                safeTopDp = dp
+            }
+            web.evaluateJavascript(script ?: "window.__mafariSafeTop&&window.__mafariSafeTop.off()", null)
+        }.onFailure { Diag.log("safe top script failed: ${it.message}") }
+    }
+
     /** 安装 / 移除桌面模式脚本（viewport 重写、platform / 触控 / 媒体查询伪装），随该标签所有导航生效 */
     internal fun installDesktopScript(enabled: Boolean) {
         appliedDesktop = enabled

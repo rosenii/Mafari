@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari
 
+import com.rosenii.mafari.data.immersiveModeFrom
 import com.rosenii.mafari.ui.StatusInsetPolicy
 import com.rosenii.mafari.ui.progressiveStripBlur
 import org.junit.Assert.assertEquals
@@ -130,5 +131,11 @@ class StatusInsetPolicyTest {
         val red = 0xFF680000.toInt()
         val out = progressiveStripBlur(IntArray(12) { red }, width = 4, rows = 8, radius = 3)
         assertTrue(out.all { it == red })
+    }
+
+    @Test fun immersiveModeMigratesOldSwitch() {
+        assertEquals(2, immersiveModeFrom(null, legacy = true))
+        assertEquals(0, immersiveModeFrom(null, legacy = false))
+        assertEquals(1, immersiveModeFrom(1, legacy = false))
     }
 }

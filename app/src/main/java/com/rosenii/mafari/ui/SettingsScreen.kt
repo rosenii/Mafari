@@ -584,11 +584,14 @@ fun SettingsScreen(
                             // WebView 专属（Gecko 对应的是下面的「原生沉浸」）
                             EngineRow(visible = !settings.geckoMode) {
                                 SettingsAnchor("沉浸式浏览体验") {
-                                    AppSwitchPreference(
+                                    AppDropdownPreference(
+                                        backdrop = if (glass) backdrop else null,
                                         title = tr("沉浸式浏览体验"),
                                         startAction = settingsIcon(MiuixIcons.Symbol.FullScreen.toImageVector(), IconGreen),
-                                        checked = settings.webImmersive,
-                                        onCheckedChange = { settings.updateWebImmersive(it) },
+                                        // 选项顺序与 IMMERSIVE_* 数值一致（0..2）
+                                        items = listOf(tr("关闭"), tr("网页自适应"), tr("强制沉浸")),
+                                        selectedIndex = settings.webImmersiveMode,
+                                        onSelectedIndexChange = { settings.updateWebImmersiveMode(it) },
                                     )
                                 }
                             }

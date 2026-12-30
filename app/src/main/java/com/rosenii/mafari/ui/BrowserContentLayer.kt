@@ -92,7 +92,11 @@ internal fun BrowserUiState.BrowserContentLayer(
     Box(modifier = Modifier.fillMaxSize()) {
         // 画在网页下层：网页下移时露出的状态栏填充
         key(tab.id) {
-            StatusLink(tab, settings.webImmersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty(), settings.blurEnabled)
+            StatusLink(tab, settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty(), settings.blurEnabled)
+            AdaptiveImmersive(
+                tab,
+                settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE && !tab.isGecko && !barLayout.reservesTop,
+            )
         }
         Box(
             modifier = Modifier

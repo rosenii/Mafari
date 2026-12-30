@@ -642,11 +642,14 @@ fun BrowserScreen(
     // 缩小时与默认导航栏样式的「沉浸浏览」一致：顶部状态栏留白随滑动收起，网页铺到屏幕顶，上滑展开后恢复
     val immersiveScrolled = barHidden || (barLayout.style.splitPills && ui.barCompact && tab.url.isNotEmpty())
     // 「沉浸式浏览体验」只管 WebView 标签；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
-    val immersive = tab.isGecko || settings.webImmersive
+    val immersive = tab.isGecko || settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
+    // 网页自适应：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
+    val adaptive = !tab.isGecko && settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE &&
+        !barLayout.reservesTop && tab.url.isNotEmpty()
     // 网页态状态栏背景（渐进模糊带）生效的条件：仅 WebView、非顶部停靠栏样式（停靠栏自己的底板已铺到状态栏下）
     val statusBandActive = immersive && webGlassAvailable && settings.blurEnabled && !barLayout.reservesTop
     // 固定顶栏保护：与模糊开关无关（关掉模糊时网页同样不该顶进状态栏）
-    val topBarGuard = tab.url.isNotEmpty() && !barLayout.reservesTop
+    val topBarGuard = tab.url.isNotEmpty() && !barLayout.reservesTop && !adaptive
     // 页面自己带固定顶栏时，上滑沉浸不让网页铺到状态栏下，状态栏区域保持加载完成时的填充；没有时才收起留白、让网页铺到屏幕顶
     if (topBarGuard) {
         LaunchedEffect(tab.id, tab.url) {
@@ -712,6 +715,7 @@ fun BrowserScreen(
     // WebView 沉浸由 StatusLink 接管：网页高度只在进出铺满模式时变一次，滑动中靠平移
     val statusLinked = immersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty()
     val topInsetTarget = when {
+        adaptive -> 0.dp
         statusLinked -> if (tab.statusLinkEngaged) 0.dp else topReserved
         topInsetCollapsed || (immersive && barLayout.reservesTop && ui.barOverlap) -> 0.dp
         else -> topReserved
@@ -995,6 +999,9 @@ fun BrowserScreen(
         // 只有两种形态、硬切换（无透明度动画）：加载完成未滑动（一次性，刷新前不再回来）/ 页面带固定顶栏 → 采样「拉伸的网页顶边」；
         // 其余所有时刻（上滑下滑都一样）网页铺满到状态栏，直接采样下层网页（不镜像不拉伸）的渐进模糊，半径 13。
         // 停靠在顶部的栏自己的底板已经铺到状态栏下，不叠加
+        if (adaptive && webGlassAvailable && settings.blurEnabled) {
+            StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
+        }
         if (statusBandActive) {
             val frozenColor = tab.statusFrozenColor
             if (statusLinked) {

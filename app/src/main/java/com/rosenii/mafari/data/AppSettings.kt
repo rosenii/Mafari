@@ -57,6 +57,15 @@ const val BLUR_OFF = 2
 /** 磨砂：miuix-glass 不开折射（上游默认质感）；BLUR_MIUIX（柔光玻璃）则开折射。数值 3 只是为了不动已存的 0/1/2。 */
 const val BLUR_FROST = 3
 
+/** 沉浸浏览模式（数值与设置菜单顺序一致） */
+const val IMMERSIVE_OFF = 0
+const val IMMERSIVE_ADAPTIVE = 1
+const val IMMERSIVE_FORCED = 2
+
+/** [stored] 为 null 表示还没有新设置，按旧版开关 [legacy] 迁移 */
+internal fun immersiveModeFrom(stored: Int?, legacy: Boolean): Int =
+    stored?.coerceIn(IMMERSIVE_OFF, IMMERSIVE_FORCED) ?: if (legacy) IMMERSIVE_FORCED else IMMERSIVE_OFF
+
 /** 首页个人收藏可选行数上限 / 默认行数 */
 const val HOME_FAV_ROWS_MAX = 6
 const val HOME_FAV_ROWS_DEFAULT = HOME_FAV_ROWS_MAX
@@ -1167,13 +1176,18 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SAME_SITE_TAB, enabled).apply()
     }
 
-    /** 沉浸式浏览体验（仅 WebView）：滑动时网页铺到状态栏下并做渐进模糊；关闭则状态栏始终留白。默认开 */
-    var webImmersive by mutableStateOf(prefs.getBoolean(KEY_WEB_IMMERSIVE, true))
+    /** 沉浸式浏览体验（仅 WebView）：[IMMERSIVE_OFF] / [IMMERSIVE_ADAPTIVE] / [IMMERSIVE_FORCED]。旧版开关：开 → 强制沉浸 */
+    var webImmersiveMode by mutableStateOf(
+        immersiveModeFrom(
+            if (prefs.contains(KEY_WEB_IMMERSIVE_MODE)) prefs.getInt(KEY_WEB_IMMERSIVE_MODE, IMMERSIVE_FORCED) else null,
+            prefs.getBoolean(KEY_WEB_IMMERSIVE, true),
+        ),
+    )
         private set
 
-    fun updateWebImmersive(enabled: Boolean) {
-        webImmersive = enabled
-        prefs.edit().putBoolean(KEY_WEB_IMMERSIVE, enabled).apply()
+    fun updateWebImmersiveMode(mode: Int) {
+        webImmersiveMode = mode
+        prefs.edit().putInt(KEY_WEB_IMMERSIVE_MODE, mode).apply()
     }
 
     /** 网页增强：油猴脚本、去广告规则、长按标记广告 */
@@ -1828,6 +1842,7 @@ class AppSettings(context: Context) {
         const val KEY_BOOKSHELF_SORT_DESC = "bookshelf_sort_desc"
         const val KEY_SAME_SITE_TAB = "same_site_new_tab"
         const val KEY_WEB_IMMERSIVE = "web_immersive"
+        const val KEY_WEB_IMMERSIVE_MODE = "web_immersive_mode"
         const val KEY_RESTORE_TABS = "restore_tabs_on_launch"
         const val KEY_RESTORE_MODE = "restore_tabs_mode"
         const val KEY_APP_ICON = "app_icon"
