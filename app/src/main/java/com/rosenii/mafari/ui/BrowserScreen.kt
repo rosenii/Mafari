@@ -263,10 +263,6 @@ fun BrowserScreen(
     // 采集层缓存成离屏纹理：否则每个取样方（底栏 / 每个收藏卡片 / 顶部渐进模糊 / 弹层）
     // 每一帧都会把整页内容（含壁纸 28dp 模糊）重新回放一遍再叠自己的模糊，弹层动画期间必然掉帧。
     // 缓存后内容只在真正变化（滚动、加载）时重绘，取样方只读纹理。
-    SideEffect {
-        wallpaperBackdrop.graphicsLayer.compositingStrategy = LayerCompositingStrategy.Offscreen
-        browserBackdrop.graphicsLayer.compositingStrategy = LayerCompositingStrategy.Offscreen
-    }
 
     // 从其他应用点进来的链接：回到浏览页并新开标签（须在 popToBrowser 定义之后）
     // 由 MainActivity 传入；这里只负责导航与加载
@@ -290,6 +286,14 @@ fun BrowserScreen(
     }
     val history = remember { context.appContainer.history }
     val tab = state.activeTab
+    // 网页态的整页采集层里有 WebView（它自带硬件层），不能再缓存成离屏纹理：加载完后停在模糊帧、滑动才恢复
+    //（关了脚本的页面最明显）。离屏缓存只在首页（纯 Compose 内容）启用；采样与高级材质照常。
+    val cacheBrowserBackdrop = tab.url.isEmpty()
+    SideEffect {
+        wallpaperBackdrop.graphicsLayer.compositingStrategy = LayerCompositingStrategy.Offscreen
+        browserBackdrop.graphicsLayer.compositingStrategy =
+            if (cacheBrowserBackdrop) LayerCompositingStrategy.Offscreen else LayerCompositingStrategy.Auto
+    }
     // 网页朗读：悬浮按钮和「更多 → 朗读」共用同一个播放器 / 面板；换标签时释放旧播放器
     val webSpeech = remember(tab.id) { SpeechPlayer(context, scope) }
     DisposableEffect(webSpeech) {
