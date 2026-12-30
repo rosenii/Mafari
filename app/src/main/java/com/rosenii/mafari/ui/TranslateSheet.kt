@@ -86,9 +86,9 @@ fun TranslateSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = insets.top)
-                .heightIn(max = 560.dp)
+                .heightIn(max = 560.dp + insets.top)
                 .verticalScroll(rememberScrollState())
+                .padding(top = insets.top)
                 .padding(bottom = insets.bottom + 16.dp),
         ) {
             // ---- 标题 + 状态 ----

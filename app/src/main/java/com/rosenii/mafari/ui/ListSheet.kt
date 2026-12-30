@@ -181,7 +181,10 @@ internal fun <T> SearchableListSheet(
         val insets = LocalBottomSheetInsets.current
 
         // 搜索框固定在头部下方；列表自己的底部内边距包含导航栏高度，滚动内容铺到导航栏下面再渐隐
-        Column(modifier = Modifier.fillMaxWidth().padding(top = insets.top)) {
+        // 有固定的搜索框 / 分栏时整体排在头部下方；否则列表铺到头部下面，头部渐进模糊才采得到内容
+        val pinned = !collapsibleSearch || state.searching || tabs.isNotEmpty()
+        val underHeader = !pinned && p != null && p.items.isNotEmpty()
+        Column(modifier = Modifier.fillMaxWidth().padding(top = if (underHeader) 0.dp else insets.top)) {
             if (!collapsibleSearch || state.searching) {
                 TextField(
                     value = state.query,
@@ -213,7 +216,7 @@ internal fun <T> SearchableListSheet(
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 )
             }
-            Spacer(Modifier.height(6.dp))
+            if (!underHeader) Spacer(Modifier.height(6.dp))
             if (p == null || p.items.isEmpty()) {
                 Text(
                     text = when {
@@ -232,8 +235,8 @@ internal fun <T> SearchableListSheet(
                 val listState = remember(state.tabKey) { LazyListState() }
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = maxHeight + insets.bottom),
-                    contentPadding = PaddingValues(bottom = insets.bottom + 12.dp),
+                    modifier = Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = maxHeight + insets.bottom + if (underHeader) insets.top else 0.dp),
+                    contentPadding = PaddingValues(top = if (underHeader) insets.top else 0.dp, bottom = insets.bottom + 12.dp),
                 ) {
                     items(p.items, key = key) { row(it) }
                     if (p.total > p.items.size) {

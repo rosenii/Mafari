@@ -422,10 +422,10 @@ fun LibraryScreen(
                     } else {
                         PagerDefaults.pageNestedScrollConnection(pagerState, Orientation.Horizontal)
                     },
-                    contentPadding = PaddingValues(top = topInset),
                 ) { page ->
                     when (page) {
                         TAB_BOOKMARKS -> BookmarksPage(
+                            topInset = topInset,
                             favorites = favorites,
                             sortMode = sortMode,
                             listState = bookmarkListState,
@@ -443,6 +443,7 @@ fun LibraryScreen(
                         )
 
                         else -> HistoryPage(
+                            topInset = topInset,
                             store = store,
                             mode = groupMode,
                             listState = historyListState,
@@ -1037,6 +1038,8 @@ private class BmDragCtl(
 
 @Composable
 private fun BookmarksPage(
+    /** 顶栏高度：作为列表的 contentPadding，内容才能滚到顶栏下面被渐进模糊 */
+    topInset: androidx.compose.ui.unit.Dp,
     favorites: FavoritesStore,
     sortMode: BookmarkSortMode,
     listState: androidx.compose.foundation.lazy.LazyListState,
@@ -1127,7 +1130,7 @@ private fun BookmarksPage(
             }
             val top = dragPointer - dragGrab
             val d = when {
-                top < info.viewportStartOffset + edge -> -step
+                top < info.viewportStartOffset + info.beforeContentPadding + edge -> -step
                 top + me.size > info.viewportEndOffset - edge -> step
                 else -> 0f
             }
@@ -1175,7 +1178,7 @@ private fun BookmarksPage(
             }
             val top = bmPointer - bmGrab
             val d = when {
-                top < info.viewportStartOffset + edge -> -step
+                top < info.viewportStartOffset + info.beforeContentPadding + edge -> -step
                 top + me.size > info.viewportEndOffset - edge -> step
                 else -> 0f
             }
@@ -1210,7 +1213,7 @@ private fun BookmarksPage(
             .fillMaxWidth()
             .appScrollEndHaptic()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentPadding = PaddingValues(top = 0.dp, bottom = if (selecting) 120.dp else 96.dp),
+        contentPadding = PaddingValues(top = topInset, bottom = if (selecting) 120.dp else 96.dp),
     ) {
         if (favorites.items.isEmpty()) {
             item {
@@ -1732,6 +1735,7 @@ private fun BookmarkGroupHeader(
 
 @Composable
 private fun HistoryPage(
+    topInset: androidx.compose.ui.unit.Dp,
     store: HistoryStore,
     mode: HistoryGroupMode,
     listState: androidx.compose.foundation.lazy.LazyListState,
@@ -1765,6 +1769,7 @@ private fun HistoryPage(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(top = topInset)
                 .appScrollEndHaptic()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentAlignment = Alignment.Center,
@@ -1794,7 +1799,7 @@ private fun HistoryPage(
             .fillMaxWidth()
             .appScrollEndHaptic()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentPadding = PaddingValues(top = 0.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(top = topInset, bottom = 96.dp),
     ) {
         groups.forEach { group ->
             val open = q.isNotEmpty() || collapsed[group.key] != true
