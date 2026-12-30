@@ -148,6 +148,9 @@ fun ThemeScreen(settings: AppSettings, onBack: () -> Unit, blurEnabled: Boolean 
                 item { SmallTitle(text = tr("外观与交互")) }
                 item {
                     Card(modifier = card, insideMargin = PaddingValues(0.dp)) {
+                        if (com.rosenii.mafari.util.advancedMaterialSupported) {
+                            AppSwitchPreference(title = tr("卡片使用高级材质"), checked = settings.cardMaterial, onCheckedChange = settings::updateCardMaterial)
+                        }
                         AppSwitchPreference(title = tr("超椭圆圆角"), checked = settings.squircle, onCheckedChange = settings::updateSquircle)
                         if (com.rosenii.mafari.util.advancedMaterialSupported) {
                             AppSwitchPreference(title = tr("模糊效果"), checked = settings.blurEnabled, onCheckedChange = settings::updateBlurSwitch)

@@ -1663,7 +1663,7 @@ private fun WallpaperDialogRow(
 
 /**
  * 应用图标选择弹层：上面一行是可选图标（选中项带主题色描边和对勾），
- * 下面是「随显示模式切换深浅色」开关。深色配对关系见 [AppIconManager.darkPartner]，这里不展示。
+ * 下面是「跟随主题」开关（深色图标跟随系统深浅色）。
  */
 @Composable
 private fun AppIconSheet(
@@ -1743,7 +1743,7 @@ private fun AppIconSheet(
             Spacer(Modifier.height(8.dp))
             AppSwitchPreference(
                 title = tr("跟随主题"),
-                summary = tr("自动切换深浅色图标，退出应用时更新"),
+                summary = tr("图标随系统深浅色变化"),
                 checked = followTheme,
                 onCheckedChange = onFollowChange,
             )

@@ -25,8 +25,8 @@ data class AppIconOption(
 object AppIconManager {
 
     /**
-     * 全部桌面图标组件。前 [CHOICE_COUNT] 个是设置里可选的（浅色 / 主图标），
-     * 后面三个是它们在深色下的配对图标，只在「跟随显示模式」时自动启用，不单独出现在选择列表里。
+     * 全部桌面图标组件。前 [CHOICE_COUNT] 个是设置里可选的；其中默认 / 多彩 / 极简的入口自带深浅两套资源，
+     * 系统切换深浅色时组件不变。中间三个是旧版本的深色入口（只为升级后能停用它们），最后三个是固定浅色入口。
      */
     val ICONS = listOf(
         AppIconOption(tr("默认"), "IconDefaultV3", R.drawable.icon_preview_default),
@@ -36,16 +36,16 @@ object AppIconManager {
         AppIconOption(tr("深蓝"), "IconDeepBlueV3", R.drawable.icon_preview_deepblue),
         AppIconOption(tr("深色"), "IconDarkV2", R.drawable.icon_preview_dark),
         AppIconOption(tr("极暗"), "IconUltraDarkV2", R.drawable.icon_preview_ultradark),
+        AppIconOption(tr("默认"), "IconDefaultLight", R.drawable.icon_preview_default),
+        AppIconOption(tr("多彩"), "IconColorfulLight", R.drawable.icon_preview_colorful),
+        AppIconOption(tr("极简"), "IconMinimalLight", R.drawable.icon_preview_minimal),
     )
 
-    // 下标常量（与 ICONS 对应；0..3 同时是 AppSettings.appIcon 的取值）
-    const val DEFAULT = 0
-    const val COLORFUL = 1
-    const val MINIMAL = 2
-    const val CLASSIC = 3
-    const val DEEP_BLUE = 4
-    const val DARK = 5
-    const val ULTRA_DARK = 6
+    private const val DEFAULT = 0
+    private const val CLASSIC = 3
+
+    /** 固定浅色入口相对可选图标下标的偏移 */
+    private const val LIGHT_OFFSET = 7
 
     /** 设置里可选的图标个数（ICONS 的前几个） */
     const val CHOICE_COUNT = 4
@@ -53,40 +53,18 @@ object AppIconManager {
     /** 设置里展示的可选图标 */
     val CHOICES: List<AppIconOption> get() = ICONS.take(CHOICE_COUNT)
 
-    /**
-     * 当前是否按深色显示：显示模式 1=浅色 2=深色，0=跟随系统（读系统 uiMode）。
-     */
-    fun isDark(context: Context, themeMode: Int): Boolean = when (themeMode) {
-        1 -> false
-        2 -> true
-        else ->
-            (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
-    }
-
-    /** 选定图标在深色下的配对图标；经典没有深色版，保持不变。 */
-    fun darkPartner(choice: Int): Int = when (choice) {
-        DEFAULT -> DEEP_BLUE
-        COLORFUL -> DARK
-        MINIMAL -> ULTRA_DARK
-        else -> choice
-    }
-
-    /**
-     * 用户选定的图标 [choice] 在当前深 / 浅色下实际应启用的图标（选定值本身不变，只换桌面上显示的那个）。
-     * [follow] 关闭时始终显示所选图标；开启时深色下换成配对图标：默认→深蓝、多彩→深色、极简→极暗、经典→经典。
-     */
-    fun effective(choice: Int, dark: Boolean, follow: Boolean = true): Int {
+    /** 应启用的入口。只取决于用户的设置，与当前深浅色无关；经典没有深色版，始终用同一个。 */
+    fun effective(choice: Int, follow: Boolean): Int {
         val c = choice.coerceIn(0, CHOICE_COUNT - 1)
-        return if (follow && dark) darkPartner(c) else c
+        return if (follow || c == CLASSIC) c else c + LIGHT_OFFSET
     }
 
     /** 用户刚在设置里改过图标、还没应用到桌面：主界面下次退到后台时应用 */
     @Volatile var pendingUserChange = false
 
-    /** 按设置里选定的图标 + 当前深浅色，把桌面图标同步到应该显示的那个（已一致则不动）。 */
+    /** 按设置把桌面入口同步到应该启用的那个（已一致则不动）。 */
     fun sync(context: Context, settings: AppSettings = context.appContainer.settings) {
-        val wanted = effective(settings.appIcon, isDark(context, settings.themeMode), settings.appIconFollowTheme)
+        val wanted = effective(settings.appIcon, settings.appIconFollowTheme)
         if (current(context) != wanted) apply(context, wanted)
     }
 

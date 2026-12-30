@@ -168,6 +168,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.kyant.backdrop.drawBackdrop
@@ -482,14 +483,14 @@ internal fun BottomBar(
         ) {
             CollapsibleBarSlot(progress = expand, alignEnd = false) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PressIcon(icon = MiuixIcons.Symbol.Back.toImageVector(), description = tr("后退"), enabled = canGoBack, buttonSize = metrics.buttonSize, onClick = onBack)
+                    PressIcon(icon = MiuixIcons.Symbol.Back.toImageVector(), description = tr("后退"), enabled = canGoBack, buttonSize = metrics.buttonSize, modifier = Modifier.trimWidth(metrics.buttonSpacingTrim), onClick = onBack)
                     if (canGoForward) {
                         PressIcon(
                             icon = MiuixIcons.Symbol.Back.toImageVector(),
                             description = tr("前进"),
                             enabled = true,
                             flip = true,
-                            buttonSize = metrics.buttonSize,
+                            buttonSize = metrics.buttonSize, modifier = Modifier.trimWidth(metrics.buttonSpacingTrim),
                             onClick = onForward,
                         )
                     } else {
@@ -497,7 +498,7 @@ internal fun BottomBar(
                             icon = MiuixIcons.Symbol.HomeScreen.toImageVector(),
                             description = tr("主页"),
                             enabled = true,
-                            buttonSize = metrics.buttonSize,
+                            buttonSize = metrics.buttonSize, modifier = Modifier.trimWidth(metrics.buttonSpacingTrim),
                             onClick = onHome,
                         )
                     }
@@ -620,6 +621,7 @@ internal fun BottomBar(
                         onCopyAddress()
                     },
                     modifier = Modifier.weight(1f),
+                    centerPlaceholder = true,
                 )
                 // 网页加载完毕（非加载中、非输入中）时，地址栏最右端显示刷新图标
                 AnimatedVisibility(
@@ -659,8 +661,8 @@ internal fun BottomBar(
 
             CollapsibleBarSlot(progress = expand, alignEnd = true) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TabIcon(count = tabCount, buttonSize = metrics.buttonSize, onClick = onTabs, onLongClick = onNewTab)
-                    PressIcon(icon = MiuixIcons.Symbol.More.toImageVector(), description = tr("更多"), buttonSize = metrics.buttonSize, onClick = onMore)
+                    TabIcon(count = tabCount, buttonSize = metrics.buttonSize, modifier = Modifier.trimWidth(metrics.buttonSpacingTrim), iconSize = metrics.tabIconSize, onClick = onTabs, onLongClick = onNewTab)
+                    PressIcon(icon = MiuixIcons.Symbol.More.toImageVector(), description = tr("更多"), buttonSize = metrics.buttonSize, modifier = Modifier.trimWidth(metrics.buttonSpacingTrim), onClick = onMore)
                 }
             }
         }
@@ -786,7 +788,7 @@ internal fun CountBadge(count: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun TabIcon(count: Int, onClick: () -> Unit, onLongClick: () -> Unit, buttonSize: Dp = 44.dp) {
+internal fun TabIcon(count: Int, onClick: () -> Unit, onLongClick: () -> Unit, buttonSize: Dp = 44.dp, iconSize: Dp = 30.dp, modifier: Modifier = Modifier) {
     val haptic = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -797,7 +799,7 @@ internal fun TabIcon(count: Int, onClick: () -> Unit, onLongClick: () -> Unit, b
     )
     val color = MiuixTheme.colorScheme.onSurface
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(buttonSize)
             .clip(CircleShape)
             .combinedClickable(
@@ -814,13 +816,13 @@ internal fun TabIcon(count: Int, onClick: () -> Unit, onLongClick: () -> Unit, b
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Box(modifier = Modifier.size(31.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(iconSize + 1.dp), contentAlignment = Alignment.Center) {
             IconWithContourShadow(
                 imageVector = AppIcons.Tabs,
                 description = tr("标签页"),
                 tint = color,
                 scale = scale,
-                boxSize = 30.dp,
+                boxSize = iconSize,
             )
             if (count > 1) {
                 Box(
@@ -852,6 +854,7 @@ internal fun PressIcon(
     enabled: Boolean = true,
     flip: Boolean = false,
     buttonSize: Dp = 44.dp,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -868,7 +871,7 @@ internal fun PressIcon(
         MiuixTheme.colorScheme.onSurface.copy(alpha = 0.25f)
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(buttonSize)
             .clip(CircleShape)
             .clickable(
@@ -892,6 +895,13 @@ internal fun PressIcon(
             flip = flip,
         )
     }
+}
+
+/** 占位宽度比实际收窄 [trim]，内容仍按原大小居中绘制：相邻按钮靠近，按钮本身不缩小。 */
+private fun Modifier.trimWidth(trim: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val cut = trim.roundToPx()
+    layout((placeable.width - cut).coerceAtLeast(0), placeable.height) { placeable.place(-cut / 2, 0) }
 }
 
 /** 刷新图标显示条件：已打开网页（地址非空）、加载完毕、且不在输入状态。 */
@@ -1380,6 +1390,8 @@ internal fun AddressField(
     onFocusLost: () -> Unit = {},
     onLongPress: () -> Unit = {},
     modifier: Modifier = Modifier,
+    /** 未输入时占位文字在地址栏里居中 */
+    centerPlaceholder: Boolean = false,
 ) {
     val color = MiuixTheme.colorScheme.onSurface
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -1485,6 +1497,8 @@ internal fun AddressField(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
+                textAlign = if (centerPlaceholder && !editing) TextAlign.Center else TextAlign.Start,
+                modifier = if (centerPlaceholder && !editing) Modifier.fillMaxWidth() else Modifier,
             )
         }
         BasicTextField(

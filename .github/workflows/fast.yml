@@ -12,7 +12,7 @@ on:
         default: debug
 
 permissions:
-  contents: read
+  contents: write # 写回 version 文件
 
 # 连续推送时只保留最新一次构建
 concurrency:
@@ -30,6 +30,11 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Bump version code
+        env:
+          BUMP_BRANCH: ${{ github.ref_name }}
+        run: bash tools/bump-version.sh
 
       - name: Sync miuix
         run: bash tools/miuix-sync.sh

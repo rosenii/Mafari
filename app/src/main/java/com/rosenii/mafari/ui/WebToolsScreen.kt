@@ -96,6 +96,7 @@ internal fun WebToolsScreen(
     var siteHost by remember { mutableStateOf("") }
     var showSite by remember { mutableStateOf(false) }
     var siteDirty by remember { mutableStateOf(false) }
+    var showAddSite by remember { mutableStateOf(false) }
 
     // 和菜单里的「网站设定」一致：立即套用到同一站点的标签，当前标签重新加载一次
     fun applySite(host: String) {
@@ -170,19 +171,24 @@ internal fun WebToolsScreen(
                     }
 
                     item { SmallTitle(text = tr("网站设定")) }
-                    if (currentHost.isNotEmpty() && sites.none { it.first.equals(currentHost, ignoreCase = true) }) {
-                        item {
-                            ToolsGroup {
+                    item {
+                        ToolsGroup {
+                            if (currentHost.isNotEmpty() && sites.none { it.first.equals(currentHost, ignoreCase = true) }) {
                                 ArrowPreference(
                                     title = tr("设置当前网站"),
                                     summary = currentHost,
                                     onClick = { openSite(currentHost) },
                                 )
                             }
+                            ArrowPreference(
+                                title = tr("手动添加网站"),
+                                summary = tr("输入域名或网址，单独设定"),
+                                onClick = { showAddSite = true },
+                            )
                         }
                     }
                     if (sites.isEmpty()) {
-                        item { ToolsHint(tr("还没有单独设定的网站。打开网页后，可在这里或菜单「网站设定」里添加")) }
+                        item { ToolsHint(tr("还没有单独设定的网站。可手动添加，或打开网页后在这里或菜单「网站设定」里添加")) }
                     }
                     items(sites, key = { "site:" + it.first }) { (host, config) ->
                         SiteRow(
@@ -253,6 +259,26 @@ internal fun WebToolsScreen(
                 },
             )
 
+            AddSiteDialog(
+                show = showAddSite,
+                backdrop = if (glass) backdrop else null,
+                onDismiss = { showAddSite = false },
+                onAdd = { input ->
+                    val host = siteHostOf(input)
+                    if (host == null) {
+                        Toast.makeText(context, tr("请输入有效的域名"), Toast.LENGTH_SHORT).show()
+                    } else {
+                        showAddSite = false
+                        // 新网站直接启用（下面的选项要启用后才能改）；已添加过的保留原配置，只打开设定
+                        if (SiteSettings.all().none { it.first == host }) {
+                            SiteSettings.update(host) { it.copy(enabled = true) }
+                            applySite(host)
+                        }
+                        openSite(host)
+                    }
+                },
+            )
+
             AddBlockDialog(
                 show = showAddBlock,
                 backdrop = if (glass) backdrop else null,
@@ -277,6 +303,49 @@ private fun blockableHost(input: String): String? {
     val host = input.trim().substringAfter("://").substringBefore('/').substringBefore('?')
         .substringBefore(':').trimEnd('.').lowercase()
     return host.takeIf { it.contains('.') && !it.startsWith('.') && it.none { c -> c.isWhitespace() || c == '@' || c == '*' } }
+}
+
+/** 从域名或网址里取网站设定用的主机名（小写）；只接受 http(s) 网址、带点的域名 / IP 和 localhost */
+private fun siteHostOf(input: String): String? {
+    val text = input.trim()
+    if (text.isEmpty() || text.any { it.isWhitespace() }) return null
+    val url = if ("://" in text) text else "http://$text"
+    if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return null
+    val host = android.net.Uri.parse(url).host?.trimEnd('.')?.lowercase() ?: return null
+    return host.takeIf { (it == "localhost" || '.' in it) && !it.startsWith('.') && '*' !in it }
+}
+
+@Composable
+private fun AddSiteDialog(
+    show: Boolean,
+    backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
+    onDismiss: () -> Unit,
+    onAdd: (String) -> Unit,
+) {
+    var draft by remember(show) { mutableStateOf("") }
+    AppGlassDialog(show = show, title = tr("手动添加网站"), backdrop = backdrop, onDismissRequest = onDismiss) {
+        Column {
+            TextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                label = "example.com",
+                singleLine = true,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppDialogButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                    Text(tr("取消"), style = MiuixTheme.textStyles.button)
+                }
+                AppDialogButton(
+                    onClick = { onAdd(draft) },
+                    modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(tr("添加"), style = MiuixTheme.textStyles.button)
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -859,9 +859,9 @@ fun BrowserScreen(
         } else null
     }
     Box(modifier = Modifier.fillMaxSize()) {
-    // 二级页面卡片玻璃：跟随「高级材质」（纯色时不做）。取样源是静态的纯色 / 预模糊图，不做逐帧实时模糊
+    // 二级页面卡片玻璃：「卡片使用高级材质」开启时跟随「高级材质」（纯色时不做），所有入口进入的页面一致。取样源是静态的纯色 / 预模糊图，不做逐帧实时模糊
     val cardGlass = rememberCardGlass(
-        enabled = rememberGlassActive(settings.blurEnabled),
+        enabled = rememberGlassActive(settings.blurEnabled) && settings.cardMaterial,
         wallpaper = globalWallpaper,
         preBlurred = wallpaperFromCache,
     )

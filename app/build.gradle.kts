@@ -3,6 +3,8 @@
  * 未经版权所有者书面许可，不得复制、修改或分发。
  */
 
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -133,6 +135,15 @@ val cryptoAlgorithms = listOf(
     Triple("lib", "BouncyCastle", bouncyCastleVersion),
 ).joinToString(";") { (group, name, version) -> "$group|$name|$version" }
 
+// 应用版本名 / 版本号：唯一来源是根目录的 version 文件（release.yml 也读它）
+val appVersion = Properties().apply {
+    rootProject.file("version").reader(Charsets.UTF_8).use { load(it) }
+}
+val appVersionName: String = appVersion.getProperty("versionName")?.trim()?.takeIf { it.isNotEmpty() }
+    ?: error("version 文件缺少 versionName")
+val appVersionCode: Int = appVersion.getProperty("versionCode")?.trim()?.toIntOrNull()
+    ?: error("version 文件里的 versionCode 缺失或不是整数")
+
 android {
     namespace = "com.rosenii.mafari"
     compileSdk {
@@ -146,8 +157,8 @@ android {
         applicationId = "com.rosenii.mafari"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20190
-        versionName = "v2.3.9"
+        versionCode = appVersionCode
+        versionName = appVersionName
         // gecko 分支的 CI 构建号（GITHUB_RUN_NUMBER，与预发布 tag「gecko-<n>」一致）；dual 是正式发布，按版本号比较，不写构建号；其它构建为 0
         val geckoBuild = if (System.getenv("GITHUB_REF") == "refs/heads/gecko" || System.getenv("GITHUB_REF_NAME") == "gecko") {
             System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0

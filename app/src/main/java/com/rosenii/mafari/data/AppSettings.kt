@@ -846,6 +846,14 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean("theme_squircle", value).apply()
     }
 
+    /** 二级页面（设置 / 下载 / 书签等，不分入口）的卡片使用高级材质。新键默认关：老用户更新后也是关闭 */
+    var cardMaterial by mutableStateOf(prefs.getBoolean("theme_card_material", false))
+        private set
+    fun updateCardMaterial(value: Boolean) {
+        cardMaterial = value
+        prefs.edit().putBoolean("theme_card_material", value).apply()
+    }
+
     var scrollEndHaptic by mutableStateOf(prefs.getBoolean("theme_scroll_haptic", true))
         private set
     fun updateScrollEndHaptic(value: Boolean) {

@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -177,14 +178,17 @@ internal fun NavGestureGuide(
                         )
                     },
                     bottomContent = {
-                        GestureStyleTabs(
-                            style = style,
-                            onSelect = { guide.style = it },
-                            backdrop = if (glass) backdrop else null,
-                            modifier = Modifier
-                                .windowInsetsPadding(sideInsets)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
+                        Column {
+                            GestureStyleTabs(
+                                style = style,
+                                onSelect = { guide.style = it },
+                                backdrop = if (glass) backdrop else null,
+                                modifier = Modifier
+                                    .windowInsetsPadding(sideInsets)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                            )
+                            LongPressHint(style, Modifier.windowInsetsPadding(sideInsets))
+                        }
                     },
                 )
             },
@@ -273,6 +277,7 @@ internal fun GestureGuideStep(settings: AppSettings) {
     LaunchedEffect(Unit) { settings.markGestureGuideSeen(BuildConfig.VERSION_CODE, settings.gestureGuideHidden) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         GestureStyleTabs(style) { style = it }
+        LongPressHint(style)
         GestureCards(style)
     }
 }
@@ -290,6 +295,19 @@ private fun GestureStyleTabs(
         onSelect = { onSelect(GuidedStyles[it]) },
         backdrop = backdrop,
         modifier = modifier,
+    )
+}
+
+/** 样式切换下方的长按提示；悬浮三段式没有标签页按钮 */
+@Composable
+private fun LongPressHint(style: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = if (style == BAR_POS_SPLIT_BOTTOM) tr("长按地址栏打开自定义起始页")
+        else tr("长按标签页按钮新建标签页，长按地址栏复制网址链接"),
+        fontSize = 12.sp,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }
 

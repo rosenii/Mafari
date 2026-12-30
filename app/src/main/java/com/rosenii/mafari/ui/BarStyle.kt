@@ -54,6 +54,10 @@ internal data class BarMetrics(
     val addressHeight: Dp,
     /** 地址栏圆角 */
     val addressCorner: Dp,
+    /** 标签页按钮的图标大小 */
+    val tabIconSize: Dp = 30.dp,
+    /** 每个按钮占位宽度收掉多少：按钮本身大小不变，只让相邻按钮靠近，省出的宽度留给地址栏 */
+    val buttonSpacingTrim: Dp = 0.dp,
 ) {
     /** 不随地址文字变化的那部分宽度：4 个按钮 + 两侧内边距 + 地址栏自身内边距（供悬浮样式计算胶囊宽度） */
     val fixedWidth: Dp get() = buttonSize * 4 + contentPadding * 2 + 24.dp
@@ -66,6 +70,8 @@ internal data class BarMetrics(
         contentPadding = contentPadding * f,
         addressHeight = addressHeight * f,
         addressCorner = addressCorner * f,
+        tabIconSize = tabIconSize * f,
+        buttonSpacingTrim = buttonSpacingTrim * f,
     )
 }
 
@@ -172,6 +178,8 @@ private object FloatingCapsuleStyle : BarStyle {
         contentPadding = 6.dp,
         addressHeight = 40.dp,
         addressCorner = 20.dp,
+        tabIconSize = 26.dp,
+        buttonSpacingTrim = 6.dp,
     )
     override val horizontalMargin = 8.dp
 

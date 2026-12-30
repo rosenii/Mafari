@@ -436,13 +436,14 @@
 
         <!-- 应用图标：同一时间只启用一个 alias，见 AppIconManager。
              alias 名带 V2 / V3：换图标资源后改名，让桌面启动器丢弃按旧组件名缓存的图标（否则会一直显示旧图 / 默认图）。
-             默认(白底) ↔ 深蓝、多彩 ↔ 深色、极简 ↔ 极暗 随显示模式成对切换；经典无深色版。 -->
+             跟随主题靠图标资源的 night 限定符换色，不切换组件（切换组件会让桌面新增图标）。
+             深蓝 / 深色 / 极暗三个 alias 仅为旧版本升级保留，不能删：删掉后仍启用着它们的用户桌面会没有图标。 -->
         <activity-alias
             android:name=".IconDefaultV3"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_default"
-            android:roundIcon="@mipmap/ic_launcher_default"
+            android:icon="@mipmap/ic_launcher_default_auto"
+            android:roundIcon="@mipmap/ic_launcher_default_auto"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -469,8 +470,8 @@
             android:name=".IconColorfulV2"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_colorful"
-            android:roundIcon="@mipmap/ic_launcher_colorful"
+            android:icon="@mipmap/ic_launcher_colorful_auto"
+            android:roundIcon="@mipmap/ic_launcher_colorful_auto"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -483,8 +484,8 @@
             android:name=".IconMinimalV2"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_minimal"
-            android:roundIcon="@mipmap/ic_launcher_minimal"
+            android:icon="@mipmap/ic_launcher_minimal_auto"
+            android:roundIcon="@mipmap/ic_launcher_minimal_auto"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -527,6 +528,49 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ultradark"
             android:roundIcon="@mipmap/ic_launcher_ultradark"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 关闭「跟随主题」时用的固定浅色入口 -->
+        <activity-alias
+            android:name=".IconDefaultLight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_default"
+            android:roundIcon="@mipmap/ic_launcher_default"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconColorfulLight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_colorful"
+            android:roundIcon="@mipmap/ic_launcher_colorful"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconMinimalLight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_minimal"
+            android:roundIcon="@mipmap/ic_launcher_minimal"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
