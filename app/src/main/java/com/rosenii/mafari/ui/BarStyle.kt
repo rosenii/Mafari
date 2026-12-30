@@ -213,10 +213,11 @@ private val DockedFlatStyle: BarStyle = DockedFlatImpl(
     metrics = BarMetrics(
         height = 50.dp,
         corner = 0.dp,
-        buttonSize = 42.dp,
+        buttonSize = 44.dp,
         contentPadding = 4.dp,
         addressHeight = 36.dp,
         addressCorner = 18.dp,
+        tabIconSize = 26.dp,
     ),
 )
 
@@ -230,6 +231,7 @@ private val DockedFlatBottomStyle: BarStyle = DockedFlatImpl(
         contentPadding = 4.dp,
         addressHeight = 40.dp,
         addressCorner = 20.dp,
+        tabIconSize = 26.dp,
     ),
 )
 

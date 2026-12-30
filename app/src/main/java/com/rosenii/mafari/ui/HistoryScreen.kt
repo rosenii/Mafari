@@ -39,7 +39,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,7 +126,8 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AddBookmark
@@ -180,6 +180,11 @@ fun LibraryScreen(
     val liquidBackdrop = rememberKyantBackdrop()
     val glass = rememberGlassActive(blurEnabled)
     val liquid = if (glass) liquidBackdrop else null
+    // 书签排序 / 历史分组：控件在顶栏里，状态放在页面层
+    val prefsContext = LocalContext.current
+    val sp = remember { prefsContext.getSharedPreferences("mafari", android.content.Context.MODE_PRIVATE) }
+    var sortMode by remember { mutableStateOf(BookmarkSortMode.fromId(sp.getString("bookmark_sort_mode", null))) }
+    var groupMode by remember { mutableStateOf(HistoryGroupMode.fromId(sp.getString("history_group_mode", null))) }
     val pagerState = rememberPagerState(
         initialPage = initialTab.coerceIn(0, 1),
         pageCount = { 2 },
@@ -336,15 +341,48 @@ fun LibraryScreen(
                                 singleLine = true,
                             )
                         }
-                        GlassTabRow(
+                        GlassSegmentedTabRow(
                             tabs = listOf(tr("书签"), tr("历史")),
                             selectedIndex = pagerState.currentPage,
                             onSelect = { index ->
                                 scope.launch { pagerState.animateScrollToPage(index) }
                             },
-                            backdrop = if (glass) backdrop else null,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            backdrop = backdrop,
+                            surfaceAlpha = if (glass) 1f else 0f,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                         )
+                        // 第二行：书签页是排序方式，历史页是分组方式
+                        if (pagerState.currentPage == TAB_BOOKMARKS) {
+                            if (favorites.items.isNotEmpty()) {
+                                GlassScrollableTabRow(
+                                    tabs = BookmarkSortMode.entries.map { it.label },
+                                    selectedIndex = sortMode.ordinal,
+                                    onSelect = { i ->
+                                        sortMode = BookmarkSortMode.entries[i]
+                                        sp.edit().putString("bookmark_sort_mode", sortMode.id).apply()
+                                    },
+                                    backdrop = if (glass) backdrop else null,
+                                    surfaceAlpha = if (glass) 1f else 0f,
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                )
+                            }
+                        } else if (store.totalCount > 0) {
+                            GlassScrollableTabRow(
+                                tabs = HistoryGroupMode.entries.map { it.label },
+                                selectedIndex = groupMode.ordinal,
+                                onSelect = { i ->
+                                    groupMode = HistoryGroupMode.entries[i]
+                                    sp.edit().putString("history_group_mode", groupMode.id).apply()
+                                },
+                                backdrop = if (glass) backdrop else null,
+                                surfaceAlpha = if (glass) 1f else 0f,
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            )
+                        }
                     }
                 },
             )
@@ -389,6 +427,7 @@ fun LibraryScreen(
                     when (page) {
                         TAB_BOOKMARKS -> BookmarksPage(
                             favorites = favorites,
+                            sortMode = sortMode,
                             listState = bookmarkListState,
                             scrollBehavior = scrollBehavior,
                             onOpen = onOpen,
@@ -405,6 +444,7 @@ fun LibraryScreen(
 
                         else -> HistoryPage(
                             store = store,
+                            mode = groupMode,
                             listState = historyListState,
                             scrollBehavior = scrollBehavior,
                             onOpen = onOpen,
@@ -860,7 +900,7 @@ fun LibraryScreen(
                     editingFav = null
                 }
             },
-            initialOnHome = editingFav?.let { it.id !in favorites.homeHiddenIds } ?: true,
+            initialOnHome = editingFav?.let { favorites.isOnHome(it) } ?: true,
             onConfirm = { name, url, group, pinned, onHome ->
                 if (editingFav != null) {
                     val idx = favorites.items.indexOfFirst {
@@ -882,53 +922,6 @@ fun LibraryScreen(
             },
         )
     }
-    }
-}
-
-/** 历史页「分组」与书签页「排序」共用的一行胶囊选项：放在列表外面，滑动时固定在上层；放不下时可横向滑动。 */
-@Composable
-private fun <T> OptionPillRow(
-    label: String,
-    options: List<Pair<T, String>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.padding(end = 4.dp),
-        )
-        options.forEach { (value, text) ->
-            val isSelected = value == selected
-            Text(
-                text = text,
-                fontSize = 13.sp,
-                maxLines = 1,
-                color = if (isSelected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        if (isSelected) MiuixTheme.colorScheme.primary
-                        else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                    )
-                    .clickable {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        if (!isSelected) onSelect(value)
-                    }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-            )
-        }
     }
 }
 
@@ -1045,6 +1038,7 @@ private class BmDragCtl(
 @Composable
 private fun BookmarksPage(
     favorites: FavoritesStore,
+    sortMode: BookmarkSortMode,
     listState: androidx.compose.foundation.lazy.LazyListState,
     scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior,
     onOpen: (String) -> Unit,
@@ -1057,9 +1051,6 @@ private fun BookmarksPage(
     onToggleSelect: (String) -> Unit = {},
 ) {
     val q = query.trim()
-    val ctx = LocalContext.current
-    val sp = remember { ctx.getSharedPreferences("mafari", android.content.Context.MODE_PRIVATE) }
-    var sortMode by remember { mutableStateOf(BookmarkSortMode.fromId(sp.getString("bookmark_sort_mode", null))) }
     // 订阅文件夹注册表的变化（拖动排序改的是注册表顺序）
     @Suppress("UNUSED_VARIABLE") val folderRev = favorites.folderRev
     // 建树要遍历 + 按语言排序，只在书签 / 搜索词 / 排序方式变化时重建
@@ -1076,6 +1067,11 @@ private fun BookmarksPage(
     var dragGrab by remember { mutableFloatStateOf(0f) }
     // 单条书签的拖动排序状态（含义同上；只在「自定义」排序且没有搜索词时启用）
     var dragBm by remember { mutableStateOf<String?>(null) }
+    // 切换排序方式时终止正在进行的拖动
+    androidx.compose.runtime.LaunchedEffect(sortMode) {
+        dragPath = null
+        dragBm = null
+    }
     var bmPointer by remember { mutableFloatStateOf(0f) }
     var bmGrab by remember { mutableFloatStateOf(0f) }
     val groupHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -1207,20 +1203,6 @@ private fun BookmarksPage(
         onEnd = { dragBm = null },
     )
     Column(modifier = Modifier.fillMaxSize()) {
-    // 排序方式固定在顶部（与历史页的分组同款），放在列表外面，滑动时不随列表滚走
-    if (favorites.items.isNotEmpty()) {
-        OptionPillRow(
-            label = tr("排序"),
-            options = BookmarkSortMode.entries.map { it to it.label },
-            selected = sortMode,
-            onSelect = { m ->
-                sortMode = m
-                dragPath = null
-                dragBm = null
-                sp.edit().putString("bookmark_sort_mode", m.id).apply()
-            },
-        )
-    }
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -1751,6 +1733,7 @@ private fun BookmarkGroupHeader(
 @Composable
 private fun HistoryPage(
     store: HistoryStore,
+    mode: HistoryGroupMode,
     listState: androidx.compose.foundation.lazy.LazyListState,
     scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior,
     onOpen: (String) -> Unit,
@@ -1800,22 +1783,10 @@ private fun HistoryPage(
     }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val sp = remember { ctx.getSharedPreferences("mafari", android.content.Context.MODE_PRIVATE) }
-    var mode by remember { mutableStateOf(HistoryGroupMode.fromId(sp.getString("history_group_mode", null))) }
     // 默认全部展开：只记录被用户手动收起的分组；换分组方式时重置
     val collapsed = remember(mode) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
     val groups = remember(entries, mode) { groupHistory(entries, mode) }
-    // 分组方式固定在顶部：放在列表外面，滑动时不随列表滚走，顶栏折叠后仍吸附在最上方
     Column(modifier = Modifier.fillMaxSize()) {
-                OptionPillRow(
-                    label = tr("分组"),
-                    options = HistoryGroupMode.entries.map { it to it.label },
-                    selected = mode,
-                    onSelect = { m ->
-                        mode = m
-                        sp.edit().putString("history_group_mode", m.id).apply()
-                    },
-                )
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -2226,7 +2197,8 @@ internal fun FavoriteEditorDialog(
     var typedGroup by remember(initial, show) { mutableStateOf("") }
     // 「同层置顶」：编辑时沿用书签当前的置顶状态
     var pinned by remember(initial, show) { mutableStateOf(initial?.pinned ?: false) }
-    var onHome by remember(initial, show) { mutableStateOf(initialOnHome) }
+    // null = 用户还没点过勾选项：编辑沿用当前状态；新建时只有「个人收藏」默认勾选
+    var homeChoice by remember(initial, show) { mutableStateOf<Boolean?>(null) }
     // 分组弹窗：是否打开、分组行的窗口坐标、宿主 Box 的窗口位置与尺寸（弹窗在宿主 Box 的坐标里定位）
     var groupPopup by remember(initial, show) { mutableStateOf(false) }
     var groupAnchor by remember { mutableStateOf(Rect.Zero) }
@@ -2302,6 +2274,7 @@ internal fun FavoriteEditorDialog(
             Spacer(Modifier.height(10.dp))
             // 分组按 / 分层：一行显示当前分组，点开在正下方弹出分组弹窗，可逐层选到最内层
             val current = group.trim().ifBlank { Favorite.GROUP_PERSONAL }
+            val onHome = homeChoice ?: if (initial != null) initialOnHome else current == Favorite.GROUP_PERSONAL
             val chipHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
             GroupSelectRow(
                 current = current,
@@ -2354,35 +2327,33 @@ internal fun FavoriteEditorDialog(
                 Spacer(Modifier.width(12.dp))
                 PinCheckCircle(checked = pinned)
             }
-            // 首页收藏栏只显示「个人收藏」分组的书签，所以只有当前分组是它时才出现这一项
-            if (current == Favorite.GROUP_PERSONAL) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .squircleClip(10.dp)
-                        .clickable {
-                            chipHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            onHome = !onHome
-                        }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = tr("加入到首页收藏栏"),
-                            fontSize = 15.sp,
-                            color = MiuixTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = tr("关闭后书签仍保留在书签页，只是不在首页显示"),
-                            fontSize = 11.sp,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
+            // 任何分组的书签都可以单独决定是否显示在首页收藏栏
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .squircleClip(10.dp)
+                    .clickable {
+                        chipHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        homeChoice = !onHome
                     }
-                    Spacer(Modifier.width(12.dp))
-                    PinCheckCircle(checked = onHome)
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = tr("加入到首页收藏栏"),
+                        fontSize = 15.sp,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = tr("关闭后书签仍保留在书签页，只是不在首页显示"),
+                        fontSize = 11.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                 }
+                Spacer(Modifier.width(12.dp))
+                PinCheckCircle(checked = onHome)
             }
             Spacer(Modifier.height(10.dp))
             Row(

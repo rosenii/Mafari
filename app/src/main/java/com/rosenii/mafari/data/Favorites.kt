@@ -301,6 +301,14 @@ class FavoritesStore(context: Context) {
     fun isOnHome(f: Favorite): Boolean =
         f.id !in homeHiddenIds && (isProtectedGroup(f.group) || f.id in homeAddedIds)
 
+    /** 移动分组不改变书签在不在首页：[change] 改完分组后，按移动前的状态补记名单。 */
+    private fun keepHomeState(change: () -> Unit) {
+        val before = items.associate { it.id to isOnHome(it) }
+        change()
+        items.filter { before[it.id] != null && before[it.id] != isOnHome(it) }
+            .forEach { setHomeVisible(it.id, before.getValue(it.id)) }
+    }
+
     /** 首页点 ×：只把书签从首页收藏栏移除，书签仍留在书签页（原分组）里。[index] 是总列表下标。 */
     fun hideFromHome(index: Int) {
         items.getOrNull(index)?.let { setHomeVisible(it.id, false) }
@@ -528,10 +536,12 @@ class FavoritesStore(context: Context) {
         folderOrder.forEach { newIds[map(it)] = folderIdByPath[it]!! }
         folderOrder.clear(); folderOrder.addAll(newOrder)
         folderIdByPath.clear(); folderIdByPath.putAll(newIds)
-        for (i in items.indices) {
-            val g = items[i].group.ifBlank { Favorite.GROUP_PERSONAL }
-            val m = map(g)
-            if (m != g) items[i] = items[i].copy(group = m)
+        keepHomeState {
+            for (i in items.indices) {
+                val g = items[i].group.ifBlank { Favorite.GROUP_PERSONAL }
+                val m = map(g)
+                if (m != g) items[i] = items[i].copy(group = m)
+            }
         }
         persistFolders()
         persist()
@@ -647,11 +657,13 @@ class FavoritesStore(context: Context) {
         val target = group.split('/').map { it.trim() }.filter { it.isNotEmpty() }
             .joinToString("/").ifBlank { Favorite.GROUP_PERSONAL }
         var moved = 0
-        for (i in items.indices) {
-            val f = items[i]
-            if (f.id in ids && f.group.ifBlank { Favorite.GROUP_PERSONAL } != target) {
-                items[i] = f.copy(group = target)
-                moved++
+        keepHomeState {
+            for (i in items.indices) {
+                val f = items[i]
+                if (f.id in ids && f.group.ifBlank { Favorite.GROUP_PERSONAL } != target) {
+                    items[i] = f.copy(group = target)
+                    moved++
+                }
             }
         }
         if (moved > 0) persist()
