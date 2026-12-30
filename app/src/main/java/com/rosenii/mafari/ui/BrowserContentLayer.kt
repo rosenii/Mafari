@@ -5,6 +5,9 @@
 
 package com.rosenii.mafari.ui
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.rosenii.mafari.i18n.tr
 import com.rosenii.mafari.browser.AppRoute
 import com.rosenii.mafari.browser.BrowserState
@@ -131,6 +134,9 @@ internal fun BrowserUiState.BrowserContentLayer(
                 ),
         ) {
             key(tab.id) {
+                // 网页顶边上移正好一个状态栏高度（留白收起）时，反向滚动同样距离，让正文在屏幕上原地不动
+                val statusPx = WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current)
+                val lastTop = androidx.compose.runtime.remember { intArrayOf(Int.MIN_VALUE) }
                 AndroidView(
                     factory = { _ ->
                         // AndroidView.factory 接收的是 Context，而不是 View。
@@ -182,6 +188,17 @@ internal fun BrowserUiState.BrowserContentLayer(
                                 Modifier
                             },
                         )
+                        .onGloballyPositioned { coords ->
+                            val top = coords.positionInWindow().y.roundToInt()
+                            val moved = if (lastTop[0] == Int.MIN_VALUE) 0 else lastTop[0] - top
+                            lastTop[0] = top
+                            val web = tab.webViewOrNull
+                            if (web != null && tab.url.isNotEmpty() && statusPx > 0 &&
+                                kotlin.math.abs(moved - statusPx) <= 1 && web.scrollY >= moved
+                            ) {
+                                web.scrollBy(0, -moved)
+                            }
+                        }
                         .onSizeChanged { size ->
                             // Compose 的尺寸才是当前沉浸式内容区域的真实可用尺寸。
                             // 尺寸有效后让 WebView 重新布局，再通知页面重新计算响应式布局。

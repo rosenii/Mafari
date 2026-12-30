@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import androidx.compose.ui.graphics.toArgb
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
@@ -659,7 +660,8 @@ fun BrowserScreen(
         }
     }
     // statusKeepLatched = 页面固定顶栏当前是否在（带消失延迟）：顶栏在就给状态栏留白，顶栏随滑动收走后恢复铺满
-    val keepStatusInset = topBarGuard && (tab.statusKeepLatched || !tab.topBarChecked)
+    // 「还没探测过顶栏」只在页面停在顶部时保留留白：滑走后按无顶栏处理（探测到固定顶栏后 statusKeepLatched 会接管）
+    val keepStatusInset = topBarGuard && (tab.statusKeepLatched || (!tab.topBarChecked && tab.statusAtTop))
     // 加载完成后原生主动检测（不依赖页面脚本「变化才回报」）；单页应用的顶栏渲染晚，所以隔几次再看
     if (topBarGuard) {
         LaunchedEffect(tab.id, tab.url, tab.loading) {
@@ -685,7 +687,8 @@ fun BrowserScreen(
             }
         }
     }
-    val stretchArmed = !tab.statusStretchSpent
+    // 加载期间 statusStretchSpent 不会置位（见 nextSpent），这里叠加「仍在顶部」，否则边加载边滑动时会把正文拉成竖条
+    val stretchArmed = !tab.statusStretchSpent && tab.statusAtTop
     // 页面加载完成、还没滑动时取一次页面顶边底色：带顶栏的页面滑动后状态栏条用它固定铺，不实时取样滚动中的网页
     if (statusBandActive) {
         LaunchedEffect(tab.id, tab.url, tab.loading, tab.pageHasTopBar, tab.statusStretchSpent) {
@@ -703,7 +706,7 @@ fun BrowserScreen(
     // 页面加载完成后第一次离开顶部，就让网页铺到屏幕顶（不管栏是收起还是下滑后重新展开），状态栏的渐进模糊直接采样网页，
     // 范围包含整个状态栏；「留白 + 拉伸取样」只在页面（重新）加载完成后、未滑动时用一次，滑回顶部也不恢复（见 StatusInsetPolicy）
     val topInsetCollapsed = immersive && StatusInsetPolicy.collapsed(
-        immersiveScrolled = immersiveScrolled,
+        immersiveScrolled = immersiveScrolled && !tab.statusAtTop,
         keepStatusInset = keepStatusInset,
         statusBandActive = statusBandActive,
         hasPage = tab.url.isNotEmpty(),
@@ -998,16 +1001,17 @@ fun BrowserScreen(
             if (useSnapshot && (tab.statusBaked != null || tab.statusStrip != null)) {
                 // 未滑动 / 回到顶部 / 带固定顶栏：贴加载完成时做好的那一张
                 StatusSnapshotBand(tab)
-            } else if (!stretchArmed && keepStatusInset && !topInsetCollapsed && frozenColor != null) {
-                // 带顶栏但还没来得及截图就滑走了：退回固定色
-                FrozenStatusStrip(frozenColor)
+            } else if (!topInsetCollapsed && !tab.statusExactTop) {
+                // 网页顶边已在滚动且没有截图：只铺固定色，绝不拉伸取样滚动中的内容（否则图标 / 文字被拉成竖条并闪烁）
+                FrozenStatusStrip(frozenColor ?: MiuixTheme.colorScheme.surface.toArgb())
             } else {
                 StatusBarMaterialBand(
                     backdrop = browserBackdrop,
                     stretched = StatusInsetPolicy.stretched(stretchArmed, keepStatusInset, topInsetCollapsed),
                     sampleSkipPx = {
                         @Suppress("DEPRECATION")
-                        tab.webViewOrNull?.let { STATUS_SAMPLE_SKIP_CSS_PX * it.scale } ?: StatusSampleSkip.toPx()
+                        val skipCss = if (tab.loading) STATUS_SAMPLE_SKIP_CSS_PX else STATUS_SAMPLE_SKIP_LOADED_CSS_PX
+                        tab.webViewOrNull?.let { skipCss * it.scale } ?: StatusSampleSkip.toPx()
                     },
                 )
             }

@@ -161,6 +161,9 @@ internal object StatusInsetPolicy {
     /** 重新武装后这么久（毫秒）内又被用掉 → 视为抖动 */
     const val BREAKER_WINDOW_MS = 2500L
 
+    /** 滚动超过这个偏移（px）才收起状态栏留白 */
+    fun collapseOffset(statusBarPx: Int): Int = statusBarPx + LEAVE_TOP_PX
+
     /** 状态栏留白是否收起（网页铺到屏幕顶）。[stretchArmed] = 拉伸取样尚未用掉（= !spent） */
     fun collapsed(
         immersiveScrolled: Boolean,
@@ -238,6 +241,9 @@ internal fun FrozenStatusStrip(argb: Int, modifier: Modifier = Modifier) {
  * 在最顶边取样会被拉伸成整块状态栏色。
  */
 internal const val STATUS_SAMPLE_SKIP_CSS_PX = 6
+
+/** 加载完成后进度条已消失，贴近顶边取样（仍避开最边缘一行的抗锯齿），颜色与网页顶边一致 */
+internal const val STATUS_SAMPLE_SKIP_LOADED_CSS_PX = 1
 internal val StatusSampleSkip = STATUS_SAMPLE_SKIP_CSS_PX.dp
 
 /** 状态栏渐进模糊在状态栏下沿以下继续向下渐隐的高度，用来盖住状态栏与网页之间的分割白块 */
@@ -248,6 +254,9 @@ private val BottomBandOverlap = 2.dp
 
 /** 边缘拉伸倍数：停靠行只取紧贴它的网页边缘一小条（行高 / 倍数），纵向拉满整行 */
 private const val EdgeStretch = 24f
+
+/** 状态栏单独用更大的倍数：取样厚度 = 状态栏高 / 倍数，约 1px */
+private const val TopEdgeStretch = 96f
 
 /** 拉伸取样起点相对轴向网页内挪的像素数（采样空间；避开与透明留白相邻的那一行） */
 private const val EdgeSampleInset = 3f
@@ -293,8 +302,8 @@ internal class MirroredBackdrop(
             // 拉伸出来的近轴一段（约 EdgeStretch / 2 px 高）就变得半透明，透出底色形成一条发灰的雾带。
             // 取样点落在 y = p + inset 处，仍让它映射到轴（y = p）：pivot = p + inset * k / (k + 1)
             val inset = EdgeSampleInset + skipPx() / downscaleFactor.coerceAtLeast(1f)
-            val pivotY = p + inset * EdgeStretch / (EdgeStretch + 1f)
-            withTransform({ scale(1f, -EdgeStretch, pivot = Offset(0f, pivotY)) }) {
+            val pivotY = p + inset * TopEdgeStretch / (TopEdgeStretch + 1f)
+            withTransform({ scale(1f, -TopEdgeStretch, pivot = Offset(0f, pivotY)) }) {
                 with(base) { drawBackdrop(density, coordinates, layerBlock, downscaleFactor) }
             }
         }

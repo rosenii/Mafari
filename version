@@ -2,4 +2,4 @@
 # versionName：版本名，同时用作发布 tag；预发布加 -canary 后缀
 versionName=v2.4.0
 # versionCode：版本号（整数），每次发布要递增
-versionCode=20211
+versionCode=20212

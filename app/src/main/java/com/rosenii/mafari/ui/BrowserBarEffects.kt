@@ -5,6 +5,9 @@
 
 package com.rosenii.mafari.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import com.rosenii.mafari.browser.BrowserTab
 import com.rosenii.mafari.browser.pollPageTopBar
 import androidx.compose.foundation.layout.offset
@@ -69,6 +72,11 @@ internal fun BrowserUiState.BarAutoHideEffects(
         if (!compactOnScroll) barCompact = false
     }
 
+    // 离顶超过「状态栏高度 + 阈值」才收起留白：这样收起时有足够的滚动量做等量补偿，画面不跳
+    val statusPx by androidx.compose.runtime.rememberUpdatedState(
+        WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current),
+    )
+
     LaunchedEffect(tab.id, barFixed, dockedEdge, compactOnScroll) {
         if (compactOnScroll) barCompact = false // 换标签：先展开，再按新标签的滚动重新判定
         var last = 0
@@ -93,10 +101,13 @@ internal fun BrowserUiState.BarAutoHideEffects(
             runCatching {
                 val hasPage = tab.url.isNotEmpty()
                 pageAtTop = StatusInsetPolicy.atTop(pageAtTop, tab.scrollOffsetY, hasPage)
+                tab.statusExactTop = pageAtTop
+                val nearTop = !hasPage || tab.scrollOffsetY <= StatusInsetPolicy.collapseOffset(statusPx)
+                tab.statusAtTop = nearTop
                 // 状态栏「拉伸取样」一次性锁存：加载完成后第一次离开顶部用掉，此后只有页面重新加载才重新武装
                 val now = android.os.SystemClock.uptimeMillis()
                 // 换页（地址变了）才重新武装：只有 loading 抖动、或页面内跳转时页面已滑到中段，不重新拉伸
-                val navigated = tab.url != lastUrl && (tab.loading || pageAtTop)
+                val navigated = tab.url != lastUrl && pageAtTop
                 lastUrl = tab.url
                 if (!hasPage || navigated) {
                     locked = false
@@ -113,7 +124,11 @@ internal fun BrowserUiState.BarAutoHideEffects(
                 // 抖动过（locked）不再永久熔断，只是要在顶部停得更久才恢复：回到顶部最终一定恢复留白
                 val quietNeed = if (locked) StatusInsetPolicy.REARM_LOCKED_QUIET_MS else StatusInsetPolicy.REARM_QUIET_MS
                 val quiet = atTopSince != 0L && now - atTopSince >= quietNeed && now >= settleUntil
-                val spent = StatusInsetPolicy.nextSpent(tab.statusStretchSpent, tab.loading, hasPage, pageAtTop, quiet, navigated = navigated)
+                val spent = StatusInsetPolicy.nextSpent(
+                    tab.statusStretchSpent, tab.loading, hasPage,
+                    atTop = if (tab.statusStretchSpent) pageAtTop else nearTop,
+                    quietAtTop = quiet, navigated = navigated,
+                )
                 if (spent != tab.statusStretchSpent) {
                     if (spent) {
                         // 重新武装后很快又被用掉：页面在顶部附近反复抖动，之后恢复要停得更久

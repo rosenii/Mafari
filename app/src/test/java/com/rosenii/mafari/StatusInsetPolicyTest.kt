@@ -92,6 +92,11 @@ class StatusInsetPolicyTest {
         assertFalse(StatusInsetPolicy.useSnapshot(false, collapsed = false, stretchArmed = true, keepStatusInset = false))
     }
 
+    @Test fun collapseWaitsForStatusBarHeight() {
+        // 收起后还要留在「已离开顶部」区间，等量回滚才不会又触发回顶
+        assertEquals(100 + StatusInsetPolicy.LEAVE_TOP_PX, StatusInsetPolicy.collapseOffset(100))
+    }
+
     @Test fun parseColor() {
         assertEquals(0xFF102030.toInt(), StatusInsetPolicy.parseColor("\"16,32,48\""))
         assertEquals(0xFFFFFFFF.toInt(), StatusInsetPolicy.parseColor("255,255,255"))

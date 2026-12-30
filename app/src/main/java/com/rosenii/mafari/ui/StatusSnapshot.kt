@@ -41,7 +41,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
 /** 取样条高度：网页最顶部极窄的一条 */
-private val StripHeight = 2.dp
+private val StripHeight = 0.5.dp
 
 /** 加载完成后再等一会儿截图，让首屏绘制稳定 */
 private const val CaptureDelayMs = 350L
@@ -74,7 +74,7 @@ internal fun StatusStripCaptureEffect(tab: BrowserTab) {
 private fun captureTopStrip(view: WebView, heightPx: Int): ImageBitmap? = runCatching {
     // view.scale：当前每个 CSS px 占多少屏幕像素（含缩放），进度条会跟着页面缩放变粗
     @Suppress("DEPRECATION")
-    val skipPx = STATUS_SAMPLE_SKIP_CSS_PX * view.scale
+    val skipPx = STATUS_SAMPLE_SKIP_LOADED_CSS_PX * view.scale
     if (view.width <= 0 || view.height <= heightPx + skipPx) return null
     val bitmap = Bitmap.createBitmap((view.width / StripDownscale).coerceAtLeast(1), heightPx, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)

@@ -133,6 +133,11 @@ class BrowserTab(
      * 直到页面重新加载（刷新 / 跳转）才重新武装。避免留白与滚动位置互相反馈造成闪烁，见 StatusInsetPolicy.nextSpent。
      */
     var statusStretchSpent by mutableStateOf(false)
+
+    /** 页面是否停在最顶部（带滞后，由栏滚动循环回写）。加载期间「拉伸取样」尚未用掉，但滑走后顶边已不静止，不能再拉伸 */
+    var statusAtTop by mutableStateOf(true)
+    /** 滚动偏移是否真的在最顶部（不含状态栏高度的余量）：只有这时才允许对网页顶边做实时拉伸取样 */
+    var statusExactTop by mutableStateOf(true)
     /** 页面固定顶栏当前是否在（消失带 [com.rosenii.mafari.ui.StatusInsetPolicy.TOP_BAR_GONE_MS] 延迟）；为 true 时状态栏保持留白 */
     var statusKeepLatched by mutableStateOf(false)
     /** 页面加载完成、还没滑动时取到的页面顶边底色（不透明 ARGB）；页面带顶栏的状态栏条滑动后用它铺，不再实时取样网页。换页清掉 */
