@@ -52,13 +52,14 @@ function barShape(e, w, h, painted) {
   if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05 || !painted) return false;
   var r = e.getBoundingClientRect();
   if (r.width < w * 0.9 || r.left > w * 0.05 || r.right < w * 0.95) return false;
-  if (r.height < 36 || r.height > Math.min(200, h * 0.3)) return false;
+  if (r.height < 28 || r.height > Math.min(200, h * 0.3)) return false;
   if (r.top < -3 || r.top > 3) return false;
   var role = e.getAttribute('role');
   if (role === 'dialog' || role === 'alertdialog' || e.getAttribute('aria-modal') === 'true') return false;
   var tag = ((e.id || '') + ' ' + (typeof e.className === 'string' ? e.className : '')).toLowerCase();
   if (BAD.test(tag)) return false;
-  return e.querySelectorAll('a[href],button,[role=tab],[role=link],[role=button],input,textarea').length >= 1;
+  // 很多论坛 / 移动站的顶栏按钮是带点击事件的 <i> / <div>，只有标题文字也算
+  return !!e.querySelector('a,button,input,textarea,svg,img,i,[role=button],[onclick]') || (e.textContent || '').trim().length > 0;
 }
 function hasTopBar() {
   try {
@@ -84,6 +85,14 @@ function hasTopBar() {
   return false;
 }
 return hasTopBar();})()"""
+}
+
+/** 立即检测一次（不带滞后）。脚本没跑起来返回 null，调用方按「可能有顶栏」处理 */
+internal suspend fun BrowserTab.probePageTopBar(): Boolean? {
+    val raw = suspendCancellableCoroutine<String?> { c ->
+        evaluateCore(PageTopBar.DETECT_JS, pageFallback = true) { if (c.isActive) c.resume(it) }
+    }
+    return when (raw) { "true" -> true; "false" -> false; else -> null }
 }
 
 /**

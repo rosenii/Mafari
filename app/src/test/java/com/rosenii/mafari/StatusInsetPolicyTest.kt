@@ -81,20 +81,14 @@ class StatusInsetPolicyTest {
         assertFalse(StatusInsetPolicy.nextSpent(false, loading = true, hasPage = true, atTop = false))
     }
 
-    @Test fun snapshotOnlyWhenPageIsBelowStatusBar() {
-        // 未滑动 / 回到顶部
-        assertTrue(StatusInsetPolicy.useSnapshot(true, collapsed = false, stretchArmed = true, keepStatusInset = false))
-        // 带固定顶栏：滑动后仍用
-        assertTrue(StatusInsetPolicy.useSnapshot(true, collapsed = false, stretchArmed = false, keepStatusInset = true))
-        // 网页已铺进状态栏：走直接取样的渐进模糊
-        assertFalse(StatusInsetPolicy.useSnapshot(true, collapsed = true, stretchArmed = false, keepStatusInset = false))
-        // 主页
-        assertFalse(StatusInsetPolicy.useSnapshot(false, collapsed = false, stretchArmed = true, keepStatusInset = false))
-    }
-
     @Test fun collapseWaitsForStatusBarHeight() {
         // 收起后还要留在「已离开顶部」区间，等量回滚才不会又触发回顶
         assertEquals(100 + StatusInsetPolicy.LEAVE_TOP_PX, StatusInsetPolicy.collapseOffset(100))
+    }
+
+    @Test fun neverCollapsesBeforeTopBarCheck() {
+        assertFalse(StatusInsetPolicy.collapsed(true, false, true, true, false, topBarCleared = false))
+        assertTrue(StatusInsetPolicy.collapsed(true, false, true, true, false, topBarCleared = true))
     }
 
     @Test fun parseColor() {

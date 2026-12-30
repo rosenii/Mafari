@@ -311,7 +311,6 @@ internal fun BrowserTab.setupWebView() {
             statusKeepLatched = false
             topBarChecked = false
             statusFrozenColor = null
-            clearStatusSnapshot()
             loading = true
             errorText = null
             syncNav()

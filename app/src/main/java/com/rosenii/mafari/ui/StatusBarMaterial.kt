@@ -171,16 +171,13 @@ internal object StatusInsetPolicy {
         statusBandActive: Boolean,
         hasPage: Boolean,
         stretchArmed: Boolean,
+        topBarCleared: Boolean = true,
     ): Boolean {
-        if (keepStatusInset) return false
+        if (keepStatusInset || !topBarCleared) return false
         // 拉伸已用掉：此后一直不给状态栏留白（滑回顶部也一样），网页铺到屏幕顶
         val spent = statusBandActive && hasPage && !stretchArmed
         return immersiveScrolled || spent
     }
-
-    /** 状态栏是否用加载完成时的静态截图填充：网页没铺进状态栏，且（未滑动 / 回到顶部，或页面带固定顶栏） */
-    fun useSnapshot(hasPage: Boolean, collapsed: Boolean, stretchArmed: Boolean, keepStatusInset: Boolean): Boolean =
-        hasPage && !collapsed && (stretchArmed || keepStatusInset)
 
     /** 页面顶栏消失持续这么久（毫秒）才让网页铺进状态栏 */
     const val TOP_BAR_GONE_MS = 350L
@@ -247,7 +244,7 @@ internal const val STATUS_SAMPLE_SKIP_LOADED_CSS_PX = 1
 internal val StatusSampleSkip = STATUS_SAMPLE_SKIP_CSS_PX.dp
 
 /** 状态栏渐进模糊在状态栏下沿以下继续向下渐隐的高度，用来盖住状态栏与网页之间的分割白块 */
-internal val StatusBarRampExtra = 16.5.dp
+internal val StatusBarRampExtra = 10.dp
 
 /** 边缘拉伸倍数：停靠行只取紧贴它的网页边缘一小条（行高 / 倍数），纵向拉满整行 */
 private const val EdgeStretch = 24f

@@ -90,6 +90,10 @@ internal fun BrowserUiState.BrowserContentLayer(
         homePadding.bottom
     }
     Box(modifier = Modifier.fillMaxSize()) {
+        // 画在网页下层：网页下移时露出的状态栏填充
+        key(tab.id) {
+            StatusLink(tab, settings.webImmersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty())
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -194,7 +198,8 @@ internal fun BrowserUiState.BrowserContentLayer(
                             lastTop[0] = top
                             val web = tab.webViewOrNull
                             if (web != null && tab.url.isNotEmpty() && statusPx > 0 &&
-                                kotlin.math.abs(moved - statusPx) <= 1 && web.scrollY >= moved
+                                kotlin.math.abs(kotlin.math.abs(moved) - statusPx) <= 1 &&
+                                web.scrollY > StatusInsetPolicy.LEAVE_TOP_PX && web.scrollY >= moved
                             ) {
                                 web.scrollBy(0, -moved)
                             }

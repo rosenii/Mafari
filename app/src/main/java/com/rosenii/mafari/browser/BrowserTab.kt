@@ -138,23 +138,18 @@ class BrowserTab(
     var statusAtTop by mutableStateOf(true)
     /** 滚动偏移是否真的在最顶部（不含状态栏高度的余量）：只有这时才允许对网页顶边做实时拉伸取样 */
     var statusExactTop by mutableStateOf(true)
+    /** 离开顶部后实测过「当前没有固定顶栏」；为 false 时状态栏留白不收起 */
+    var topBarCleared by mutableStateOf(false)
+    /** 当前处于「网页铺到屏幕顶、靠平移让出状态栏」模式，见 ui/StatusLink.kt */
+    var statusLinkEngaged by mutableStateOf(false)
+    /** 状态栏固定填充：加载完成时拷下的网页顶边一行像素 */
+    internal var statusFill by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     /** 页面底边（通常是网页自带底栏）的不透明底色 ARGB：悬浮三段式让位行用它纯色填充 */
     var bottomEdgeColor by mutableStateOf<Int?>(null)
     /** 页面固定顶栏当前是否在（消失带 [com.rosenii.mafari.ui.StatusInsetPolicy.TOP_BAR_GONE_MS] 延迟）；为 true 时状态栏保持留白 */
     var statusKeepLatched by mutableStateOf(false)
     /** 页面加载完成、还没滑动时取到的页面顶边底色（不透明 ARGB）；页面带顶栏的状态栏条滑动后用它铺，不再实时取样网页。换页清掉 */
     var statusFrozenColor by mutableStateOf<Int?>(null)
-    /** 本次加载截取的网页顶部极窄条（状态栏填充的取样源），每次加载只截一次；换页 / 重新加载清掉。见 StatusSnapshot.kt */
-    internal var statusStrip by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
-    /** [statusStrip] 经拉伸 + miuix 渐进模糊后烘焙出的成品图；只生成一次，之后直接贴图 */
-    internal var statusBaked by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
-    /** [statusStrip] 对应的视图宽度与深浅色，变了要重新截 */
-    internal var statusStripKey = ""
-    internal fun clearStatusSnapshot() {
-        statusStrip = null
-        statusBaked = null
-        statusStripKey = ""
-    }
     /** 顶栏 / 底栏探测已改走页面内事件驱动脚本（见 PageBarWatcher.kt）：为 true 时原生不再轮询；不支持时为 false，退回自适应轮询 */
     internal var barWatcherActive = false
     var errorText by mutableStateOf<String?>(null)

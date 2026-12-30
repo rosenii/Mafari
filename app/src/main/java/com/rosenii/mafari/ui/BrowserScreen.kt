@@ -681,9 +681,6 @@ fun BrowserScreen(
         LaunchedEffect(tab.id, tab.pageHasTopBar) {
             if (tab.pageHasTopBar) {
                 tab.statusKeepLatched = true
-            } else if (tab.statusKeepLatched) {
-                delay(StatusInsetPolicy.TOP_BAR_GONE_MS)
-                tab.statusKeepLatched = false
             }
         }
     }
@@ -699,10 +696,6 @@ fun BrowserScreen(
             }
         }
     }
-    // 加载完成且停在顶部时，截一次网页顶部极窄条作为状态栏填充源（StatusSnapshot.kt）
-    if (statusBandActive && !tab.isGecko) {
-        StatusStripCaptureEffect(tab)
-    }
     // 页面加载完成后第一次离开顶部，就让网页铺到屏幕顶（不管栏是收起还是下滑后重新展开），状态栏的渐进模糊直接采样网页，
     // 范围包含整个状态栏；「留白 + 拉伸取样」只在页面（重新）加载完成后、未滑动时用一次，滑回顶部也不恢复（见 StatusInsetPolicy）
     val topInsetCollapsed = immersive && StatusInsetPolicy.collapsed(
@@ -711,16 +704,23 @@ fun BrowserScreen(
         statusBandActive = statusBandActive,
         hasPage = tab.url.isNotEmpty(),
         stretchArmed = stretchArmed,
+        topBarCleared = !topBarGuard || tab.topBarCleared,
     )
     // 「拉伸取样」只在页面加载完成后的初始状态使用一次；离开顶部后（下滑唤出状态栏等）直接采样下层网页、不拉伸。
     // 页面自带固定顶栏时顶边静止，仍用拉伸
     // 顶栏停靠且页面已深入栏下：留白归零，网页铺到屏幕顶（栏的玻璃盖在网页上）
-    val topInsetTarget = if (topInsetCollapsed || (immersive && barLayout.reservesTop && ui.barOverlap)) 0.dp else topReserved
+    // WebView 沉浸由 StatusLink 接管：网页高度只在进出铺满模式时变一次，滑动中靠平移
+    val statusLinked = immersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty()
+    val topInsetTarget = when {
+        statusLinked -> if (tab.statusLinkEngaged) 0.dp else topReserved
+        topInsetCollapsed || (immersive && barLayout.reservesTop && ui.barOverlap) -> 0.dp
+        else -> topReserved
+    }
     val animatedTopPadding by animateDpAsState(
         targetValue = topInsetTarget,
         // 非「固定在顶部」的栏：收起（网页铺满到状态栏）必须立即完成。用弹簧的话，过渡期间状态栏位置会露出一截底色，
         // 小幅度滑动时就表现成「状态栏背景冒出来」。只有回到最顶部（留白放回、拉伸层立刻盖住）才用弹簧
-        animationSpec = if (topInsetTarget == 0.dp && !barLayout.reservesTop) {
+        animationSpec = if (statusLinked || (topInsetTarget == 0.dp && !barLayout.reservesTop) || !tab.statusExactTop) {
             snap()
         } else {
             spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
@@ -733,7 +733,7 @@ fun BrowserScreen(
     val fixedContentTop = tab.isGecko && !GeckoDebug.nativeImmersive
     // 只在布局阶段读取动画值（见 TopInset.kt）：滚动收起 / 回落的每一帧不再触发整个 BrowserScreen 重组
     val contentTopPx: androidx.compose.ui.unit.Density.() -> Int = {
-        if (fixedContentTop) topReserved.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
+        if (fixedContentTop) topReserved.roundToPx() else if (statusLinked) topInsetTarget.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
     }
     // Gecko 原生沉浸（仅网页状态；主页仍按普通留白排版）：GeckoView 占满内容区、尺寸恒定，
     // 状态栏留白用 offset 平移出来（只改位置、不触发 Gecko 重新布局），并把被推出屏幕的高度告诉 Gecko。
@@ -997,12 +997,11 @@ fun BrowserScreen(
         // 停靠在顶部的栏自己的底板已经铺到状态栏下，不叠加
         if (statusBandActive) {
             val frozenColor = tab.statusFrozenColor
-            val useSnapshot = StatusInsetPolicy.useSnapshot(tab.url.isNotEmpty(), topInsetCollapsed, stretchArmed, keepStatusInset)
-            if (useSnapshot && (tab.statusBaked != null || tab.statusStrip != null)) {
-                // 未滑动 / 回到顶部 / 带固定顶栏：贴加载完成时做好的那一张
-                StatusSnapshotBand(tab)
-            } else if (!topInsetCollapsed && !tab.statusExactTop) {
-                // 网页顶边已在滚动且没有截图：只铺固定色，绝不拉伸取样滚动中的内容（否则图标 / 文字被拉成竖条并闪烁）
+            if (statusLinked) {
+                // 下层已经是网页或固定填充，直接取样做渐进模糊
+                StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
+            } else if (!topInsetCollapsed && !tab.statusExactTop && !tab.pageHasTopBar) {
+                // 网页顶边已在滚动：只铺固定色，绝不拉伸取样滚动中的内容（否则图标 / 文字被拉成竖条并闪烁）
                 FrozenStatusStrip(frozenColor ?: MiuixTheme.colorScheme.surface.toArgb())
             } else {
                 StatusBarMaterialBand(
