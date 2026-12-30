@@ -27,10 +27,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import com.rosenii.mafari.browser.BrowserTab
 import com.rosenii.mafari.browser.pollPageBottomBar
 import com.rosenii.mafari.browser.probePageTopBar
@@ -41,6 +43,47 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** 滚动这么多倍状态栏高度后，状态栏填充条完全滑出屏幕 */
 private const val LINK_RANGE = 4
 
+/** 网页顶部取样小条的高度 */
+private val StatusStripHeight = 1.dp
+
+/** 状态栏填充最上沿的模糊半径，向下递减到 0 */
+private val StatusFillBlurRadius = 13.dp
+
+/** 取样的横向降采样倍数 */
+private const val STRIP_DOWNSCALE = 4
+
+/** 填充图的行数（拉伸到状态栏高度） */
+private const val FILL_ROWS = 32
+
+/**
+ * 把取样小条（宽 [width]，任意行数）纵向取平均成一行底色，再生成 [rows] 行的渐进模糊图：
+ * 最下面一行不模糊（与网页顶边颜色一致，接缝看不出），越往上横向模糊越强，最上面一行半径为 [radius]。
+ */
+internal fun progressiveStripBlur(strip: IntArray, width: Int, rows: Int, radius: Int): IntArray {
+    val height = strip.size / width
+    // 各通道前缀和
+    val sums = Array(3) { IntArray(width + 1) }
+    for (x in 0 until width) {
+        for (c in 0..2) {
+            var total = 0
+            for (y in 0 until height) total += (strip[y * width + x] shr (16 - c * 8)) and 0xFF
+            sums[c][x + 1] = sums[c][x] + (total + height / 2) / height
+        }
+    }
+    val out = IntArray(width * rows)
+    for (row in 0 until rows) {
+        val r = if (rows > 1) (radius * (rows - 1 - row) + (rows - 1) / 2) / (rows - 1) else 0
+        for (x in 0 until width) {
+            val from = (x - r).coerceAtLeast(0)
+            val to = (x + r + 1).coerceAtMost(width)
+            var argb = 0xFF
+            for (c in 0..2) argb = (argb shl 8) or ((sums[c][to] - sums[c][from] + (to - from) / 2) / (to - from))
+            out[row * width + x] = argb
+        }
+    }
+    return out
+}
+
 /**
  * WebView 沉浸浏览：
  * - 有固定顶栏：网页停在状态栏下面，状态栏是加载完成时取好的一条固定填充，滑动时都不变。
@@ -49,7 +92,7 @@ private const val LINK_RANGE = 4
  * 本函数画填充条（放在网页下层），并负责检测、取样和平移。
  */
 @Composable
-internal fun StatusLink(tab: BrowserTab, linked: Boolean) {
+internal fun StatusLink(tab: BrowserTab, linked: Boolean, blur: Boolean) {
     val web = tab.webViewOrNull ?: return
     val host = LocalView.current
     val density = LocalDensity.current
@@ -73,10 +116,10 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean) {
     }
 
     // 换页作废旧填充
-    LaunchedEffect(tab.id, tab.url, tab.displayDark) { tab.statusFill = null }
+    LaunchedEffect(tab.id, tab.url, tab.displayDark, blur) { tab.statusFill = null }
 
-    // 停在顶部时从窗口画面里拷一行网页顶边（PixelCopy 只读屏幕像素，不会让网页重绘变模糊）
-    LaunchedEffect(tab.id, tab.url, tab.loading, tab.statusExactTop, tab.displayDark) {
+    // 停在顶部时从窗口画面里拷网页顶部约 1dp 的小条作为底色，再做渐进模糊填满状态栏（PixelCopy 只读屏幕像素，不会让网页重绘变模糊）
+    LaunchedEffect(tab.id, tab.url, tab.loading, tab.statusExactTop, tab.displayDark, blur) {
         if (!linked || tab.loading || !tab.statusExactTop) return@LaunchedEffect
         delay(400)
         if (tab.statusFill != null || web.scrollY != 0 || !web.isAttachedToWindow) return@LaunchedEffect
@@ -85,11 +128,19 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean) {
         web.getLocationInWindow(at)
         val y = at[1] + 1
         if (web.width <= 0 || y < top) return@LaunchedEffect
-        val bitmap = Bitmap.createBitmap((web.width / 4).coerceAtLeast(1), 1, Bitmap.Config.ARGB_8888)
+        val strip = with(density) { StatusStripHeight.roundToPx() }.coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap((web.width / STRIP_DOWNSCALE).coerceAtLeast(1), strip, Bitmap.Config.ARGB_8888)
+        val radius = if (blur) (with(density) { StatusFillBlurRadius.toPx() } / STRIP_DOWNSCALE).roundToInt() else 0
         val url = tab.url
         runCatching {
-            PixelCopy.request(window, Rect(at[0], y, at[0] + web.width, y + 1), bitmap, { result ->
-                if (result == PixelCopy.SUCCESS && tab.url == url) tab.statusFill = bitmap.asImageBitmap()
+            PixelCopy.request(window, Rect(at[0], y, at[0] + web.width, y + strip), bitmap, { result ->
+                if (result == PixelCopy.SUCCESS && tab.url == url) {
+                    val w = bitmap.width
+                    val pixels = IntArray(w * bitmap.height)
+                    bitmap.getPixels(pixels, 0, w, 0, 0, w, bitmap.height)
+                    val out = progressiveStripBlur(pixels, w, FILL_ROWS, radius)
+                    tab.statusFill = Bitmap.createBitmap(out, w, FILL_ROWS, Bitmap.Config.ARGB_8888).asImageBitmap()
+                }
             }, Handler(Looper.getMainLooper()))
         }
     }
@@ -114,7 +165,9 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean) {
         if (fill != null) {
             Image(fill, contentDescription = null, modifier = height, contentScale = ContentScale.FillBounds)
         } else {
-            Box(height.background(MiuixTheme.colorScheme.surface))
+            // 拷到顶边之前先用页面底色占位，避免深色顶栏上面闪一条白
+            val placeholder = tab.statusFrozenColor?.let { Color(it) } ?: MiuixTheme.colorScheme.surface
+            Box(height.background(placeholder))
         }
     }
 }

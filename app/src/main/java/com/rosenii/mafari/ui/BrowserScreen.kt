@@ -998,8 +998,10 @@ fun BrowserScreen(
         if (statusBandActive) {
             val frozenColor = tab.statusFrozenColor
             if (statusLinked) {
-                // 下层已经是网页或固定填充，直接取样做渐进模糊
-                StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
+                // 停在顶部 / 未铺满：状态栏只显示干净的填充色，与网页无缝衔接（也保证 StatusLink 拷到的是网页原色）
+                if (StatusInsetPolicy.linkedBlur(tab.statusLinkEngaged, tab.statusExactTop)) {
+                    StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
+                }
             } else if (!topInsetCollapsed && !tab.statusExactTop && !tab.pageHasTopBar) {
                 // 网页顶边已在滚动：只铺固定色，绝不拉伸取样滚动中的内容（否则图标 / 文字被拉成竖条并闪烁）
                 FrozenStatusStrip(frozenColor ?: MiuixTheme.colorScheme.surface.toArgb())

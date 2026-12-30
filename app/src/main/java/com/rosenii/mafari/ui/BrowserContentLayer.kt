@@ -92,7 +92,7 @@ internal fun BrowserUiState.BrowserContentLayer(
     Box(modifier = Modifier.fillMaxSize()) {
         // 画在网页下层：网页下移时露出的状态栏填充
         key(tab.id) {
-            StatusLink(tab, settings.webImmersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty())
+            StatusLink(tab, settings.webImmersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty(), settings.blurEnabled)
         }
         Box(
             modifier = Modifier
