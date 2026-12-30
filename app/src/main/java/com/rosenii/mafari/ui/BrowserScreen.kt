@@ -1021,8 +1021,19 @@ fun BrowserScreen(
         // 行高 = 栏高 + 导航栏，随「让位比例 / 栏收起」动画；采样镜像后的网页底部内容；仅 WebView
         if (webGlassAvailable && settings.blurEnabled && barLayout.style.splitPills && barLayout.reservesBottom) {
             val navBarsForBand = WindowInsets.navigationBars
-            BottomBarProgressiveBand(
-                backdrop = browserBackdrop,
+            // 页面加载完成 / 底栏出现 / 深浅色变化后取一次底色（稍后再取一次，等单页应用渲染完）
+            LaunchedEffect(tab.id, tab.url, tab.loading, tab.pageHasBottomBar, tab.displayDark) {
+                tab.bottomEdgeColor = null
+                if (tab.url.isEmpty()) return@LaunchedEffect
+                for (wait in longArrayOf(350L, 1500L)) {
+                    delay(wait)
+                    tab.evaluateCore(BOTTOM_COLOR_JS, pageFallback = true) { raw ->
+                        StatusInsetPolicy.parseColor(raw)?.let { tab.bottomEdgeColor = it }
+                    }
+                }
+            }
+            BottomEdgeFill(
+                color = tab.bottomEdgeColor?.let { androidx.compose.ui.graphics.Color(it) } ?: MiuixTheme.colorScheme.surface,
                 heightPx = { (navBarsForBand.getBottom(this) * bottomReserveFactor().coerceIn(0f, 1f)).toInt() + contentBottomPx() },
                 alpha = { bottomReserveFactor().coerceIn(0f, 1f) * (1f - hide).coerceIn(0f, 1f) },
             )

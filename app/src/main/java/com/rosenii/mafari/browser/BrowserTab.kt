@@ -138,6 +138,8 @@ class BrowserTab(
     var statusAtTop by mutableStateOf(true)
     /** 滚动偏移是否真的在最顶部（不含状态栏高度的余量）：只有这时才允许对网页顶边做实时拉伸取样 */
     var statusExactTop by mutableStateOf(true)
+    /** 页面底边（通常是网页自带底栏）的不透明底色 ARGB：悬浮三段式让位行用它纯色填充 */
+    var bottomEdgeColor by mutableStateOf<Int?>(null)
     /** 页面固定顶栏当前是否在（消失带 [com.rosenii.mafari.ui.StatusInsetPolicy.TOP_BAR_GONE_MS] 延迟）；为 true 时状态栏保持留白 */
     var statusKeepLatched by mutableStateOf(false)
     /** 页面加载完成、还没滑动时取到的页面顶边底色（不透明 ARGB）；页面带顶栏的状态栏条滑动后用它铺，不再实时取样网页。换页清掉 */

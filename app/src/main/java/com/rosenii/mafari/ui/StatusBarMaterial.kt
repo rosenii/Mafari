@@ -249,9 +249,6 @@ internal val StatusSampleSkip = STATUS_SAMPLE_SKIP_CSS_PX.dp
 /** 状态栏渐进模糊在状态栏下沿以下继续向下渐隐的高度，用来盖住状态栏与网页之间的分割白块 */
 internal val StatusBarRampExtra = 16.5.dp
 
-/** 底部下沉背景比让位高度略向上多出的高度：顶边压在网页底边上，避免两者接缝处露出细分割线 */
-private val BottomBandOverlap = 2.dp
-
 /** 边缘拉伸倍数：停靠行只取紧贴它的网页边缘一小条（行高 / 倍数），纵向拉满整行 */
 private const val EdgeStretch = 24f
 
@@ -314,47 +311,35 @@ internal class MirroredBackdrop(
 }
 
 /**
- * 悬浮三段式识别到网页自带底栏 / 输入框时，会沉到屏幕底部占一行固定高度（网页在它上面结束）。
- * 这一行原来只有纯色底；改为 miuix 渐进模糊（direction = Bottom：贴屏幕底最强、向上渐隐到清晰），
- * 采样的是网页底部边缘拉伸后的颜色。
+ * 悬浮三段式为网页自带底栏 / 输入框让位时，栏下面那一行的背景。只铺网页底边的底色，不取样网页画面：
+ * 底边常常正好压着图标和文字，任何拉伸取样都会把它们拉成竖条。
  *
  * - [heightPx]：这一行的高度（栏高 + 导航栏，随让位比例 / 收起动画变化），布局阶段读取。
  * - [alpha]：绘制阶段读取，跟随让位比例淡入淡出。
- * - 放在整页采集层之外、三段式玻璃件之下，只画不接触摸。
  */
 @Composable
-internal fun BottomBarProgressiveBand(
-    backdrop: Backdrop,
+internal fun BottomEdgeFill(
+    color: Color,
     heightPx: Density.() -> Int,
     alpha: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !isRuntimeShaderSupported()) return
-    val active by remember { derivedStateOf { alpha() > 0.01f } }
-    if (!active) return
-    val mirrored = remember(backdrop) { MirroredBackdrop(backdrop) }
-    // 不叠雾化色：拉伸取到的已是不透明的网页边缘色，再叠色会在与网页的接缝处露出一条线
-    val colors = BlurDefaults.blurColors(blendColors = emptyList())
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .layout { measurable, constraints ->
-                    val h = heightPx().coerceAtLeast(0) + BottomBandOverlap.roundToPx()
+                    val h = heightPx().coerceAtLeast(0)
                     val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
                     layout(constraints.maxWidth, h) { p.placeRelative(0, 0) }
                 }
                 .fillMaxWidth()
-                .graphicsLayer {
-                    this.alpha = alpha().coerceIn(0f, 1f)
-                }
-                .progressiveTextureBlur(
-                    backdrop = mirrored,
-                    shape = RectangleShape,
-                    gradient = ProgressiveBlur.Bottom.copy(curve = 0.5f),
-                    blurRadius = GlassTopAppBarDefaults.ProgressiveBlurRadius.value,
-                    colors = colors,
-                ),
+                .graphicsLayer { this.alpha = alpha().coerceIn(0f, 1f) }
+                .background(color),
         )
     }
 }
+
+/** 同 [STATUS_COLOR_JS]，取样点换成屏幕底边 */
+internal val BOTTOM_COLOR_JS = STATUS_COLOR_JS.replace("*0.5,8)", "*0.5,window.innerHeight-3)")
+
