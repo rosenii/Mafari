@@ -168,7 +168,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.kyant.backdrop.drawBackdrop
@@ -532,6 +531,10 @@ internal fun BottomBar(
                     .padding(start = 6.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // 地址文字要对准整个地址栏居中：记下两侧图标实际占的宽度
+                var leadingPx by remember { mutableIntStateOf(0) }
+                var trailingPx by remember { mutableIntStateOf(0) }
+                Row(Modifier.onSizeChanged { leadingPx = it.width }, verticalAlignment = Alignment.CenterVertically) {
                 // 输入中：最左侧是当前搜索引擎图标（此时阅读 / 脚本 / 下载 / 翻译图标都不显示），点击切换引擎
                 // 进出编辑态时图标横向展开 / 收起 + 淡入淡出，不再突然冒出来
                 val engineMemo = remember { mutableStateOf(searchEngine) }
@@ -609,6 +612,7 @@ internal fun BottomBar(
                     LoadingDot()
                     Spacer(Modifier.width(8.dp))
                 }
+                }
                 AddressField(
                     value = address,
                     onChange = onChange,
@@ -621,8 +625,10 @@ internal fun BottomBar(
                         onCopyAddress()
                     },
                     modifier = Modifier.weight(1f),
-                    centerPlaceholder = true,
+                    centerText = true,
+                    centerOffsetPx = { (trailingPx - leadingPx) / 2 },
                 )
+                Row(Modifier.onSizeChanged { trailingPx = it.width }, verticalAlignment = Alignment.CenterVertically) {
                 // 网页加载完毕（非加载中、非输入中）时，地址栏最右端显示刷新图标
                 AnimatedVisibility(
                     visible = showRefresh,
@@ -656,6 +662,7 @@ internal fun BottomBar(
                         Spacer(Modifier.width(6.dp))
                         AddressSuggestButton()
                     }
+                }
                 }
             }
 
@@ -1390,8 +1397,10 @@ internal fun AddressField(
     onFocusLost: () -> Unit = {},
     onLongPress: () -> Unit = {},
     modifier: Modifier = Modifier,
-    /** 未输入时占位文字在地址栏里居中 */
-    centerPlaceholder: Boolean = false,
+    /** 未输入时网址 / 域名 / 占位文字居中显示 */
+    centerText: Boolean = false,
+    /** 居中位置相对输入框中线的偏移（两侧图标不等宽时，对准整个地址栏的中线）；只在布局阶段读取 */
+    centerOffsetPx: () -> Int = { 0 },
 ) {
     val color = MiuixTheme.colorScheme.onSurface
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -1487,7 +1496,27 @@ internal fun AddressField(
             runCatching { scroll.scrollTo(0) }
         }
     }
+    val centered = centerText && !editing
+    // 放得下时居中（不超出输入框），放不下时从头显示
+    val centerModifier = Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0))
+        val width = constraints.maxWidth
+        val free = (width - placeable.width).coerceAtLeast(0)
+        layout(width, placeable.height) { placeable.place((free / 2 + centerOffsetPx()).coerceIn(0, free), 0) }
+    }
     Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
+        // 居中时由 Text 绘制文字，输入框保持在组合里（透明），进入编辑时接手焦点
+        if (centered && value.isNotEmpty()) {
+            Text(
+                text = value,
+                fontSize = 15.sp,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                modifier = centerModifier,
+            )
+        }
         if (value.isEmpty()) {
             Text(
                 text = tr("搜索或输入网址"),
@@ -1497,8 +1526,7 @@ internal fun AddressField(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Clip,
-                textAlign = if (centerPlaceholder && !editing) TextAlign.Center else TextAlign.Start,
-                modifier = if (centerPlaceholder && !editing) Modifier.fillMaxWidth() else Modifier,
+                modifier = if (centered) centerModifier else Modifier,
             )
         }
         BasicTextField(
@@ -1519,6 +1547,7 @@ internal fun AddressField(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .graphicsLayer { alpha = if (centered) 0f else 1f }
                 .focusRequester(focusRequester)
                 .onFocusChanged { st ->
                     if (st.isFocused) {

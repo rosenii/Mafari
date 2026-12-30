@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.graphics.CompositingStrategy
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -392,7 +393,8 @@ internal fun BoxScope.BrowserFloatingBar(
                             scaleY = circleScale
                             transformOrigin = TransformOrigin(0.5f, if (barOnTop) 0f else 1f)
                         }
-                        .clickable {
+                        // 不画按压高亮：默认高亮是 48dp 的方形，会在圆钮四角露出阴影
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                             barMinimized = false
                             if (!editing) {
                                 editing = true

@@ -57,6 +57,7 @@ import androidx.compose.ui.zIndex
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -602,6 +603,33 @@ BrowserChunk {
                 if (isActive) sniffYtBusy = false
             }
         }
+        // 「重新嗅探」第一步：清掉旧结果并重新加载网页，加载完再走下面的重扫。
+        // 不刷新的话，拿到的仍是旧页面发起过的请求和页面里留着的旧播放器数据
+        var sniffReloadTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        androidx.compose.runtime.LaunchedEffect(sniffReloadTick) {
+            if (sniffReloadTick == 0) return@LaunchedEffect
+            sniffBusy = true
+            var reloaded = false
+            try {
+                val list = tab.sniffs
+                // 保留「已自动播放过」的记录，刷新后同一条不再自动拉起
+                val played = list.autoPlayedUrls()
+                list.clear()
+                played.forEach { list.markAutoPlayed(it) }
+                tab.refresh()
+                kotlinx.coroutines.withTimeoutOrNull(1500) {
+                    androidx.compose.runtime.snapshotFlow { tab.loading }.first { it }
+                }
+                kotlinx.coroutines.withTimeoutOrNull(15_000) {
+                    androidx.compose.runtime.snapshotFlow { tab.loading }.first { !it }
+                }
+                sniffRescanTick++
+                reloaded = true
+            } finally {
+                // 正常结束时由下面的重扫接着转圈并收尾
+                if (!reloaded) sniffBusy = false
+            }
+        }
         // 弹窗右上角「重新嗅探」：让页面脚本重扫 <video> / 静态地址；YouTube 的重新解析由上面的 effect 跟着 sniffRescanTick 做。转圈直到解析结束
         androidx.compose.runtime.LaunchedEffect(sniffRescanTick) {
             if (sniffRescanTick == 0) return@LaunchedEffect
@@ -617,7 +645,8 @@ BrowserChunk {
         }
         androidx.compose.runtime.LaunchedEffect(sniffList, sniffItems.size, settings.mediaSniffActive) {
             if (!settings.mediaSniffActive || sniffItems.size <= sniffList.promptedCount) return@LaunchedEffect
-            if (!settings.mediaAutoFloatActive) {
+            // 手动重新嗅探期间用户正在看列表，不自动拉起播放器
+            if (!settings.mediaAutoFloatActive || sniffBusy) {
                 // 不自动播也不弹：只记下已经出现过的个数，之后再打开「自动悬浮播放」也不会回头去播这些旧地址
                 sniffList.promptedCount = sniffItems.size
                 return@LaunchedEffect
@@ -688,10 +717,10 @@ BrowserChunk {
             backdrop = if (glassAvailable) glassBackdrop else null,
             busy = sniffBusy,
             onRescan = {
-                // 丢掉 YouTube 解析来源的旧条目和缓存，再重新解析 / 重扫页面（两个 LaunchedEffect 跟着 sniffRescanTick 走）
+                // 丢掉 YouTube 解析缓存，刷新网页后重新解析 / 重扫（见上面的 sniffReloadTick）
                 com.rosenii.mafari.sniff.YouTube.videoId(tab.url)?.let { com.rosenii.mafari.sniff.YouTubeResolver.invalidate(it) }
-                tab.sniffs.dropSourcesExcept(com.rosenii.mafari.sniff.YouTube.SOURCE_PREFIX, "")
-                sniffRescanTick++
+                sniffBusy = true
+                sniffReloadTick++
             },
             onPlay = { m ->
                 sniffDialogShow = false
