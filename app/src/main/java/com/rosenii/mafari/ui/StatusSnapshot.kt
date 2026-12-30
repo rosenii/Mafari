@@ -58,6 +58,9 @@ internal fun StatusStripCaptureEffect(tab: BrowserTab) {
         delay(CaptureDelayMs)
         if (tab.scrollOffsetY > StatusInsetPolicy.RETURN_TOP_PX) return@LaunchedEffect
         val view = tab.webViewOrNull ?: return@LaunchedEffect
+        // 软件方式 view.draw 之后，网页文字会停在模糊状态，直到下一次滑动；关了 JavaScript 的页面
+        // 自己不会重绘，所以这里不截图，状态栏继续实时取样（StatusBarMaterialBand）。
+        if (!view.settings.javaScriptEnabled) return@LaunchedEffect
         val key = "${view.width}/${tab.displayDark}"
         if (tab.statusStrip != null && tab.statusStripKey == key) return@LaunchedEffect
         val strip = captureTopStrip(view, stripPx) ?: return@LaunchedEffect
