@@ -308,7 +308,7 @@ internal fun BrowserTab.setupWebView() {
             // 新文档：上一页的顶栏探测结果和状态栏截图作废（否则旧的「带顶栏」会锁到新页面上）
             pageHasTopBar = false
             topBarMisses = 0
-            statusKeepLatched = false
+            if (!statusLinkOwnsLatch) statusKeepLatched = false
             topBarChecked = false
             statusFrozenColor = null
             loading = true

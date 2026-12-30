@@ -3,7 +3,7 @@
   if (window.top !== window) return;
   var KEY = '__mafariSafeTop', dp = __MAFARI_DP__;
   if (window[KEY]) { window[KEY].set(dp); return; }
-  var h = 0, style = null, timer = 0, raf = 0, observer = null, tracked = new Map();
+  var h = 0, strip = null, style = null, timer = 0, raf = 0, observer = null, tracked = new Map();
 
   function envTop() {
     var d = document.createElement('div');
@@ -39,6 +39,30 @@
     }
     return 'rgb(255,255,255)';
   }
+  // 留白默认露出的是页面底色：垫一条与正文顶部同色的色块（在内容之下、随页面滚动）
+  function topColor() {
+    var xs = [0.5, 0.02, 0.98];
+    for (var k = 0; k < xs.length; k++) {
+      var hits = document.elementsFromPoint(innerWidth * xs[k], h + 1);
+      for (var e = hits[0]; e && e.nodeType === 1; e = e.parentElement) {
+        var c = getComputedStyle(e).backgroundColor;
+        if (e.offsetWidth >= innerWidth * 0.8 && solid(c)) return c;
+      }
+    }
+    return 'transparent';
+  }
+  function paint() {
+    if (scrollY >= 1) return;
+    if (!strip) strip = document.createElement('mafari-safe-top');
+    if (!strip.isConnected) document.documentElement.appendChild(strip);
+    var css = 'display:block;position:absolute;top:0;left:0;right:0;margin:0;z-index:-1;height:' + h +
+      'px;background-color:' + topColor() + ';';
+    if (strip.getAttribute('data-css') !== css) {
+      strip.setAttribute('data-css', css);
+      strip.style.cssText = css;
+    }
+  }
+  function unpaint() { if (strip) strip.remove(); }
   function handle(el) {
     if (tracked.has(el)) return;
     var cs = getComputedStyle(el), pos = cs.position;
@@ -92,6 +116,7 @@
         'scroll-padding-top:' + h + 'px!important}' : '';
       (document.head || document.documentElement).appendChild(style);
     }
+    if (!h) unpaint();
     if (!h || !document.body) return;
     tracked.forEach(function (rec, el) {
       if (!el.isConnected) tracked.delete(el);
@@ -107,6 +132,7 @@
       });
     });
     stickies();
+    paint();
   }
   function schedule() { if (!timer) timer = setTimeout(scan, 200); }
   function onScroll() { if (!raf) raf = requestAnimationFrame(stickies); schedule(); }
@@ -132,6 +158,7 @@
       removeEventListener('load', schedule);
       document.removeEventListener('DOMContentLoaded', start);
       clear();
+      unpaint();
       if (style) style.remove();
       delete window[KEY];
     }

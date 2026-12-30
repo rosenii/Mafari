@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -98,7 +99,10 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean, blur: Boolean) {
     val density = LocalDensity.current
     val top = WindowInsets.statusBars.getTop(density)
 
-    // 加载完成后实测两次都没有固定顶栏，才允许铺满
+    // 铺满模式下「让出状态栏」的锁由本函数解除：换页时沿用上一页的状态，探测出结果后才切换，避免网页先缩回再铺满
+    tab.statusLinkOwnsLatch = linked
+
+    // 默认铺满；加载完成后实测两次都没有固定顶栏，才解除上一页留下的顶栏锁
     LaunchedEffect(tab.id, tab.url, tab.loading) {
         tab.topBarCleared = false
         if (!linked || tab.loading) return@LaunchedEffect
@@ -113,35 +117,62 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean, blur: Boolean) {
             }
         }
         tab.topBarCleared = true
+        if (!tab.pageHasTopBar) tab.statusKeepLatched = false
     }
 
-    // 换页作废旧填充
-    LaunchedEffect(tab.id, tab.url, tab.displayDark, blur) { tab.statusFill = null }
+    // 换页时沿用旧填充，直到取到新画面（清掉会闪一下占位色）；离开网页 / 深浅色 / 模糊开关变化才作废
+    val lastFill = remember { arrayOfNulls<IntArray>(1) }
+    LaunchedEffect(tab.id, tab.url.isEmpty(), tab.displayDark, blur) {
+        tab.statusFill = null
+        lastFill[0] = null
+    }
 
-    // 停在顶部时从窗口画面里拷网页顶部约 1dp 的小条作为底色，再做渐进模糊填满状态栏（PixelCopy 只读屏幕像素，不会让网页重绘变模糊）
+    // 网页在顶部时从窗口画面里拷网页顶部约 1dp 的小条作为底色，再做渐进模糊填满状态栏（PixelCopy 只读屏幕像素，不会让网页重绘变模糊）。
+    // 加载期间就持续取样（空白页的纯色背景也跟着铺到状态栏）；加载完成后再补几次，跟上晚渲染的顶部内容
     LaunchedEffect(tab.id, tab.url, tab.loading, tab.statusExactTop, tab.displayDark, blur) {
-        if (!linked || tab.loading || !tab.statusExactTop) return@LaunchedEffect
-        delay(400)
-        if (tab.statusFill != null || web.scrollY != 0 || !web.isAttachedToWindow) return@LaunchedEffect
-        val window = host.context.activity()?.window ?: return@LaunchedEffect
-        val at = IntArray(2)
-        web.getLocationInWindow(at)
-        val y = at[1] + 1
-        if (web.width <= 0 || y < top) return@LaunchedEffect
-        val strip = with(density) { StatusStripHeight.roundToPx() }.coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap((web.width / STRIP_DOWNSCALE).coerceAtLeast(1), strip, Bitmap.Config.ARGB_8888)
-        val radius = if (blur) (with(density) { StatusFillBlurRadius.toPx() } / STRIP_DOWNSCALE).roundToInt() else 0
-        val url = tab.url
-        runCatching {
-            PixelCopy.request(window, Rect(at[0], y, at[0] + web.width, y + strip), bitmap, { result ->
-                if (result == PixelCopy.SUCCESS && tab.url == url) {
-                    val w = bitmap.width
-                    val pixels = IntArray(w * bitmap.height)
-                    bitmap.getPixels(pixels, 0, w, 0, 0, w, bitmap.height)
-                    val out = progressiveStripBlur(pixels, w, FILL_ROWS, radius)
-                    tab.statusFill = Bitmap.createBitmap(out, w, FILL_ROWS, Bitmap.Config.ARGB_8888).asImageBitmap()
-                }
-            }, Handler(Looper.getMainLooper()))
+        if (!linked || !tab.statusExactTop) return@LaunchedEffect
+
+        fun sample() {
+            if (web.scrollY != 0 || !web.isAttachedToWindow) return
+            val window = host.context.activity()?.window ?: return
+            val at = IntArray(2)
+            web.getLocationInWindow(at)
+            // 加载期间跳过贴顶的页内进度条
+            @Suppress("DEPRECATION")
+            val skip = if (tab.loading) (STATUS_SAMPLE_SKIP_CSS_PX * web.scale).roundToInt() else 1
+            val y = at[1] + skip
+            if (web.width <= 0 || at[1] + 1 < top) return
+            val strip = with(density) { StatusStripHeight.roundToPx() }.coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap((web.width / STRIP_DOWNSCALE).coerceAtLeast(1), strip, Bitmap.Config.ARGB_8888)
+            val radius = if (blur) (with(density) { StatusFillBlurRadius.toPx() } / STRIP_DOWNSCALE).roundToInt() else 0
+            val url = tab.url
+            runCatching {
+                PixelCopy.request(window, Rect(at[0], y, at[0] + web.width, y + strip), bitmap, { result ->
+                    if (result == PixelCopy.SUCCESS && tab.url == url) {
+                        val w = bitmap.width
+                        val pixels = IntArray(w * bitmap.height)
+                        bitmap.getPixels(pixels, 0, w, 0, 0, w, bitmap.height)
+                        val out = progressiveStripBlur(pixels, w, FILL_ROWS, radius)
+                        if (!out.contentEquals(lastFill[0])) {
+                            lastFill[0] = out
+                            tab.statusFill = Bitmap.createBitmap(out, w, FILL_ROWS, Bitmap.Config.ARGB_8888).asImageBitmap()
+                        }
+                    }
+                }, Handler(Looper.getMainLooper()))
+            }
+        }
+
+        if (tab.loading) {
+            var round = 0
+            while (true) {
+                delay(if (round++ < 50) 80L else 500L)
+                sample()
+            }
+        } else {
+            for (wait in longArrayOf(50L, 150L, 300L, 700L, 1500L)) {
+                delay(wait)
+                sample()
+            }
         }
     }
 
@@ -176,7 +207,7 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean, blur: Boolean) {
 private fun applyLink(tab: BrowserTab, web: WebView, linked: Boolean, top: Int) {
     val range = top * LINK_RANGE
     val scroll = web.scrollY.coerceAtLeast(0)
-    val allowed = linked && top > 0 && tab.topBarCleared && !tab.statusKeepLatched
+    val allowed = linked && top > 0 && !tab.statusKeepLatched
     if (!allowed) {
         tab.statusLinkEngaged = false
     } else if (!tab.statusLinkEngaged && (scroll == 0 || scroll >= range + top)) {

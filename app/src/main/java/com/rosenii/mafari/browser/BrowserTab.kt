@@ -142,6 +142,9 @@ class BrowserTab(
     var topBarCleared by mutableStateOf(false)
     /** 当前处于「网页铺到屏幕顶、靠平移让出状态栏」模式，见 ui/StatusLink.kt */
     var statusLinkEngaged by mutableStateOf(false)
+
+    /** 强制沉浸接管中：换页时不清 [statusKeepLatched]，由 StatusLink 探测后解除 */
+    var statusLinkOwnsLatch = false
     /** 状态栏固定填充：加载完成时拷下的网页顶边一行像素 */
     internal var statusFill by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     /** 页面底边（通常是网页自带底栏）的不透明底色 ARGB：悬浮三段式让位行用它纯色填充 */
