@@ -2932,3 +2932,5 @@ uBlock Origin 未启用	uBlock Origin disabled
 手动添加网站	Add a site manually
 输入域名或网址，单独设定	Enter a domain or URL to give it its own settings
 还没有单独设定的网站。可手动添加，或打开网页后在这里或菜单「网站设定」里添加	No per-site settings yet. Add one manually, or open a page and add it here or from “Site settings” in the menu
+脚本运行时	Script runtime
+关闭后不加载脚本运行环境和任何脚本，已打开的页面刷新后生效	When off, neither the script runtime nor any script is loaded. Reload open pages to apply.

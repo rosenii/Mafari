@@ -36,20 +36,24 @@ internal class TabScripts(private val tab: BrowserTab) {
      * 系统 WebView 不支持隔离世界，或通道安装失败退回旧路径。幂等。注意 addJavascriptInterface 对「下一次页面加载」生效。
      */
     fun ensureLegacyBridge() {
-        if (legacyBridgeInstalled) return
+        if (legacyBridgeInstalled || !tab.scriptsEnabled) return
         val bridge = tab.gmBridge ?: return
         runCatching { tab.webView.addJavascriptInterface(bridge, "MafariGM") }
             .onSuccess { legacyBridgeInstalled = true }
             .onFailure { Diag.log("userscript: legacy bridge install failed ${it.message}") }
     }
 
-    /** 标签销毁：摘掉通道（监听器 / 中继 / 脚本 handler）。主线程 */
+    /** 标签销毁或脚本停用：摘掉通道（监听器 / 中继 / 脚本 handler）和旧桥。主线程 */
     fun release() {
         channel?.close()
         channel = null
         scriptHandlers.forEach { handler -> runCatching { handler.remove() } }
         scriptHandlers.clear()
         installedScriptsSignature = ""
+        if (legacyBridgeInstalled) {
+            runCatching { tab.webView.removeJavascriptInterface("MafariGM") } // 下一次页面加载起生效
+            legacyBridgeInstalled = false
+        }
     }
 
     /** 通道版安装：true = 已由通道接管（脚本 handler 都在通道里），false = 调用方走旧路径 */

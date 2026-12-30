@@ -787,6 +787,8 @@ open class WebAppActivity : ComponentActivity() {
      */
     private fun setupUserScripts() {
         extensions = appContainer.extensions
+        // 脚本运行时关闭（或轻应用里未启用脚本）：连 GM 桥也不装
+        if (!settings.pageEnhancements || !settings.scriptsEnabled || !settings.scriptsInWebApp) return
         runCatching {
             webView.addJavascriptInterface(
                 GmBridge(

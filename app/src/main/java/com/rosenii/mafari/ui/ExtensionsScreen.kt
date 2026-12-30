@@ -285,6 +285,21 @@ fun ExtensionsScreen(store: ExtensionStore, settings: AppSettings, onBack: () ->
                     state = listState,
                     contentPadding = PaddingValues(top = topInset + 8.dp, bottom = 88.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
                 ) {
+                    // 运行时总开关：与脚本快捷菜单右上角的一键启停是同一个设置
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            insideMargin = PaddingValues(0.dp),
+                        ) {
+                            AppSwitchPreference(
+                                title = tr("脚本运行时"),
+                                summary = tr("关闭后不加载脚本运行环境和任何脚本，已打开的页面刷新后生效"),
+                                checked = settings.scriptsEnabled,
+                                onCheckedChange = { settings.updateScriptsEnabled(it) },
+                            )
+                        }
+                    }
+
                     item { SmallTitle(text = tr("自动")) }
                     item {
                         Card(
@@ -355,6 +370,7 @@ fun ExtensionsScreen(store: ExtensionStore, settings: AppSettings, onBack: () ->
                             script = script,
                             info = info,
                             refreshing = script.id in busyIds,
+                            runtimeEnabled = settings.scriptsEnabled,
                             onEdit = { editing = script },
                             onToggle = { store.setEnabled(script.id, it) },
                             onRefresh = {
@@ -480,6 +496,7 @@ private fun ScriptCard(
     script: UserScript,
     info: ScriptListInfo,
     refreshing: Boolean,
+    runtimeEnabled: Boolean,
     onEdit: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onRefresh: () -> Unit,
@@ -540,7 +557,8 @@ private fun ScriptCard(
                     maxLines = 1,
                 )
             }
-            AppSwitch(checked = script.enabled, onCheckedChange = onToggle)
+            // 运行时关闭时单项开关置灰（保留各自的开关状态），与快捷菜单一致
+            AppSwitch(checked = script.enabled, onCheckedChange = onToggle, enabled = runtimeEnabled)
             if (script.sourceUrl.isNotBlank()) {
                 IconButton(onClick = onRefresh) {
                     Icon(imageVector = MiuixIcons.Symbol.Refresh.toImageVector(), contentDescription = tr("更新"))

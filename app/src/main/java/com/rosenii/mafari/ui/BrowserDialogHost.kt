@@ -465,6 +465,16 @@ BrowserChunk {
                 onDismiss = { translateSheetShow = false },
             )
 
+            // 脚本开关引起的刷新推迟到菜单关闭后：菜单盖在网页上做毛玻璃采样时重载，网页可能一直停在低清栅格（文字发糊）
+            var reloadAfterSheet by remember { mutableStateOf<com.rosenii.mafari.browser.BrowserTab?>(null) }
+            androidx.compose.runtime.LaunchedEffect(scriptSheetShow) {
+                val pending = reloadAfterSheet
+                if (scriptSheetShow || pending == null) return@LaunchedEffect
+                kotlinx.coroutines.delay(400) // 等收起动画结束
+                reloadAfterSheet = null
+                runCatching { pending.refresh() }
+            }
+
             ScriptMenuSheet(
                 show = scriptSheetShow,
                 backdrop = if (glassAvailable) glassBackdrop else null,
@@ -487,7 +497,7 @@ BrowserChunk {
                         runningScripts.filter { it.id != script.id }
                     }
                     scriptMenuItems = scriptMenuItems.filter { !it.id.startsWith(script.id + ":") }
-                    runCatching { current.refresh() }
+                    reloadAfterSheet = current
                 },
                 bridgeMode = scriptBridgeMode,
                 commands = scriptMenuItems,
@@ -498,10 +508,13 @@ BrowserChunk {
                     // 旧列表对应的是切换前的页面，先清空，页面重载完成后由上面的刷新逻辑重新填充
                     runningScripts = emptyList()
                     scriptMenuItems = emptyList()
-                    // 已注入的脚本无法撤销，刷新页面使开关生效（直接 reload：页面正在加载时 tab.reload() 只会停止加载）
-                    runCatching { tab.refresh() }
+                    // 已注入的脚本无法撤销，要刷新页面使开关生效：先收起菜单，收起后再刷新
+                    // （refresh 直接 reload：页面正在加载时 tab.reload() 只会停止加载）
+                    reloadAfterSheet = tab
+                    scriptSheetShow = false
                 },
                 onRunCommand = { cmd ->
+                    reloadAfterSheet = null // 刷新会丢掉刚执行的命令效果
                     scriptSheetShow = false
                     tab.runMenuCommand(cmd.id)
                 },

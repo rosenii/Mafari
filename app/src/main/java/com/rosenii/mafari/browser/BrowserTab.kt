@@ -294,7 +294,7 @@ class BrowserTab(
         }
 
     /** 脚本一键启停（菜单里的开关）：关闭后不再注入任何油猴脚本，需刷新页面生效 */
-    var scriptsEnabled: Boolean = true
+    var scriptsEnabled: Boolean = appContext.appContainer.settings.scriptsEnabled
         set(value) {
             if (field == value) return
             field = value
