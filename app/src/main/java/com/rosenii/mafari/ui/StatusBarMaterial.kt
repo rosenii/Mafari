@@ -91,7 +91,7 @@ internal fun StatusBarMaterialBand(
                 alpha = { 1f },
                 modifier = Modifier.matchParentSize(),
                 barHeight = 0.dp,
-                rampExtra = StatusBarRampExtra,
+                rampExtra = DirectRampExtra,
                 heightFactor = 1f,
                 tint = Color.Unspecified,
                 blurRadius = DirectBlurRadius,
@@ -102,6 +102,9 @@ internal fun StatusBarMaterialBand(
 
 /** 网页铺到屏幕顶时（直接采样）状态栏渐进模糊的半径 */
 internal const val DirectBlurRadius = 13f
+
+/** 直接采样时渐进模糊超出状态栏下沿的高度。这里没有接缝要盖，范围收在状态栏内，少挡网页内容 */
+private val DirectRampExtra = 0.dp
 
 /**
  * 网页态状态栏的两种形态（纯函数，见 StatusInsetPolicyTest）。

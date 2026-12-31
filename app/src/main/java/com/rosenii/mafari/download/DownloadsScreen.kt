@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.download
 
+import com.rosenii.mafari.util.openFileIntent
 import com.rosenii.mafari.ui.appScrollEndHaptic
 import com.rosenii.mafari.ui.liquidRecord
 import com.rosenii.mafari.ui.SubPageScaffold
@@ -482,13 +483,11 @@ fun DownloadsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clickable(enabled = task.state == DownloadState.DONE && task.uri != null) {
+                                                val uri = task.uri ?: return@clickable
                                                 runCatching {
-                                                    context.startActivity(
-                                                        Intent(Intent.ACTION_VIEW).apply {
-                                                            setDataAndType(task.uri, task.mime ?: "*/*")
-                                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                        },
-                                                    )
+                                                    context.startActivity(openFileIntent(context, uri, task.name, task.mime))
+                                                }.onFailure {
+                                                    Toast.makeText(context, tr("没有可打开此文件的应用"), Toast.LENGTH_SHORT).show()
                                                 }
                                             },
                                         verticalAlignment = Alignment.CenterVertically,

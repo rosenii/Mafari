@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.download
 
+import com.rosenii.mafari.util.openFileIntent
 import com.rosenii.mafari.i18n.tr
 
 import android.app.Notification
@@ -84,10 +85,8 @@ class DownloadService : Service() {
      */
     private fun buildResult(title: String, text: String, success: Boolean, fileUri: Uri? = null, mime: String? = null): Notification {
         val intent = if (success && fileUri != null) {
-            Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(fileUri, mime?.takeIf { it.isNotBlank() } ?: "*/*")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            // 通知标题不是文件名：名字由 openFileIntent 从 uri 查
+            openFileIntent(this, fileUri, null, mime)
         } else {
             Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

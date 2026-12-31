@@ -97,6 +97,9 @@ object SharedStorage {
      * （Android 10+ 为 Download/mafari，低版本为应用专属目录）。
      */
     fun createDownload(context: Context, name: String, mime: String): Uri? {
+        // 安装包类型写错时系统会给文件名再补一个扩展名（a.apk.zip），之后就认不出是安装包了
+        @Suppress("NAME_SHADOWING")
+        val mime = if (name.endsWith(".apk", ignoreCase = true)) APK_MIME else mime
         customTree?.let { tree ->
             val uri = runCatching {
                 val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
