@@ -90,12 +90,12 @@ internal fun BrowserUiState.BrowserContentLayer(
         homePadding.bottom
     }
     Box(modifier = Modifier.fillMaxSize()) {
-        // 画在网页下层：网页下移时露出的状态栏填充
+        // 两种沉浸模式：WebView 固定铺到屏幕顶，状态栏让位在网页内部完成
         key(tab.id) {
-            StatusLink(tab, settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty(), settings.blurEnabled)
             AdaptiveImmersive(
                 tab,
-                settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE && !tab.isGecko && !barLayout.reservesTop,
+                settings.webImmersiveMode != com.rosenii.mafari.data.IMMERSIVE_OFF && !tab.isGecko && !barLayout.reservesTop,
+                settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED,
             )
         }
         Box(

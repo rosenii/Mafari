@@ -642,9 +642,11 @@ fun BrowserScreen(
     // 缩小时与默认导航栏样式的「沉浸浏览」一致：顶部状态栏留白随滑动收起，网页铺到屏幕顶，上滑展开后恢复
     val immersiveScrolled = barHidden || (barLayout.style.splitPills && ui.barCompact && tab.url.isNotEmpty())
     // 「沉浸式浏览体验」只管 WebView 标签；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
-    val immersive = tab.isGecko || settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
-    // 网页自适应：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
-    val adaptive = !tab.isGecko && settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE &&
+    val forced = settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
+    // WebView 只有顶部停靠栏样式还走原生留白；其余见下面的 adaptive
+    val immersive = tab.isGecko || (forced && barLayout.reservesTop)
+    // 网页自适应 / 强制沉浸：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
+    val adaptive = !tab.isGecko && settings.webImmersiveMode != com.rosenii.mafari.data.IMMERSIVE_OFF &&
         !barLayout.reservesTop && tab.url.isNotEmpty()
     // 网页态状态栏背景（渐进模糊带）生效的条件：仅 WebView、非顶部停靠栏样式（停靠栏自己的底板已铺到状态栏下）
     val statusBandActive = immersive && webGlassAvailable && settings.blurEnabled && !barLayout.reservesTop
@@ -712,11 +714,8 @@ fun BrowserScreen(
     // 「拉伸取样」只在页面加载完成后的初始状态使用一次；离开顶部后（下滑唤出状态栏等）直接采样下层网页、不拉伸。
     // 页面自带固定顶栏时顶边静止，仍用拉伸
     // 顶栏停靠且页面已深入栏下：留白归零，网页铺到屏幕顶（栏的玻璃盖在网页上）
-    // WebView 沉浸由 StatusLink 接管：网页高度只在进出铺满模式时变一次，滑动中靠平移
-    val statusLinked = immersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty()
     val topInsetTarget = when {
         adaptive -> 0.dp
-        statusLinked -> if (tab.statusLinkEngaged) 0.dp else topReserved
         topInsetCollapsed || (immersive && barLayout.reservesTop && ui.barOverlap) -> 0.dp
         else -> topReserved
     }
@@ -724,7 +723,7 @@ fun BrowserScreen(
         targetValue = topInsetTarget,
         // 非「固定在顶部」的栏：收起（网页铺满到状态栏）必须立即完成。用弹簧的话，过渡期间状态栏位置会露出一截底色，
         // 小幅度滑动时就表现成「状态栏背景冒出来」。只有回到最顶部（留白放回、拉伸层立刻盖住）才用弹簧
-        animationSpec = if (statusLinked || (topInsetTarget == 0.dp && !barLayout.reservesTop) || !tab.statusExactTop) {
+        animationSpec = if ((topInsetTarget == 0.dp && !barLayout.reservesTop) || !tab.statusExactTop) {
             snap()
         } else {
             spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
@@ -737,7 +736,7 @@ fun BrowserScreen(
     val fixedContentTop = tab.isGecko && !GeckoDebug.nativeImmersive
     // 只在布局阶段读取动画值（见 TopInset.kt）：滚动收起 / 回落的每一帧不再触发整个 BrowserScreen 重组
     val contentTopPx: androidx.compose.ui.unit.Density.() -> Int = {
-        if (fixedContentTop) topReserved.roundToPx() else if (statusLinked) topInsetTarget.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
+        if (fixedContentTop) topReserved.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
     }
     // Gecko 原生沉浸（仅网页状态；主页仍按普通留白排版）：GeckoView 占满内容区、尺寸恒定，
     // 状态栏留白用 offset 平移出来（只改位置、不触发 Gecko 重新布局），并把被推出屏幕的高度告诉 Gecko。
@@ -999,17 +998,13 @@ fun BrowserScreen(
         // 只有两种形态、硬切换（无透明度动画）：加载完成未滑动（一次性，刷新前不再回来）/ 页面带固定顶栏 → 采样「拉伸的网页顶边」；
         // 其余所有时刻（上滑下滑都一样）网页铺满到状态栏，直接采样下层网页（不镜像不拉伸）的渐进模糊，半径 13。
         // 停靠在顶部的栏自己的底板已经铺到状态栏下，不叠加
-        if (adaptive && webGlassAvailable && settings.blurEnabled) {
+        // 强制沉浸停在顶部时不叠模糊，状态栏是网页原色；离开顶部后再叠
+        if (adaptive && webGlassAvailable && settings.blurEnabled && (!forced || !tab.statusExactTop)) {
             StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
         }
         if (statusBandActive) {
             val frozenColor = tab.statusFrozenColor
-            if (statusLinked) {
-                // 停在顶部 / 未铺满：状态栏只显示干净的填充色，与网页无缝衔接（也保证 StatusLink 拷到的是网页原色）
-                if (StatusInsetPolicy.linkedBlur(tab.statusLinkEngaged, tab.statusExactTop)) {
-                    StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
-                }
-            } else if (!topInsetCollapsed && !tab.statusExactTop && !tab.pageHasTopBar) {
+            if (!topInsetCollapsed && !tab.statusExactTop && !tab.pageHasTopBar) {
                 // 网页顶边已在滚动：只铺固定色，绝不拉伸取样滚动中的内容（否则图标 / 文字被拉成竖条并闪烁）
                 FrozenStatusStrip(frozenColor ?: MiuixTheme.colorScheme.surface.toArgb())
             } else {

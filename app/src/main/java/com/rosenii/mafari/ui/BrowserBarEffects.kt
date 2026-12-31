@@ -112,7 +112,7 @@ internal fun BrowserUiState.BarAutoHideEffects(
                 if (!hasPage || navigated) {
                     locked = false
                     lastRearmAt = 0L
-                    if (!hasPage || !tab.statusLinkOwnsLatch) tab.statusKeepLatched = false
+                    tab.statusKeepLatched = false
                     tab.topBarChecked = false
                     tab.statusFrozenColor = null
                 } else if (tab.pageHasTopBar) {

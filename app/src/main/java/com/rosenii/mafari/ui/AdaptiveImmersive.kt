@@ -16,15 +16,15 @@ import androidx.core.view.WindowCompat
 import com.rosenii.mafari.browser.BrowserTab
 import kotlinx.coroutines.delay
 
-/** 「网页自适应」沉浸：给页面注入状态栏避让脚本，并按页面顶部底色切换状态栏图标深浅。 */
+/** 「网页自适应」与「强制沉浸」：给页面注入状态栏避让脚本，并按页面顶部底色切换状态栏图标深浅。 */
 @Composable
-internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean) {
+internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean, forced: Boolean) {
     val density = LocalDensity.current
     val top = WindowInsets.statusBars.getTop(density)
     val dp = if (enabled) top / density.density else 0f
 
     // 文档开始脚本管后续页面；地址 / 加载状态变化时对当前页面补执行一次（脚本可重复执行）
-    LaunchedEffect(tab.id, tab.url, tab.loading, dp) { tab.setSafeTop(dp) }
+    LaunchedEffect(tab.id, tab.url, tab.loading, dp, forced) { tab.setSafeTop(dp, forced) }
 
     val view = LocalView.current
     val active = enabled && tab.url.isNotEmpty()
