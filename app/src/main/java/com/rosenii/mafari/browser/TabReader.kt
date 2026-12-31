@@ -7,6 +7,7 @@ package com.rosenii.mafari.browser
 
 import com.rosenii.mafari.engine.gecko.GeckoReader
 import com.rosenii.mafari.i18n.tr
+import com.rosenii.mafari.appContainer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -107,6 +108,7 @@ internal class TabReader(private val tab: BrowserTab) {
             return
         }
         if (!readerable || tab.closed || tab.destroyed) return
+        val options = tab.appContext.appContainer.settings.webReaderOptions(dark)
         if (tab.isGecko) {
             val port = readerPort
             if (port == null) {
@@ -115,10 +117,10 @@ internal class TabReader(private val tab: BrowserTab) {
             }
             // 结果由内容脚本回报（geckoReaderState）：active=true 时图标才点亮；提取失败则 readerable 会被置回 false
             readerEnterPending = true
-            GeckoReader.send(port, org.json.JSONObject().put("t", "enter").put("dark", dark))
+            GeckoReader.send(port, org.json.JSONObject().put("t", "enter").put("opts", options))
             return
         }
-        tab.evaluateCore(ReaderMode.enterScript(ReaderMode.source(tab.appContext), dark), pageFallback = true) { raw ->
+        tab.evaluateCore(ReaderMode.enterScript(ReaderMode.source(tab.appContext), options.toString()), pageFallback = true) { raw ->
             if (tab.closed || tab.destroyed) return@evaluateCore
             if (raw == "true") {
                 readerActive = true

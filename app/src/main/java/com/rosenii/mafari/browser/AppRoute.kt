@@ -50,6 +50,12 @@ sealed interface AppRoute : NavKey {
     /** 设置 → 高级 → 网页相关（网络请求 / 网站设定 / 调试工具） */
     data object WebToolsPage : AppRoute
 
+    /** 设置 → 高级 → 网页相关 → 网页翻译 */
+    data object WebTranslatePage : AppRoute
+
+    /** 设置 → 高级 → 网页相关 → 阅读与朗读 */
+    data object ReadAloudPage : AppRoute
+
     /** 设置 → 高级 → 去广告 */
     data object AdBlockPage : AppRoute
 

@@ -2936,3 +2936,42 @@ uBlock Origin 未启用	uBlock Origin disabled
 关闭后不加载脚本运行环境和任何脚本，已打开的页面刷新后生效	When off, neither the script runtime nor any script is loaded. Reload open pages to apply.
 网页自适应	Adapt page
 强制沉浸	Force immersive
+翻译与阅读	Translation & reading
+自动翻译、语言与网站名单、翻译源	Auto-translate, language and site lists, translation source
+阅读与朗读	Reading & read aloud
+阅读样式、翻页、背景、朗读引擎与语速	Reader style, paging, background, speech engine and speed
+翻译 · 阅读朗读 · 网络请求 · 网站设定 · 调试	Translate · Reading · Requests · Sites · Debugging
+自动翻译	Auto-translate
+打开网页时按下面的名单自动翻译	Translate pages automatically using the lists below
+一律翻译	Always translate languages
+一律不翻译	Never translate
+始终翻译	Always translate pages
+添加网站	Add site
+该网站及其子域名不自动翻译	Don’t auto-translate this site or its subdomains
+点击移除	Tap to remove
+添加当前网页	Add current page
+也可在网页的翻译面板里勾选「始终翻译此页面」	You can also check “Always translate this page” in the translation panel
+添加语言	Add language
+这些语言的网页自动翻译	Auto-translate pages in these languages
+这些语言的网页不自动翻译	Never auto-translate pages in these languages
+请选择	Select
+网页阅读样式	Web reader style
+字体	Font
+系统默认	System default
+衬线	Serif
+等宽	Monospace
+上下滚动	Scroll
+点按翻页	Tap to page
+左右翻页	Swipe pages
+背景	Background
+纸张	Paper
+深灰	Dark gray
+纯黑	Black
+下次进入阅读模式时生效	Applies the next time you enter reader mode
+朗读引擎	Speech engine
+默认朗读速度	Default reading speed
+添加、编辑、导入订阅	Add, edit, import subscriptions
+页边距	Margins
+跟随应用	Follow app
+白色	White
+护眼绿	Eye-care green

@@ -581,31 +581,16 @@ fun SettingsScreen(
                                     onCheckedChange = { settings.updateSameSiteNewTab(it) },
                                 )
                             }
-                            // WebView 专属（Gecko 对应的是下面的「原生沉浸」）
-                            EngineRow(visible = !settings.geckoMode) {
-                                SettingsAnchor("沉浸式浏览体验") {
-                                    AppDropdownPreference(
-                                        backdrop = if (glass) backdrop else null,
-                                        title = tr("沉浸式浏览体验"),
-                                        startAction = settingsIcon(MiuixIcons.Symbol.FullScreen.toImageVector(), IconGreen),
-                                        // 选项顺序与 IMMERSIVE_* 数值一致（0..2）
-                                        items = listOf(tr("关闭"), tr("网页自适应"), tr("强制沉浸")),
-                                        selectedIndex = settings.webImmersiveMode,
-                                        onSelectedIndexChange = { settings.updateWebImmersiveMode(it) },
-                                    )
-                                }
-                            }
-                            // 与「Gecko 调试」里的原生沉浸是同一个开关（Gecko 专属）
-                            EngineRow(visible = settings.geckoMode) {
-                                SettingsAnchor("原生沉浸") {
-                                    AppSwitchPreference(
-                                        title = tr("原生沉浸"),
-                                        startAction = settingsIcon(MiuixIcons.Symbol.FullScreen.toImageVector(), IconGreen),
-                                        summary = tr("状态栏、导航栏全沉浸浏览"),
-                                        checked = GeckoDebug.nativeImmersive,
-                                        onCheckedChange = { GeckoDebug.updateNativeImmersive(it) },
-                                    )
-                                }
+                            SettingsAnchor("沉浸式浏览体验") {
+                                AppDropdownPreference(
+                                    backdrop = if (glass) backdrop else null,
+                                    title = tr("沉浸式浏览体验"),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.FullScreen.toImageVector(), IconGreen),
+                                    // 选项顺序与 IMMERSIVE_* 数值一致（0..2）
+                                    items = listOf(tr("关闭"), tr("网页自适应"), tr("强制沉浸")),
+                                    selectedIndex = settings.webImmersiveMode,
+                                    onSelectedIndexChange = { settings.updateWebImmersiveMode(it) },
+                                )
                             }
                         }
                     }
@@ -935,7 +920,7 @@ fun SettingsScreen(
                                 SettingsRow(
                                     title = tr("网页相关"),
                                     startAction = settingsIcon(MiuixIcons.Symbol.Compass.toImageVector(), IconOrange),
-                                    summary = tr("网络请求 · 网站设定 · 调试工具"),
+                                    summary = tr("翻译 · 阅读朗读 · 网络请求 · 网站设定 · 调试"),
                                     onClick = onOpenWebTools,
                                     route = AppRoute.WebToolsPage,
                                 )

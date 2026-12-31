@@ -18,6 +18,7 @@ import com.rosenii.mafari.i18n.tr
 import com.rosenii.mafari.translate.TranslateConfig
 import com.rosenii.mafari.translate.TranslateException
 import com.rosenii.mafari.translate.TranslateManager
+import com.rosenii.mafari.translate.TranslateRules
 import com.rosenii.mafari.translate.TranslateSourceId
 import org.json.JSONArray
 import org.json.JSONObject
@@ -77,14 +78,47 @@ class TabTranslate(private val tab: BrowserTab) {
     fun autoStartIfNeeded() {
         if (tab.closed || phase != Phase.IDLE) return
         val settings = tab.appContext.appContainer.settings
-        if (!settings.isAlwaysTranslate(tab.url)) return
+        if (!settings.translateAuto) return
+        val pageKey = settings.translatePageKey(tab.url) ?: return
+        val host = android.net.Uri.parse(pageKey).host.orEmpty()
+        val pageAlways = settings.isAlwaysTranslate(tab.url)
+        if (!pageAlways && settings.translateAlwaysLangs.isEmpty()) return
+        if (TranslateRules.hostBlocked(host, settings.translateNeverHosts)) return
         if (settings.translateSource == TranslateSourceId.CUSTOM && settings.translateCustomUrl.isBlank()) return
         if (tab.isGecko && port == null) {
             autoPending = true
             return
         }
         autoPending = false
-        start(settings.translateConfig())
+        if (pageAlways && settings.translateNeverLangs.isEmpty()) {
+            start(settings.translateConfig())
+            return
+        }
+        val gen = generation
+        detectLanguage(gen) { lang ->
+            if (gen != generation || tab.closed || phase != Phase.IDLE) return@detectLanguage
+            val ok = TranslateRules.shouldAuto(
+                settings.translateAuto, host, pageAlways, lang, settings.translateTarget,
+                settings.translateAlwaysLangs, settings.translateNeverLangs, settings.translateNeverHosts,
+            )
+            if (ok) start(settings.translateConfig())
+        }
+    }
+
+    private var pendingLang: ((String) -> Unit)? = null
+
+    /** 稍等正文渲染后识别页面语言；识别不出回调空串 */
+    private fun detectLanguage(gen: Int, callback: (String) -> Unit) {
+        main.postDelayed({
+            if (gen != generation || tab.closed || phase != Phase.IDLE) return@postDelayed
+            if (tab.isGecko) {
+                pendingLang = callback
+                send(JSONObject().put("t", "detect"))
+            } else {
+                val js = TranslateMode.langScript(TranslateMode.source(tab.appContext))
+                tab.evaluateCore(js, pageFallback = false) { raw -> callback(raw?.trim('"').orEmpty()) }
+            }
+        }, 600L)
     }
 
     /** 页面脚本最近一次登记的 Gecko 端口 */
@@ -205,6 +239,10 @@ class TabTranslate(private val tab: BrowserTab) {
         when (msg.optString("t")) {
             "state" -> onState(msg)
             "req" -> onRequest(msg, reply)
+            "lang" -> {
+                pendingLang?.invoke(msg.optString("lang"))
+                pendingLang = null
+            }
         }
     }
 

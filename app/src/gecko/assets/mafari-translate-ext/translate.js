@@ -152,6 +152,16 @@
     enqueue(rec);
   }
 
+  var attrRecs = Object.create(null);   // 属性名 → WeakMap(元素 → 记录)
+  function attrRecOf(el, name) {
+    var m = attrRecs[name];
+    return m ? m.get(el) : undefined;
+  }
+  function setAttrRec(el, name, rec) {
+    var m = attrRecs[name] || (attrRecs[name] = new WeakMap());
+    m.set(el, rec);
+  }
+
   function addAttrs(el) {
     if (skipElement(el)) return;
     for (var i = 0; i < ATTRS.length; i++) {
@@ -160,11 +170,11 @@
       var raw = el.getAttribute(name);
       var s = split(raw);
       if (!translatable(s.core)) continue;
-      // 属性单元按「元素 + 属性名」去重
-      var key = '__mafariTr_' + name;
-      if (el[key]) continue;
+      // 属性单元按「元素 + 属性名」去重。记录放在脚本自己的 WeakMap 里，不再往页面元素上写 __mafariTr_* 之类的自有属性
+      // （它们能被 for...in / Object.keys 枚举到，既是识别特征，也会被页面脚本当成普通字段读到）
+      if (attrRecOf(el, name)) continue;
       var rec = { kind: 'attr', node: el, attr: name, orig: raw, shown: raw, lead: s.lead, core: s.core, trail: s.trail, tr: null, skip: false };
-      el[key] = rec;
+      setAttrRec(el, name, rec);
       recs.push(rec);
       enqueue(rec);
     }
@@ -320,7 +330,7 @@
       if (r.nodeType === 1 && r.hasAttribute) {
         // 属性变化：重新登记
         for (var k = 0; k < ATTRS.length; k++) {
-          var rec = r['__mafariTr_' + ATTRS[k]];
+          var rec = attrRecOf(r, ATTRS[k]);
           if (rec && r.getAttribute(ATTRS[k]) !== rec.shown && r.getAttribute(ATTRS[k]) !== rec.orig) {
             rec.orig = r.getAttribute(ATTRS[k]); rec.shown = rec.orig;
             var s = split(rec.orig); rec.lead = s.lead; rec.core = s.core; rec.trail = s.trail;
@@ -437,16 +447,47 @@
     return { phase: phase, total: recs.length, done: done, target: target, err: errInfo };
   }
 
-  function attachWebView() {
+  // bridge：原生传进来的消息桥（页面世界里的 MafariTr 在 document-start 就被取走并删除，见 mafari_vault.js；
+  // 之后只能由原生在翻译开始时把它交给本脚本）。不传时退回 window.MafariTr（旧 WebView / 没装保险库的路径）。
+  function attachWebView(bridge) {
+    var held = bridge || null;
     transport = function (msg) {
-      var b = window.MafariTr;
+      var b = held || window.MafariTr;
       if (!b) return;
       if (typeof b.postMessage === 'function') b.postMessage(JSON.stringify(msg));
       else if (typeof b.post === 'function') b.post(JSON.stringify(msg));
     };
   }
 
+  /** 粗略识别页面主语言：先按文字系统判断，拉丁字母再参考页面声明。识别不出返回 '' */
+  function detectLang() {
+    var text = '';
+    try { text = (document.body.innerText || '').slice(0, 4000); } catch (e) {}
+    var meta = document.querySelector('meta[http-equiv="content-language" i]');
+    var declared = String(document.documentElement.lang || (meta && meta.content) || '').toLowerCase();
+    function count(re) { var m = text.match(re); return m ? m.length : 0; }
+    var kana = count(/[\u3040-\u30ff]/g), hangul = count(/[\uac00-\ud7af]/g), han = count(/[\u4e00-\u9fff]/g);
+    var cyr = count(/[\u0400-\u04ff]/g), arab = count(/[\u0600-\u06ff]/g), thai = count(/[\u0e00-\u0e7f]/g);
+    var latin = count(/[A-Za-z\u00c0-\u024f]/g);
+    // 拉丁文按单词折算（约 5 个字母一个词），避免中文页里的英文术语压过正文
+    var total = kana + hangul + han + cyr + arab + thai + latin / 4;
+    if (total < 20) return '';
+    if (kana > total * 0.08) return 'ja';
+    if (hangul > total * 0.3) return 'ko';
+    if (han > total * 0.3) {
+      var trad = count(/[這個們來時為說國會過對還後與開裡麼]/g), simp = count(/[这个们来时为说国会过对还后与开里么]/g);
+      return trad > simp || (!simp && /hant|tw|hk|mo/.test(declared)) ? 'zh-TW' : 'zh-CN';
+    }
+    if (cyr > total * 0.3) return 'ru';
+    if (arab > total * 0.3) return 'ar';
+    if (thai > total * 0.3) return 'th';
+    var short2 = declared.split(/[-_]/)[0];
+    if (/^(en|fr|de|es|pt|it|vi|id|tr)$/.test(short2)) return short2;
+    return count(/\b(the|and|of|to|is)\b/gi) > 8 ? 'en' : '';
+  }
+
   window.__mafariTr = {
+    lang: detectLang,
     v: VERSION,
     start: start,
     retry: retry,
@@ -478,6 +519,7 @@
         if (!m || typeof m !== 'object') return;
         everConnected = true;
         if (m.t === 'start') start({ target: m.target });
+        else if (m.t === 'detect') port.postMessage({ t: 'lang', lang: detectLang() });
         else if (m.t === 'retry') retry();
         else if (m.t === 'original') showOriginal();
         else if (m.t === 'translation') showTranslation();

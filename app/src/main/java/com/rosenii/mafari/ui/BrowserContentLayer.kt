@@ -95,7 +95,7 @@ internal fun BrowserUiState.BrowserContentLayer(
             StatusLink(tab, settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty(), settings.blurEnabled)
             AdaptiveImmersive(
                 tab,
-                settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE && !tab.isGecko && !barLayout.reservesTop,
+                settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE && !barLayout.reservesTop,
             )
         }
         Box(

@@ -642,9 +642,9 @@ fun BrowserScreen(
     // 缩小时与默认导航栏样式的「沉浸浏览」一致：顶部状态栏留白随滑动收起，网页铺到屏幕顶，上滑展开后恢复
     val immersiveScrolled = barHidden || (barLayout.style.splitPills && ui.barCompact && tab.url.isNotEmpty())
     // 「沉浸式浏览体验」只管 WebView 标签；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
-    val immersive = tab.isGecko || settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
+    val immersive = settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
     // 网页自适应：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
-    val adaptive = !tab.isGecko && settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE &&
+    val adaptive = settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE &&
         !barLayout.reservesTop && tab.url.isNotEmpty()
     // 网页态状态栏背景（渐进模糊带）生效的条件：仅 WebView、非顶部停靠栏样式（停靠栏自己的底板已铺到状态栏下）
     val statusBandActive = immersive && webGlassAvailable && settings.blurEnabled && !barLayout.reservesTop
@@ -734,14 +734,14 @@ fun BrowserScreen(
     // 弹簧会过冲到负值，padding 不允许负数
     // Gecko：留白随底栏收起而变化会让 GeckoView 在滑动途中逐帧重新布局 / 调整视口（掉帧主因），
     // 默认固定为状态栏高度；「Gecko 调试 → 状态栏留白随滚动收起」打开后才恢复动画。
-    val fixedContentTop = tab.isGecko && !GeckoDebug.nativeImmersive
+    val fixedContentTop = tab.isGecko && !immersive && !adaptive
     // 只在布局阶段读取动画值（见 TopInset.kt）：滚动收起 / 回落的每一帧不再触发整个 BrowserScreen 重组
     val contentTopPx: androidx.compose.ui.unit.Density.() -> Int = {
         if (fixedContentTop) topReserved.roundToPx() else if (statusLinked) topInsetTarget.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
     }
     // Gecko 原生沉浸（仅网页状态；主页仍按普通留白排版）：GeckoView 占满内容区、尺寸恒定，
     // 状态栏留白用 offset 平移出来（只改位置、不触发 Gecko 重新布局），并把被推出屏幕的高度告诉 Gecko。
-    val nativeInset = tab.isGecko && GeckoDebug.nativeImmersive && tab.url.isNotEmpty()
+    val nativeInset = tab.isGecko && immersive && tab.url.isNotEmpty()
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Gecko 原生沉浸的「最大可收起高度」：状态栏 + 停靠在顶部的栏
     val statusBarPx = with(density) { topReserved.roundToPx() }
@@ -1281,6 +1281,8 @@ fun BrowserScreen(
     entry<AppRoute.Bookshelf>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.Bookshelf) }
     entry<AppRoute.Reader>(swipeDismiss = swipeDismiss) { route -> nav.SubPage(route) }
     entry<AppRoute.WebToolsPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.WebToolsPage) }
+    entry<AppRoute.WebTranslatePage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.WebTranslatePage) }
+    entry<AppRoute.ReadAloudPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.ReadAloudPage) }
     entry<AppRoute.AdBlockPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.AdBlockPage) }
     entry<AppRoute.MediaSniffPage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.MediaSniffPage) }
     entry<AppRoute.PlayerGesturePage>(swipeDismiss = swipeDismiss) { nav.SubPage(AppRoute.PlayerGesturePage) }

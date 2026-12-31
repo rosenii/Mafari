@@ -42,6 +42,10 @@ object TranslateMode {
     fun startScript(js: String, target: String): String =
         "$js\n;(function(){var t=window.__mafariTr;t.attachWebView();return t.start({target:${quote(target)}});})();"
 
+    /** 只识别页面语言（未在翻译时用），用完删掉全局 */
+    fun langScript(js: String): String =
+        "$js\n;(function(){var l='';try{l=window.__mafariTr.lang();}catch(e){}try{delete window.__mafariTr;}catch(e){}return l;})();"
+
     /** 注入并重试失败的批次 */
     fun retryScript(js: String): String =
         "$js\n;(function(){var t=window.__mafariTr;t.attachWebView();return t.retry();})();"

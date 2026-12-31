@@ -174,8 +174,16 @@ private fun BrowserNav.SubPageContent(route: AppRoute) {
                 settings = settings,
                 state = state,
                 onBack = { popPage() },
+                onOpenTranslate = { pushPage(AppRoute.WebTranslatePage) },
+                onOpenReading = { pushPage(AppRoute.ReadAloudPage) },
                 blurEnabled = settings.blurEnabled,
             )
+        }
+        AppRoute.WebTranslatePage -> {
+            WebTranslateScreen(settings, currentUrl = tab.url, onBack = { popPage() }, blurEnabled = settings.blurEnabled)
+        }
+        AppRoute.ReadAloudPage -> {
+            ReadAloudScreen(settings, onBack = { popPage() }, blurEnabled = settings.blurEnabled)
         }
         AppRoute.AdBlockPage -> {
             AdBlockScreen(

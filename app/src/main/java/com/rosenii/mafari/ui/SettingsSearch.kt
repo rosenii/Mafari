@@ -190,8 +190,7 @@ internal fun buildSettingsIndex(
     row("导航栏样式")
     row("手势指引")
     row("同站链接新标签页打开")
-    row("沉浸式浏览体验", !gecko)
-    row("原生沉浸", gecko)
+    row("沉浸式浏览体验")
 
     tab = SETTINGS_TAB_BROWSING
     group = tr("浏览")
@@ -263,7 +262,7 @@ internal fun buildSettingsIndex(
         "默认倍速", "左侧长按 / 双击倍速", "右侧长按 / 双击倍速", "水平滑动灵敏度", "垂直滑动灵敏度",
     )
     row("网页相关")
-    sub("网页相关", actions.webTools, "网络请求", "网站设定", "网页调试面板", "USB 远程调试")
+    sub("网页相关", actions.webTools, "网页翻译", "自动翻译", "一律翻译", "一律不翻译", "始终翻译", "翻译源", "阅读与朗读", "翻页方式", "朗读引擎", "默认朗读速度", "网络请求", "网站设定", "网页调试面板", "USB 远程调试")
     row("实验性与调试", gecko)
     sub(
         "实验性与调试", actions.geckoDebug,

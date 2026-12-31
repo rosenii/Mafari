@@ -24,6 +24,7 @@ import com.rosenii.mafari.engine.EngineSupport
 import com.rosenii.mafari.engine.gecko.GeckoPrefs
 import com.rosenii.mafari.translate.TranslateConfig
 import com.rosenii.mafari.translate.TranslateLangs
+import com.rosenii.mafari.translate.TranslateRules
 import com.rosenii.mafari.translate.TranslateSourceId
 import com.rosenii.mafari.ui.UpdateChannel
 import com.rosenii.mafari.ui.WallpaperBlurCache
@@ -1350,11 +1351,103 @@ class AppSettings(context: Context) {
 
     fun setAlwaysTranslate(url: String, on: Boolean) {
         val key = translatePageKey(url) ?: return
+        // 勾选「始终翻译」是明确的意图：打开总开关，并把本站从「一律不翻译」里去掉
+        if (on) {
+            updateTranslateAuto(true)
+            val host = android.net.Uri.parse(key).host.orEmpty()
+            updateTranslateNeverHosts(translateNeverHosts.filterNot { TranslateRules.hostBlocked(host, setOf(it)) }.toSet())
+        }
         val next = if (on) alwaysTranslatePages + key else alwaysTranslatePages - key
         if (next == alwaysTranslatePages) return
         alwaysTranslatePages = next
         prefs.edit().putStringSet(KEY_TR_ALWAYS, next).apply()
     }
+
+    fun removeAlwaysTranslatePage(key: String) {
+        alwaysTranslatePages = alwaysTranslatePages - key
+        prefs.edit().putStringSet(KEY_TR_ALWAYS, alwaysTranslatePages).apply()
+    }
+
+    /** 自动翻译总开关：关闭后「一律翻译 / 始终翻译」都不再自动执行 */
+    var translateAuto by mutableStateOf(prefs.getBoolean("translate_auto", true))
+        private set
+    var translateAlwaysLangs by mutableStateOf(prefs.getStringSet("translate_always_langs", null)?.toSet().orEmpty())
+        private set
+    var translateNeverLangs by mutableStateOf(prefs.getStringSet("translate_never_langs", null)?.toSet().orEmpty())
+        private set
+    var translateNeverHosts by mutableStateOf(prefs.getStringSet("translate_never_hosts", null)?.toSet().orEmpty())
+        private set
+
+    fun updateTranslateAuto(on: Boolean) {
+        translateAuto = on
+        prefs.edit().putBoolean("translate_auto", on).apply()
+    }
+
+    /** 同一语言不能同时在两个名单里 */
+    fun setTranslateLang(code: String, always: Boolean, on: Boolean) {
+        translateAlwaysLangs = if (always && on) translateAlwaysLangs + code
+        else if (always || on) translateAlwaysLangs - code else translateAlwaysLangs
+        translateNeverLangs = if (!always && on) translateNeverLangs + code
+        else if (!always || on) translateNeverLangs - code else translateNeverLangs
+        prefs.edit()
+            .putStringSet("translate_always_langs", translateAlwaysLangs)
+            .putStringSet("translate_never_langs", translateNeverLangs)
+            .apply()
+    }
+
+    fun updateTranslateNeverHosts(hosts: Set<String>) {
+        translateNeverHosts = hosts
+        prefs.edit().putStringSet("translate_never_hosts", hosts).apply()
+    }
+
+    // ---- 网页阅读模式外观 ----
+
+    var webReaderFontPx by mutableIntStateOf(prefs.getInt("web_reader_font", 18).coerceIn(14, 28))
+        private set
+    var webReaderLinePct by mutableIntStateOf(prefs.getInt("web_reader_line", 180).coerceIn(130, 240))
+        private set
+    var webReaderPadding by mutableIntStateOf(prefs.getInt("web_reader_pad", 20).coerceIn(8, 40))
+        private set
+    var webReaderFont by mutableIntStateOf(prefs.getInt("web_reader_family", 0).coerceIn(0, 2))
+        private set
+    var webReaderPageMode by mutableIntStateOf(prefs.getInt("web_reader_page", 0).coerceIn(0, 2))
+        private set
+    var webReaderBackground by mutableIntStateOf(prefs.getInt("web_reader_bg", 0).coerceIn(0, 5))
+        private set
+
+    fun updateWebReader(
+        fontPx: Int = webReaderFontPx,
+        linePct: Int = webReaderLinePct,
+        padding: Int = webReaderPadding,
+        font: Int = webReaderFont,
+        pageMode: Int = webReaderPageMode,
+        background: Int = webReaderBackground,
+    ) {
+        webReaderFontPx = fontPx.coerceIn(14, 28)
+        webReaderLinePct = linePct.coerceIn(130, 240)
+        webReaderPadding = padding.coerceIn(8, 40)
+        webReaderFont = font.coerceIn(0, 2)
+        webReaderPageMode = pageMode.coerceIn(0, 2)
+        webReaderBackground = background.coerceIn(0, 5)
+        prefs.edit()
+            .putInt("web_reader_font", webReaderFontPx)
+            .putInt("web_reader_line", webReaderLinePct)
+            .putInt("web_reader_pad", webReaderPadding)
+            .putInt("web_reader_family", webReaderFont)
+            .putInt("web_reader_page", webReaderPageMode)
+            .putInt("web_reader_bg", webReaderBackground)
+            .apply()
+    }
+
+    /** 传给 mafari_reader.js enter() 的参数 */
+    fun webReaderOptions(dark: Boolean): org.json.JSONObject = org.json.JSONObject()
+        .put("dark", dark)
+        .put("fontPx", webReaderFontPx)
+        .put("lineHeight", webReaderLinePct / 100.0)
+        .put("padding", webReaderPadding)
+        .put("font", listOf("system", "serif", "mono")[webReaderFont])
+        .put("pageMode", listOf("scroll", "tap", "slide")[webReaderPageMode])
+        .put("background", listOf("auto", "white", "paper", "eye", "gray", "black")[webReaderBackground])
 
     /** 标签列表里「来自其他设备的标签页」框：长按弹窗里选「不再显示」后为 true（Firefox 账户同步页可重新打开） */
     var syncedTabsBannerHidden by mutableStateOf(prefs.getBoolean(KEY_SYNCED_TABS_HIDDEN, false))

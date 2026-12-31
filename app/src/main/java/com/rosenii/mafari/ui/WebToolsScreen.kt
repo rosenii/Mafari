@@ -65,6 +65,8 @@ internal fun WebToolsScreen(
     settings: AppSettings,
     state: BrowserState,
     onBack: () -> Unit,
+    onOpenTranslate: () -> Unit,
+    onOpenReading: () -> Unit,
     blurEnabled: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -144,6 +146,14 @@ internal fun WebToolsScreen(
                         bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                     ),
                 ) {
+                    item { SmallTitle(text = tr("翻译与阅读")) }
+                    item {
+                        ToolsGroup {
+                            ArrowPreference(title = tr("网页翻译"), summary = tr("自动翻译、语言与网站名单、翻译源"), onClick = onOpenTranslate)
+                            ArrowPreference(title = tr("阅读与朗读"), summary = tr("阅读样式、翻页、背景、朗读引擎与语速"), onClick = onOpenReading)
+                        }
+                    }
+
                     item { SmallTitle(text = tr("网络请求")) }
                     item {
                         ToolsGroup {
@@ -306,7 +316,7 @@ private fun blockableHost(input: String): String? {
 }
 
 /** 从域名或网址里取网站设定用的主机名（小写）；只接受 http(s) 网址、带点的域名 / IP 和 localhost */
-private fun siteHostOf(input: String): String? {
+internal fun siteHostOf(input: String): String? {
     val text = input.trim()
     if (text.isEmpty() || text.any { it.isWhitespace() }) return null
     val url = if ("://" in text) text else "http://$text"
@@ -316,7 +326,7 @@ private fun siteHostOf(input: String): String? {
 }
 
 @Composable
-private fun AddSiteDialog(
+internal fun AddSiteDialog(
     show: Boolean,
     backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
     onDismiss: () -> Unit,
@@ -408,7 +418,7 @@ private fun SiteRow(host: String, enabled: Boolean, onOpen: () -> Unit, onToggle
 }
 
 @Composable
-private fun ToolsGroup(content: @Composable () -> Unit) {
+internal fun ToolsGroup(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
         insideMargin = PaddingValues(0.dp),
@@ -416,7 +426,7 @@ private fun ToolsGroup(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ToolsHint(text: String) {
+internal fun ToolsHint(text: String) {
     Text(
         text = text,
         fontSize = 13.sp,

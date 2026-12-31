@@ -470,7 +470,85 @@
     };
   }
 
-  var state = { active: false, host: null, y: 0, saved: [] };
+  var state = { active: false, host: null, y: 0, saved: [], cleanup: null };
+
+  var SERIF = 'Georgia,"Times New Roman","Noto Serif CJK SC","Songti SC",serif';
+  var BACKGROUNDS = {
+    white: { base: LIGHT, bg: '#ffffff', fg: '#222222' },
+    paper: { base: LIGHT, bg: '#f5f0e6', fg: '#2e2a25' },
+    eye: { base: LIGHT, bg: '#cce8cf', fg: '#243127' },
+    gray: { base: DARK, bg: '#2b2c2f', fg: '#c9c9cc' },
+    black: { base: DARK, bg: '#000000', fg: '#b4b4ba' }
+  };
+
+  function themeOf(opts) {
+    var b = BACKGROUNDS[opts.background];
+    if (!b) return opts.dark ? DARK : LIGHT;
+    var t = {};
+    for (var k in b.base) t[k] = b.base[k];
+    t.bg = b.bg; t.fg = b.fg;
+    return t;
+  }
+
+  /** 点按翻页：点左 / 右三分之一滚动一屏，链接照常可点 */
+  function setupTap(wrap) {
+    wrap.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a')) return;
+      var w = window.innerWidth, dir = e.clientX < w / 3 ? -1 : (e.clientX > w * 2 / 3 ? 1 : 0);
+      if (dir) window.scrollBy({ top: dir * window.innerHeight * 0.88, behavior: 'smooth' });
+    });
+  }
+
+  /** 左右翻页：用 CSS 分栏把正文切成整屏页，滑动或点按两侧翻页 */
+  function setupSlide(host, root, wrap, pad, T) {
+    var index = 0, x0 = null, y0 = 0, swiped = false;
+    var label = doc.createElement('div');
+    label.style.cssText = 'position:fixed;left:0;right:0;bottom:12px;text-align:center;font:12px sans-serif;pointer-events:none;color:' + T.muted + ';';
+    root.appendChild(label);
+    function pages() { return Math.max(1, Math.round(wrap.scrollWidth / window.innerWidth)); }
+    function show() {
+      var n = pages();
+      index = Math.max(0, Math.min(index, n - 1));
+      wrap.style.transform = 'translateX(' + (-index * window.innerWidth) + 'px)';
+      label.textContent = (index + 1) + ' / ' + n;
+    }
+    function layout() {
+      // 「网页自适应」沉浸会给页面顶部让出状态栏：高度按阅读层实际起点扣减，底部才不会出屏
+      var w = window.innerWidth;
+      var top = Math.max(0, wrap.getBoundingClientRect().top + (window.pageYOffset || 0));
+      var h = window.innerHeight - (top < window.innerHeight / 4 ? top : 0);
+      host.style.setProperty('height', (window.innerHeight - Math.max(0, host.getBoundingClientRect().top + (window.pageYOffset || 0))) + 'px', 'important');
+      host.style.setProperty('overflow', 'hidden', 'important');
+      host.style.setProperty('touch-action', 'none', 'important');
+      var s = wrap.style;
+      s.maxWidth = 'none'; s.margin = '0'; s.width = w + 'px'; s.height = h + 'px';
+      s.padding = '36px ' + pad + 'px 40px';
+      s.columnWidth = (w - pad * 2) + 'px'; s.columnGap = (pad * 2) + 'px'; s.columnFill = 'auto';
+      s.transition = 'transform .22s ease-out';
+      toArray(wrap.querySelectorAll('img')).forEach(function (img) { img.style.maxHeight = (h - 100) + 'px'; });
+      show();
+    }
+    function turn(d) { index += d; show(); }
+    host.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; swiped = false; }, { passive: true });
+    host.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    host.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { swiped = true; turn(dx < 0 ? 1 : -1); }
+    });
+    wrap.addEventListener('click', function (e) {
+      if (swiped) { swiped = false; e.preventDefault(); return; }
+      if (e.target.closest && e.target.closest('a')) return;
+      if (e.clientX < window.innerWidth / 3) turn(-1);
+      else if (e.clientX > window.innerWidth * 2 / 3) turn(1);
+    });
+    window.addEventListener('resize', layout);
+    // 沉浸脚本在进入阅读模式之后才让位，稍后再排两次
+    var timers = [setTimeout(layout, 500), setTimeout(layout, 1500)];
+    state.cleanup = function () { window.removeEventListener('resize', layout); timers.forEach(clearTimeout); };
+    return layout;
+  }
 
   /** 以 important 改内联样式，并记下旧值，退出时还原 */
   function setImp(el, prop, val) {
@@ -498,8 +576,10 @@
       if (state.active) return true;
       if (!doc.body) return false;
       opts = opts || {};
-      var T = opts.dark ? DARK : LIGHT;
-      var scale = opts.fontScale > 0.5 && opts.fontScale < 3 ? opts.fontScale : 1;
+      var T = themeOf(opts);
+      var dark = T.bg === DARK.bg || opts.background === 'gray' || opts.background === 'black';
+      var fontPx = opts.fontPx >= 12 && opts.fontPx <= 40 ? opts.fontPx : 18;
+      var pad = opts.padding >= 0 && opts.padding <= 60 ? opts.padding : 20;
       var data = extract(makeStyler(T));
       if (!data) return false;
 
@@ -517,7 +597,7 @@
       hs.setProperty('min-height', '100vh', 'important');
       hs.setProperty('background', T.bg, 'important');
       hs.setProperty('color', T.fg, 'important');
-      hs.setProperty('color-scheme', opts.dark ? 'dark' : 'light', 'important');
+      hs.setProperty('color-scheme', dark ? 'dark' : 'light', 'important');
       var root = host.attachShadow ? host.attachShadow({ mode: 'closed' }) : host;
 
       var wrap = doc.createElement('div');
@@ -525,11 +605,11 @@
       ws.maxWidth = '42rem';
       ws.margin = '0 auto';
       ws.boxSizing = 'border-box';
-      ws.padding = '28px 20px 120px';
+      ws.padding = '28px ' + pad + 'px 120px';
       try { ws.paddingTop = 'calc(env(safe-area-inset-top, 0px) + 28px)'; } catch (e) {}
-      ws.fontFamily = FONT;
-      ws.fontSize = (18 * scale) + 'px';
-      ws.lineHeight = '1.8';
+      ws.fontFamily = opts.font === 'serif' ? SERIF : (opts.font === 'mono' ? MONO : FONT);
+      ws.fontSize = fontPx + 'px';
+      ws.lineHeight = String(opts.lineHeight || 1.8);
       ws.color = T.fg;
       ws.wordBreak = 'break-word';
       ws.overflowWrap = 'anywhere';
@@ -561,6 +641,9 @@
       setImp(html, 'background', T.bg);
       html.appendChild(host);
       state.host = host;
+      // 从右到左的页面分栏方向相反，保持上下滚动
+      if (opts.pageMode === 'slide' && !isRtl()) setupSlide(host, root, wrap, pad, T)();
+      else if (opts.pageMode === 'tap') setupTap(wrap);
       state.active = true;
       window.scrollTo(0, 0);
       return true;
@@ -576,6 +659,7 @@
   function exit() {
     if (!state.active) return;
     try { if (state.host && state.host.parentNode) state.host.parentNode.removeChild(state.host); } catch (e) {}
+    if (state.cleanup) { state.cleanup(); state.cleanup = null; }
     restoreStyles();
     state.host = null;
     state.active = false;
@@ -591,7 +675,7 @@
     // 听书用：优先返回阅读模式提取出的正文纯文本，提取失败再退回页面全文
     text: function () {
       try {
-        var d = extract();
+        var d = extract(function () {});
         if (d && d.article) return textOf(d.article);
       } catch (e) {}
       try { return document.body ? document.body.innerText : ''; } catch (e) { return ''; }
@@ -629,7 +713,7 @@
       port.onMessage.addListener(function (m) {
         if (!m || typeof m !== 'object') return;
         everConnected = true;
-        if (m.t === 'enter') { if (!enter({ dark: !!m.dark, fontScale: m.fontScale })) readerable = false; }
+        if (m.t === 'enter') { if (!enter(m.opts || { dark: !!m.dark })) readerable = false; }
         else if (m.t === 'exit') { exit(); }
         else if (m.t === 'text') {
           var t = '';

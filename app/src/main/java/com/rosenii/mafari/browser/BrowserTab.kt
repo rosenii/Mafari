@@ -154,6 +154,8 @@ class BrowserTab(
     /** 页面固定顶栏当前是否在（消失带 [com.rosenii.mafari.ui.StatusInsetPolicy.TOP_BAR_GONE_MS] 延迟）；为 true 时状态栏保持留白 */
     var statusKeepLatched by mutableStateOf(false)
     /** 页面加载完成、还没滑动时取到的页面顶边底色（不透明 ARGB）；页面带顶栏的状态栏条滑动后用它铺，不再实时取样网页。换页清掉 */
+    /** Gecko「网页自适应」：内容脚本回传的页面顶部底色（"r,g,b"） */
+    var safeTopColor by mutableStateOf<String?>(null)
     var statusFrozenColor by mutableStateOf<Int?>(null)
     /** 顶栏 / 底栏探测已改走页面内事件驱动脚本（见 PageBarWatcher.kt）：为 true 时原生不再轮询；不支持时为 false，退回自适应轮询 */
     internal var barWatcherActive = false
@@ -1632,6 +1634,10 @@ class BrowserTab(
 
     /** 「网页自适应」沉浸脚本：[dp] > 0 安装并对当前页面执行，0 撤销 */
     internal fun setSafeTop(dp: Float) {
+        if (isGecko) {
+            com.rosenii.mafari.engine.gecko.GeckoReader.setSafeTop(this, dp)
+            return
+        }
         val web = webViewOrNull ?: return
         if (web !== safeTopWeb) {
             safeTopWeb = web

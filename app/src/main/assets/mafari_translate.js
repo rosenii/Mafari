@@ -459,7 +459,35 @@
     };
   }
 
+  /** 粗略识别页面主语言：先按文字系统判断，拉丁字母再参考页面声明。识别不出返回 '' */
+  function detectLang() {
+    var text = '';
+    try { text = (document.body.innerText || '').slice(0, 4000); } catch (e) {}
+    var meta = document.querySelector('meta[http-equiv="content-language" i]');
+    var declared = String(document.documentElement.lang || (meta && meta.content) || '').toLowerCase();
+    function count(re) { var m = text.match(re); return m ? m.length : 0; }
+    var kana = count(/[\u3040-\u30ff]/g), hangul = count(/[\uac00-\ud7af]/g), han = count(/[\u4e00-\u9fff]/g);
+    var cyr = count(/[\u0400-\u04ff]/g), arab = count(/[\u0600-\u06ff]/g), thai = count(/[\u0e00-\u0e7f]/g);
+    var latin = count(/[A-Za-z\u00c0-\u024f]/g);
+    // 拉丁文按单词折算（约 5 个字母一个词），避免中文页里的英文术语压过正文
+    var total = kana + hangul + han + cyr + arab + thai + latin / 4;
+    if (total < 20) return '';
+    if (kana > total * 0.08) return 'ja';
+    if (hangul > total * 0.3) return 'ko';
+    if (han > total * 0.3) {
+      var trad = count(/[這個們來時為說國會過對還後與開裡麼]/g), simp = count(/[这个们来时为说国会过对还后与开里么]/g);
+      return trad > simp || (!simp && /hant|tw|hk|mo/.test(declared)) ? 'zh-TW' : 'zh-CN';
+    }
+    if (cyr > total * 0.3) return 'ru';
+    if (arab > total * 0.3) return 'ar';
+    if (thai > total * 0.3) return 'th';
+    var short2 = declared.split(/[-_]/)[0];
+    if (/^(en|fr|de|es|pt|it|vi|id|tr)$/.test(short2)) return short2;
+    return count(/\b(the|and|of|to|is)\b/gi) > 8 ? 'en' : '';
+  }
+
   window.__mafariTr = {
+    lang: detectLang,
     v: VERSION,
     start: start,
     retry: retry,
@@ -491,6 +519,7 @@
         if (!m || typeof m !== 'object') return;
         everConnected = true;
         if (m.t === 'start') start({ target: m.target });
+        else if (m.t === 'detect') port.postMessage({ t: 'lang', lang: detectLang() });
         else if (m.t === 'retry') retry();
         else if (m.t === 'original') showOriginal();
         else if (m.t === 'translation') showTranslation();

@@ -36,6 +36,36 @@ internal object GeckoReader {
     private const val EXT_URI = "resource://android/assets/mafari-reader-ext/"
     private const val NATIVE = "mafariReader"
 
+    private const val NATIVE_SAFE_TOP = "mafariSafeTop"
+
+    /** 主线程读写：「网页自适应」沉浸的状态栏高度与各标签 safe-top.js 的端口 */
+    private val safeTopDp = HashMap<BrowserTab, Float>()
+    private val safeTopPorts = HashMap<BrowserTab, WebExtension.Port>()
+
+    fun setSafeTop(tab: BrowserTab, dp: Float) {
+        safeTopDp[tab] = dp
+        safeTopPorts[tab]?.let { send(it, JSONObject().put("dp", dp.toDouble())) }
+    }
+
+    private fun safeTopDelegate(tab: BrowserTab) = object : WebExtension.MessageDelegate {
+        override fun onConnect(port: WebExtension.Port) {
+            port.setDelegate(object : WebExtension.PortDelegate {
+                override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                    val c = (message as? JSONObject)?.optString("c") ?: return
+                    main.post { tab.safeTopColor = c }
+                }
+
+                override fun onDisconnect(port: WebExtension.Port) {
+                    main.post { if (safeTopPorts[tab] === port) safeTopPorts.remove(tab) }
+                }
+            })
+            main.post {
+                safeTopPorts[tab] = port
+                send(port, JSONObject().put("dp", (safeTopDp[tab] ?: 0f).toDouble()))
+            }
+        }
+    }
+
     private val main = Handler(Looper.getMainLooper())
 
     @Volatile private var ext: WebExtension? = null
@@ -80,12 +110,15 @@ internal object GeckoReader {
         ext?.let { attach(session, tab) }
     }
 
-    fun detachSession(session: GeckoSession) { sessions.remove(session) }
+    fun detachSession(session: GeckoSession) {
+        sessions.remove(session)?.let { safeTopDp.remove(it); safeTopPorts.remove(it) }
+    }
 
     private fun attach(session: GeckoSession, tab: BrowserTab) {
         val e = ext ?: return
         runCatching {
             session.webExtensionController.setMessageDelegate(e, delegate(tab), NATIVE)
+            session.webExtensionController.setMessageDelegate(e, safeTopDelegate(tab), NATIVE_SAFE_TOP)
         }.onFailure { Diag.log("reader: attach session failed $it") }
     }
 

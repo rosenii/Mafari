@@ -34,8 +34,16 @@ internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean) {
         val before = controller.isAppearanceLightStatusBars
         onDispose { if (active) controller.isAppearanceLightStatusBars = before }
     }
+    // Gecko：颜色由内容脚本推送
+    LaunchedEffect(tab.id, tab.safeTopColor, tab.displayDark, active) {
+        if (!active || !tab.isGecko) return@LaunchedEffect
+        StatusInsetPolicy.parseColor(tab.safeTopColor)?.let { argb ->
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars =
+                androidx.core.graphics.ColorUtils.calculateLuminance(argb) > 0.45
+        }
+    }
     LaunchedEffect(tab.id, tab.url, tab.loading, tab.displayDark, active) {
-        if (!active) return@LaunchedEffect
+        if (!active || tab.isGecko) return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, view)
         // WebView 的滚动量不是可观察状态：定时看一下，只有滚动过（或刚加载的前几次）才重新取色
         var last = -1

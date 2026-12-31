@@ -32,8 +32,8 @@ object ReaderMode {
             "try{if(!(r&&r.active()))delete window.__mafariReader;}catch(e){}}})();"
 
     /** 注入并进入阅读模式：回调值 "true" 表示已进入，"false" 表示提取失败 */
-    fun enterScript(js: String, dark: Boolean): String =
-        "$js\n;window.__mafariReader ? window.__mafariReader.enter({dark:$dark}) : false;"
+    fun enterScript(js: String, options: String): String =
+        "$js\n;window.__mafariReader ? window.__mafariReader.enter($options) : false;"
 
     /** 听书：取当前页面正文纯文本（优先用阅读模式提取的正文）。evaluateJavascript 返回 JSON 字符串，需要再解一次。 */
     fun textScript(js: String): String =

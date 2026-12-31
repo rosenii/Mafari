@@ -46,13 +46,13 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 翻译源在界面上的名称（id 见 [TranslateSourceId]，顺序与 [TranslateSourceId.ALL] 一致） */
-private fun sourceName(id: String) = when (id) {
+internal fun sourceName(id: String) = when (id) {
     TranslateSourceId.GOOGLE -> tr("Google 翻译")
     TranslateSourceId.BING -> tr("微软翻译（Bing）")
     else -> tr("自定义（LibreTranslate）")
 }
 
-private fun sourceHint(id: String) = when (id) {
+internal fun sourceHint(id: String) = when (id) {
     TranslateSourceId.GOOGLE -> tr("免 Key；需要能访问 Google 的网络")
     TranslateSourceId.BING -> tr("免 Key；国内通常可直连")
     else -> tr("填写你自己的 LibreTranslate 兼容服务")
