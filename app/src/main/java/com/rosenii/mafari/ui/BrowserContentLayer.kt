@@ -94,8 +94,8 @@ internal fun BrowserUiState.BrowserContentLayer(
         key(tab.id) {
             AdaptiveImmersive(
                 tab,
-                settings.webImmersiveMode != com.rosenii.mafari.data.IMMERSIVE_OFF && !tab.isGecko && !barLayout.reservesTop,
-                settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED,
+                immersiveModeOf(tab, settings) != com.rosenii.mafari.data.IMMERSIVE_OFF && !barLayout.reservesTop,
+                immersiveModeOf(tab, settings) == com.rosenii.mafari.data.IMMERSIVE_FORCED,
             )
         }
         Box(

@@ -190,8 +190,7 @@ internal fun buildSettingsIndex(
     row("导航栏样式")
     row("手势指引")
     row("同站链接新标签页打开")
-    row("沉浸式浏览体验", !gecko)
-    row("原生沉浸", gecko)
+    row("沉浸式浏览体验")
 
     tab = SETTINGS_TAB_BROWSING
     group = tr("浏览")

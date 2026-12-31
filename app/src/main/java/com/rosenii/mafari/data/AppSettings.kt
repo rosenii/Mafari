@@ -1176,7 +1176,7 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SAME_SITE_TAB, enabled).apply()
     }
 
-    /** 沉浸式浏览体验（仅 WebView）：[IMMERSIVE_OFF] / [IMMERSIVE_ADAPTIVE] / [IMMERSIVE_FORCED]。旧版开关：开 → 强制沉浸 */
+    /** 沉浸式浏览体验（WebView；Gecko 的取值在 GeckoDebug.immersiveMode）：[IMMERSIVE_OFF] / [IMMERSIVE_ADAPTIVE] / [IMMERSIVE_FORCED]。旧版开关：开 → 强制沉浸 */
     var webImmersiveMode by mutableStateOf(
         immersiveModeFrom(
             if (prefs.contains(KEY_WEB_IMMERSIVE_MODE)) prefs.getInt(KEY_WEB_IMMERSIVE_MODE, IMMERSIVE_FORCED) else null,

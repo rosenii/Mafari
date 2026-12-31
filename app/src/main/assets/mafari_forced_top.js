@@ -52,6 +52,8 @@
         if (e.offsetWidth < innerWidth * 0.8) continue;
         var cs = getComputedStyle(e), img = cs.backgroundImage;
         if (img && img !== 'none') {
+          // 只有渐变没有底色：拿渐变的第一个颜色当底色（状态栏图标深浅按它判断）
+          if (!solid(c)) c = (img.match(/rgba?\([^)]*\)/) || [c])[0];
           var size = cs.backgroundSize === 'auto' ? '100% ' + e.offsetHeight + 'px' : cs.backgroundSize;
           return 'background-color:' + c + ';background-image:' + img + ';background-size:' + size +
             ';background-position:' + cs.backgroundPosition + ';transform:scaleY(-1);';
@@ -82,7 +84,7 @@
     if (scrollY >= 1) return;
     if (!strip) strip = document.createElement('mafari-safe-top');
     if (!strip.isConnected) document.documentElement.appendChild(strip);
-    var css = 'display:block;pointer-events:none;position:absolute;top:0;left:0;right:0;margin:0;z-index:-1;height:' + h +
+    var css = 'display:block;position:absolute;top:0;left:0;right:0;margin:0;z-index:-1;height:' + h +
       'px;' + topFill();
     if (strip.getAttribute('data-css') !== css) {
       strip.setAttribute('data-css', css);

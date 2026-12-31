@@ -42,6 +42,13 @@ internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean, forced: Boolea
         var round = 0
         while (true) {
             delay(400)
+            if (tab.isGecko) {
+                // Gecko 由页面里的 inset.js 回报颜色
+                StatusInsetPolicy.parseColor(tab.geckoStatusRgb)?.let { argb ->
+                    controller.isAppearanceLightStatusBars = androidx.core.graphics.ColorUtils.calculateLuminance(argb) > 0.45
+                }
+                continue
+            }
             val y = tab.scrollOffsetY
             if (y == last && round >= 4) continue
             last = y
@@ -54,3 +61,7 @@ internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean, forced: Boolea
         }
     }
 }
+
+/** 当前标签所用内核的「沉浸式浏览体验」取值（IMMERSIVE_*） */
+internal fun immersiveModeOf(tab: BrowserTab, settings: com.rosenii.mafari.data.AppSettings): Int =
+    if (tab.isGecko) com.rosenii.mafari.engine.gecko.GeckoDebug.immersiveMode else settings.webImmersiveMode

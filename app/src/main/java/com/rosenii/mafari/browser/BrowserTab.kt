@@ -1625,6 +1625,12 @@ class BrowserTab(
 
     /** 沉浸脚本（[forced]：强制沉浸，否则网页自适应）：[dp] > 0 安装并对当前页面执行，0 撤销 */
     internal fun setSafeTop(dp: Float, forced: Boolean) {
+        if (isGecko) {
+            safeTopDp = dp
+            safeTopForced = forced
+            geckoInsetPort?.let { sendGeckoInset(it) }
+            return
+        }
         val web = webViewOrNull ?: return
         if (web !== safeTopWeb) {
             safeTopWeb = web
@@ -1651,6 +1657,33 @@ class BrowserTab(
             }
             web.evaluateJavascript(script ?: "window.__mafariSafeTop&&window.__mafariSafeTop.off()", null)
         }.onFailure { Diag.log("safe top script failed: ${it.message}") }
+    }
+
+    /** Gecko：当前页面里沉浸脚本（内置拓展 inset.js）的端口 */
+    private var geckoInsetPort: org.mozilla.geckoview.WebExtension.Port? = null
+
+    /** Gecko 页面回报的状态栏处底色 "r,g,b"（决定状态栏图标深浅） */
+    internal var geckoStatusRgb by mutableStateOf<String?>(null)
+        private set
+
+    private fun sendGeckoInset(port: org.mozilla.geckoview.WebExtension.Port) {
+        com.rosenii.mafari.engine.gecko.GeckoReader.send(
+            port,
+            org.json.JSONObject().put("t", "inset").put("dp", safeTopDp.toDouble()).put("forced", safeTopForced),
+        )
+    }
+
+    internal fun geckoInsetHello(port: org.mozilla.geckoview.WebExtension.Port) {
+        geckoInsetPort = port
+        sendGeckoInset(port)
+    }
+
+    internal fun geckoStatusColor(port: org.mozilla.geckoview.WebExtension.Port, rgb: String) {
+        if (port === geckoInsetPort) geckoStatusRgb = rgb
+    }
+
+    internal fun geckoInsetGone(port: org.mozilla.geckoview.WebExtension.Port) {
+        if (port === geckoInsetPort) geckoInsetPort = null
     }
 
     /** 安装 / 移除桌面模式脚本（viewport 重写、platform / 触控 / 媒体查询伪装），随该标签所有导航生效 */

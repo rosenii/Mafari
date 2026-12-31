@@ -641,13 +641,15 @@ fun BrowserScreen(
     // 悬浮三段式：栏不隐藏（barHidden 恒为 false），而是缩成小胶囊（barCompact，阈值与自动隐藏一致）；
     // 缩小时与默认导航栏样式的「沉浸浏览」一致：顶部状态栏留白随滑动收起，网页铺到屏幕顶，上滑展开后恢复
     val immersiveScrolled = barHidden || (barLayout.style.splitPills && ui.barCompact && tab.url.isNotEmpty())
-    // 「沉浸式浏览体验」只管 WebView 标签；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
-    val forced = settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
-    // WebView 只有顶部停靠栏样式还走原生留白；其余见下面的 adaptive
-    val immersive = tab.isGecko || (forced && barLayout.reservesTop)
+    // 「沉浸式浏览体验」两个内核方案一致；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
+    val immersiveMode = immersiveModeOf(tab, settings)
+    val forced = immersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
+    // 只有顶部停靠栏样式还走原生留白收起；其余见下面的 adaptive
+    val immersive = forced && barLayout.reservesTop
     // 网页自适应 / 强制沉浸：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
-    val adaptive = !tab.isGecko && settings.webImmersiveMode != com.rosenii.mafari.data.IMMERSIVE_OFF &&
-        !barLayout.reservesTop && tab.url.isNotEmpty()
+    // Gecko 靠内容脚本让位，只有 http(s) 页面能注入
+    val adaptive = immersiveMode != com.rosenii.mafari.data.IMMERSIVE_OFF && !barLayout.reservesTop &&
+        tab.url.isNotEmpty() && (!tab.isGecko || tab.url.startsWith("http"))
     // 网页态状态栏背景（渐进模糊带）生效的条件：仅 WebView、非顶部停靠栏样式（停靠栏自己的底板已铺到状态栏下）
     val statusBandActive = immersive && webGlassAvailable && settings.blurEnabled && !barLayout.reservesTop
     // 固定顶栏保护：与模糊开关无关（关掉模糊时网页同样不该顶进状态栏）
@@ -731,16 +733,15 @@ fun BrowserScreen(
         label = "statusInset",
     )
     // 弹簧会过冲到负值，padding 不允许负数
-    // Gecko：留白随底栏收起而变化会让 GeckoView 在滑动途中逐帧重新布局 / 调整视口（掉帧主因），
-    // 默认固定为状态栏高度；「Gecko 调试 → 状态栏留白随滚动收起」打开后才恢复动画。
-    val fixedContentTop = tab.isGecko && !GeckoDebug.nativeImmersive
+    // Gecko：留白逐帧变化会让 GeckoView 重新布局（掉帧主因），除沉浸模式外固定为状态栏高度
+    val fixedContentTop = tab.isGecko && !adaptive && !(immersive && tab.url.isNotEmpty())
     // 只在布局阶段读取动画值（见 TopInset.kt）：滚动收起 / 回落的每一帧不再触发整个 BrowserScreen 重组
     val contentTopPx: androidx.compose.ui.unit.Density.() -> Int = {
         if (fixedContentTop) topReserved.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
     }
-    // Gecko 原生沉浸（仅网页状态；主页仍按普通留白排版）：GeckoView 占满内容区、尺寸恒定，
+    // Gecko + 顶部停靠栏的强制沉浸：原生收起（仅网页状态；主页仍按普通留白排版）：GeckoView 占满内容区、尺寸恒定，
     // 状态栏留白用 offset 平移出来（只改位置、不触发 Gecko 重新布局），并把被推出屏幕的高度告诉 Gecko。
-    val nativeInset = tab.isGecko && GeckoDebug.nativeImmersive && tab.url.isNotEmpty()
+    val nativeInset = tab.isGecko && immersive && tab.url.isNotEmpty()
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Gecko 原生沉浸的「最大可收起高度」：状态栏 + 停靠在顶部的栏
     val statusBarPx = with(density) { topReserved.roundToPx() }

@@ -27,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   内容脚本 → 原生：{ t:"state", readerable, active, url }
  *   内容脚本 → 原生：{ t:"scroll", r }（scroll-metrics.js，r = 距页面底部的设备像素，已封顶）
  *   内容脚本 → 原生：{ t:"dock", b }（scroll-metrics.js，b = 页面带固定在底部的整宽栏）
+ *   内容脚本 → 原生：{ t:"insetHello" }、{ t:"statusColor", c }（inset.js，沉浸式浏览体验）
+ *   原生 → 内容脚本：{ t:"inset", dp, forced }
  *   原生 → 内容脚本：{ t:"hi" }（握手）、{ t:"enter", dark }、{ t:"exit" }
  *
  * 注意：本文件依赖 GeckoView WebExtension 的消息 API，未在本环境编译；nightly 的签名若有变化只需改本文件。
@@ -125,6 +127,11 @@ internal object GeckoReader {
                             val b = o.optBoolean("b")
                             main.post { tab.geckoBottomBar(b) }
                         }
+                        "insetHello" -> main.post { tab.geckoInsetHello(port) }
+                        "statusColor" -> {
+                            val c = o.optString("c")
+                            main.post { tab.geckoStatusColor(port, c) }
+                        }
                         "text" -> {
                             val id = o.optString("id")
                             val text = o.optString("text")
@@ -135,7 +142,10 @@ internal object GeckoReader {
                 }
 
                 override fun onDisconnect(port: WebExtension.Port) {
-                    main.post { tab.geckoReaderGone(port) }
+                    main.post {
+                        tab.geckoReaderGone(port)
+                        tab.geckoInsetGone(port)
+                    }
                 }
             })
             // 握手：内容脚本收到任何消息即视为已连上，并回报一次当前状态
