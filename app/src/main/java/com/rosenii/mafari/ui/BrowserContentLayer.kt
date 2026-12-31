@@ -96,6 +96,7 @@ internal fun BrowserUiState.BrowserContentLayer(
             AdaptiveImmersive(
                 tab,
                 settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE && !barLayout.reservesTop,
+                forced = settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED && !barLayout.reservesTop,
             )
         }
         Box(

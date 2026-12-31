@@ -51,6 +51,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -1002,7 +1004,23 @@ fun BrowserScreen(
         if (adaptive && webGlassAvailable && settings.blurEnabled) {
             StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
         }
-        if (statusBandActive) {
+        // Gecko 强制沉浸、网页还在状态栏下面开始时：铺与网页顶边同色的纯色条。
+        // 镜像拉伸取样在 GeckoView 上会在接缝处露出一条亮线，所以这里不用
+        val geckoSolidStatus = immersive && tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty() && !topInsetCollapsed
+        if (geckoSolidStatus) {
+            val color = StatusInsetPolicy.parseColor(tab.safeTopColor)?.let { Color(it) } ?: MiuixTheme.colorScheme.surface
+            Box(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val h = contentTopPx().coerceAtLeast(0)
+                        val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                        layout(constraints.maxWidth, h) { placeable.place(0, 0) }
+                    }
+                    .fillMaxWidth()
+                    .background(color),
+            )
+        }
+        if (statusBandActive && !geckoSolidStatus) {
             val frozenColor = tab.statusFrozenColor
             if (statusLinked) {
                 // 停在顶部 / 未铺满：状态栏只显示干净的填充色，与网页无缝衔接（也保证 StatusLink 拷到的是网页原色）

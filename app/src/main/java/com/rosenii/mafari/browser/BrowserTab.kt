@@ -1633,9 +1633,9 @@ class BrowserTab(
     private var safeTopWeb: android.webkit.WebView? = null
 
     /** 「网页自适应」沉浸脚本：[dp] > 0 安装并对当前页面执行，0 撤销 */
-    internal fun setSafeTop(dp: Float) {
+    internal fun setSafeTop(dp: Float, watchColor: Boolean = false) {
         if (isGecko) {
-            com.rosenii.mafari.engine.gecko.GeckoReader.setSafeTop(this, dp)
+            com.rosenii.mafari.engine.gecko.GeckoReader.setSafeTop(this, dp, watchColor)
             return
         }
         val web = webViewOrNull ?: return

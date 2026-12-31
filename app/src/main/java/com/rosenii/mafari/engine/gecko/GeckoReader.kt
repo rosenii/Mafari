@@ -40,12 +40,19 @@ internal object GeckoReader {
 
     /** 主线程读写：「网页自适应」沉浸的状态栏高度与各标签 safe-top.js 的端口 */
     private val safeTopDp = HashMap<BrowserTab, Float>()
+    /** 不做避让、只要页面顶部颜色的标签（强制沉浸） */
+    private val safeTopWatch = HashSet<BrowserTab>()
     private val safeTopPorts = HashMap<BrowserTab, WebExtension.Port>()
 
-    fun setSafeTop(tab: BrowserTab, dp: Float) {
+    fun setSafeTop(tab: BrowserTab, dp: Float, watchColor: Boolean) {
         safeTopDp[tab] = dp
-        safeTopPorts[tab]?.let { send(it, JSONObject().put("dp", dp.toDouble())) }
+        if (watchColor) safeTopWatch.add(tab) else safeTopWatch.remove(tab)
+        safeTopPorts[tab]?.let { send(it, safeTopMessage(tab)) }
     }
+
+    private fun safeTopMessage(tab: BrowserTab) = JSONObject()
+        .put("dp", (safeTopDp[tab] ?: 0f).toDouble())
+        .put("watch", tab in safeTopWatch)
 
     private fun safeTopDelegate(tab: BrowserTab) = object : WebExtension.MessageDelegate {
         override fun onConnect(port: WebExtension.Port) {
@@ -61,7 +68,7 @@ internal object GeckoReader {
             })
             main.post {
                 safeTopPorts[tab] = port
-                send(port, JSONObject().put("dp", (safeTopDp[tab] ?: 0f).toDouble()))
+                send(port, safeTopMessage(tab))
             }
         }
     }
@@ -111,7 +118,7 @@ internal object GeckoReader {
     }
 
     fun detachSession(session: GeckoSession) {
-        sessions.remove(session)?.let { safeTopDp.remove(it); safeTopPorts.remove(it) }
+        sessions.remove(session)?.let { safeTopDp.remove(it); safeTopWatch.remove(it); safeTopPorts.remove(it) }
     }
 
     private fun attach(session: GeckoSession, tab: BrowserTab) {

@@ -56,6 +56,21 @@ private const val STRIP_DOWNSCALE = 4
 /** 填充图的行数（拉伸到状态栏高度） */
 private const val FILL_ROWS = 32
 
+/** 主色占到这个比例就用纯色填充 */
+private const val SOLID_COVERAGE = 0.6f
+
+/**
+ * 取样像素里的主色（每通道按高 4 位分桶，取最大桶的平均色）和它占的比例。
+ * 纯色顶栏 / 页面底色上的文字、图标占比小，不会被拉进状态栏。
+ */
+internal fun dominantColor(pixels: IntArray): Pair<Int, Float> {
+    val buckets = pixels.groupBy { it and 0xF0F0F0 }
+    val top = buckets.values.maxByOrNull { it.size } ?: return 0 to 0f
+    fun avg(shift: Int) = top.sumOf { (it shr shift) and 0xFF } / top.size
+    val argb = (0xFF shl 24) or (avg(16) shl 16) or (avg(8) shl 8) or avg(0)
+    return argb to top.size.toFloat() / pixels.size
+}
+
 /**
  * 把取样小条（宽 [width]，任意行数）纵向取平均成一行底色，再生成 [rows] 行的渐进模糊图：
  * 最下面一行不模糊（与网页顶边颜色一致，接缝看不出），越往上横向模糊越强，最上面一行半径为 [radius]。
@@ -137,9 +152,9 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean, blur: Boolean) {
             val window = host.context.activity()?.window ?: return
             val at = IntArray(2)
             web.getLocationInWindow(at)
-            // 加载期间跳过贴顶的页内进度条
+            // 始终跳过贴顶的细条：原生进度条盖在网页顶边，页内进度条（站内跳转）在加载完成后也会出现
             @Suppress("DEPRECATION")
-            val skip = if (tab.loading) (STATUS_SAMPLE_SKIP_CSS_PX * web.scale).roundToInt() else 1
+            val skip = (STATUS_SAMPLE_SKIP_CSS_PX * web.scale).roundToInt()
             val y = at[1] + skip
             if (web.width <= 0 || at[1] + 1 < top) return
             val strip = with(density) { StatusStripHeight.roundToPx() }.coerceAtLeast(1)
@@ -152,7 +167,14 @@ internal fun StatusLink(tab: BrowserTab, linked: Boolean, blur: Boolean) {
                         val w = bitmap.width
                         val pixels = IntArray(w * bitmap.height)
                         bitmap.getPixels(pixels, 0, w, 0, 0, w, bitmap.height)
-                        val out = progressiveStripBlur(pixels, w, FILL_ROWS, radius)
+                        val (main, coverage) = dominantColor(pixels)
+                        val out = if (coverage >= SOLID_COVERAGE) {
+                            IntArray(w * FILL_ROWS) { main }
+                        } else {
+                            progressiveStripBlur(pixels, w, FILL_ROWS, radius)
+                        }
+                        // 状态栏图标深浅跟随实际铺上去的颜色（见 AdaptiveImmersive）
+                        tab.safeTopColor = "${(main shr 16) and 0xFF},${(main shr 8) and 0xFF},${main and 0xFF}"
                         if (!out.contentEquals(lastFill[0])) {
                             lastFill[0] = out
                             tab.statusFill = Bitmap.createBitmap(out, w, FILL_ROWS, Bitmap.Config.ARGB_8888).asImageBitmap()

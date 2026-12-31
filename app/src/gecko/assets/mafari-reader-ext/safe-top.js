@@ -253,9 +253,9 @@ function apply(dp) {
     return op(document.body)||op(document.documentElement)||'';
     }catch(x){return '';}})();
   }
-  var port = null, lastColor = '';
+  var port = null, lastColor = '', watch = false;
   setInterval(function () {
-    if (!port || !window.__mafariSafeTop || document.hidden) return;
+    if (!port || !(watch || window.__mafariSafeTop) || document.hidden) return;
     var c = topColor();
     if (!c || c === lastColor) return;
     try { port.postMessage({ c: c }); lastColor = c; } catch (e) {}
@@ -266,6 +266,7 @@ function apply(dp) {
     port.onMessage.addListener(function (m) {
       connected = true;
       lastColor = '';
+      watch = !!m.watch;
       if (m.dp > 0) apply(m.dp);
       else if (window.__mafariSafeTop) window.__mafariSafeTop.off();
     });

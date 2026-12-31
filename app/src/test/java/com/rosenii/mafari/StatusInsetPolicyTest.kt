@@ -7,6 +7,7 @@ package com.rosenii.mafari
 
 import com.rosenii.mafari.data.immersiveModeFrom
 import com.rosenii.mafari.ui.StatusInsetPolicy
+import com.rosenii.mafari.ui.dominantColor
 import com.rosenii.mafari.ui.progressiveStripBlur
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,6 +111,13 @@ class StatusInsetPolicyTest {
         assertFalse(StatusInsetPolicy.atTop(false, 7, true))
         assertTrue(StatusInsetPolicy.atTop(false, 6, true))
         assertTrue(StatusInsetPolicy.atTop(false, 100, false)) // 没有页面视为在顶部
+    }
+
+    @Test fun dominantColorIgnoresThinDetails() {
+        val red = 0xFF800000.toInt()
+        val pixels = IntArray(100) { if (it < 20) -1 else red }
+        val (color, coverage) = dominantColor(pixels)
+        assertTrue(color == red && coverage > 0.79f)
     }
 
     @Test fun linkedBlurOnlyWhenEngagedAndScrolled() {
