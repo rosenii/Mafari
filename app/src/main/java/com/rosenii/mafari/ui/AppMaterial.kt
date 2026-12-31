@@ -177,6 +177,8 @@ interface AppMaterial {
         endAction: @Composable (() -> Unit)?,
         onDismissFinished: (() -> Unit)?,
         content: @Composable () -> Unit,
+        /** 头部渐进模糊用的外部滚动偏移；null 时由 sheet 按手势滚动自行累计。 */
+        scrollOffset: (() -> Float)?,
     )
 
     @Composable
@@ -475,6 +477,7 @@ open class MiuixGlassMaterialBase(private val sampling: Boolean) : AppMaterial {
         onDismissRequest: () -> Unit, show: Boolean, backdrop: Backdrop?, modifier: Modifier,
         enableWindowDim: Boolean, title: String?, startAction: @Composable (() -> Unit)?,
         endAction: @Composable (() -> Unit)?, onDismissFinished: (() -> Unit)?, content: @Composable () -> Unit,
+        scrollOffset: (() -> Float)?,
     ) {
         val shading = sampling && GlassLook.custom()
         val dark = isAppDarkTheme()
@@ -491,6 +494,7 @@ open class MiuixGlassMaterialBase(private val sampling: Boolean) : AppMaterial {
             // 上游已实现底部抽屉顶部的渐进模糊头部：内容铺满整张 sheet，头部浮在内容上，
             // 滚动时由 miuix 自己绘制渐进模糊带（不再在 AppMaterial 里重复实现）。
             progressiveBlur = true,
+            scrollOffset = scrollOffset,
             enableWindowDim = enableWindowDim,
             title = title,
             startAction = startAction,
@@ -870,6 +874,11 @@ fun AppBottomSheet(
     scrollContent: Boolean = false,
     /** 关闭内容层的离屏渐隐合成；承载 WebView 等原生 surface 时应设为 false。 */
     fadeContent: Boolean = true,
+    /**
+     * 内容会用代码滚动（scrollToItem 等）时传入实际滚动偏移（只需区分 0 / 大于 0）：
+     * 程序滚动不经过 nestedScroll，sheet 自己累计不到，头部渐进模糊就不会出现。
+     */
+    scrollOffset: (() -> Float)? = null,
     content: @Composable () -> Unit,
 ) {
     val material = currentMaterial()
@@ -891,6 +900,7 @@ fun AppBottomSheet(
             padInsets = !scrollContent,
             fadeContent = fadeContent,
         ),
+        scrollOffset = scrollOffset,
     )
 }
 

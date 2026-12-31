@@ -86,6 +86,13 @@ internal fun BrowserUiState.BrowserSheetHost(
         LaunchedEffect(activeSheet == Sheet.Tabs) {
             if (activeSheet == Sheet.Tabs) syncedTabsRefreshNow()
         }
+        // 标签列表打开时会自动定位到当前标签（程序滚动），头部模糊要按列表的真实位置判断
+        val tabsScrollOffset: () -> Float = remember(tabsListState) {
+            {
+                val scrolled = tabsListState.firstVisibleItemIndex > 0 || tabsListState.firstVisibleItemScrollOffset > 0
+                if (scrolled) 1f else 0f
+            }
+        }
 BrowserChunk {
             AppBottomSheet(
                 show = activeSheet != Sheet.None,
@@ -124,6 +131,7 @@ BrowserChunk {
                 contentHorizontalPadding = if (lastActiveSheet == Sheet.Tabs) 0.dp else top.yukonga.miuix.kmp.layout.BottomSheetDefaults.insideMargin.width,
                 // 标签列表 / 更多菜单自带滚动容器，自己把头部和导航栏高度做成内边距（铺到头部和导航栏下面再渐隐）
                 scrollContent = true,
+                scrollOffset = if (lastActiveSheet == Sheet.Tabs) tabsScrollOffset else null,
                 // 所有弹层统一采样页面模糊。卡顿的根因不在弹层自己的模糊，而在页面每帧被重复回放，
                 // 已由上方的离屏缓存 / 整页冻结解决，所以更多菜单、标签列表可以恢复模糊。
                 backdrop = if (glassAvailable && settings.blurEnabled) glassBackdrop else null,

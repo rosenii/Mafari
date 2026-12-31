@@ -235,12 +235,13 @@ object LiquidGlassMaterial : AppMaterial {
         onDismissRequest: () -> Unit, show: Boolean, backdrop: Backdrop?, modifier: Modifier,
         enableWindowDim: Boolean, title: String?, startAction: @Composable (() -> Unit)?,
         endAction: @Composable (() -> Unit)?, onDismissFinished: (() -> Unit)?, content: @Composable () -> Unit,
+        scrollOffset: (() -> Float)?,
     ) {
         val liquid = activeLiquidBackdrop(backdrop)
         if (liquid == null) {
             MiuixGlassMaterial.SheetHost(
                 onDismissRequest, show, backdrop, modifier, enableWindowDim, title, startAction, endAction,
-                onDismissFinished, content,
+                onDismissFinished, content, scrollOffset,
             )
             return
         }
@@ -260,6 +261,7 @@ object LiquidGlassMaterial : AppMaterial {
             insideMargin = DpSize.Zero,
             // 上游渐进模糊头部：内容铺满整个 sheet，拖动条 / 标题浮在上面
             progressiveBlur = true,
+            scrollOffset = scrollOffset,
             surface = {
                 val shape = if (isOverscroll) {
                     RectangleShape
