@@ -235,8 +235,8 @@ object UpdateDownload {
     }
 
     /**
-     * 用系统「打开方式」选择器打开安装包，由用户挑选处理它的应用（系统安装器、文件管理器等）。
-     * 本应用不声明「安装未知应用」权限，也不直接调用安装器：安装来源授权由用户选中的应用自己处理。
+     * 与下载页一样用系统「打开方式」打开安装包，由用户挑选处理它的应用（系统安装器、文件管理器等）。
+     * 选中系统安装器时，「安装未知应用」授权由安装器引导用户开启（清单已声明 REQUEST_INSTALL_PACKAGES）。
      */
     fun install(context: Context) {
         val uri = apkUri
@@ -249,15 +249,8 @@ object UpdateDownload {
             phase = UpdatePhase.IDLE
             return
         }
-        val view = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, APK_MIME)
-            // setClipData 返回 Unit，不能放在链式调用中间
-            clipData = android.content.ClipData.newRawUri("", uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        val chooser = Intent.createChooser(view, tr("打开方式"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        val ok = runCatching { context.startActivity(chooser) }.isSuccess
+        val intent = com.rosenii.mafari.util.openFileIntent(context, uri, "update.apk", APK_MIME)
+        val ok = runCatching { context.startActivity(intent) }.isSuccess
         if (!ok) Toast.makeText(context, tr("没有可打开安装包的应用，请在下载页打开安装包"), Toast.LENGTH_LONG).show()
     }
 }

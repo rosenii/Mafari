@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 打开下载的 APK 时系统安装器要求调用方声明；授权由安装器引导用户开启 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -27,6 +29,11 @@
 
     <!-- 包可见性：检测已安装的第三方下载器 -->
     <queries>
+        <!-- 打开下载的安装包前查询有没有应用能处理 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
         <!-- 朗读：列出系统 TTS 引擎 -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

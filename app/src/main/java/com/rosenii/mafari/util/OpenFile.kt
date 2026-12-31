@@ -20,8 +20,8 @@ internal fun isApk(name: String, mime: String?): Boolean =
     name.endsWith(".apk", ignoreCase = true) || mime?.substringBefore(';')?.trim().equals(APK_MIME, true)
 
 /**
- * 打开下载好的文件的 Intent。安装包固定弹「打开方式」选择器；
- * 其他文件交给默认应用，类型缺失时按扩展名推断。
+ * 打开下载好的文件的 Intent：统一直接 ACTION_VIEW（系统「打开方式」/ 默认应用），类型缺失时按扩展名推断。
+ * 安装包没有任何应用可打开时，退回系统选择器（createChooser）。
  */
 internal fun openFileIntent(context: Context, uri: Uri, name: String?, mime: String?): Intent {
     val fileName = name?.takeIf { '.' in it } ?: runCatching {
@@ -41,6 +41,8 @@ internal fun openFileIntent(context: Context, uri: Uri, name: String?, mime: Str
         clipData = ClipData.newRawUri("", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    val intent = if (apk) Intent.createChooser(view, tr("打开方式")) else view
+    // 清单里的 <queries> 声明了安装包的 VIEW，否则 Android 11+ 的包可见性会让这里查不到处理应用
+    val noHandler = apk && view.resolveActivity(context.packageManager) == null
+    val intent = if (noHandler) Intent.createChooser(view, tr("打开方式")) else view
     return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
 }
