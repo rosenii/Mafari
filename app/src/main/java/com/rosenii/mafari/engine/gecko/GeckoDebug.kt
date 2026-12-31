@@ -5,8 +5,6 @@
 
 package com.rosenii.mafari.engine.gecko
 
-import com.rosenii.mafari.data.IMMERSIVE_FORCED
-import com.rosenii.mafari.data.immersiveModeFrom
 import com.rosenii.mafari.engine.EngineSupport
 import com.rosenii.mafari.data.BLUR_OFF
 import com.rosenii.mafari.data.AppSettings
@@ -36,7 +34,8 @@ import androidx.compose.runtime.setValue
  * - [isolatedProcess]：Gecko 网页进程隔离（Android isolated process）。只在创建 Gecko 运行时读取，改动需重启应用。
  *   已知问题：隔离进程不允许 bindService，Java MediaCodec 解码器起不来 → 视频报「No video with supported format and MIME type found」
  *   （Mozilla bug 1810736 / 1988531）。所以默认关闭
- * - [immersiveMode]：Gecko 的「沉浸式浏览体验」，取值同 WebView 的 IMMERSIVE_*（关闭 / 网页自适应 / 强制沉浸）
+ * - [nativeImmersive]：Gecko 原生沉浸。GeckoView 尺寸固定为整个内容区，状态栏留白靠「平移 + setVerticalClipping /
+ *   setDynamicToolbarMaxHeight」实现，收起 / 展开时不再重新布局 / 调整视口；关闭则留白固定、不随滚动收起（最稳）
  * - [systemFont]：网页字体跟随系统字体。把浏览器「默认字体」从 Gecko 自带字体改成系统字体：
  *   未指定字体的网页默认用无衬线，且各语言的 sans-serif 通用族指向系统的 sans-serif（含用户在系统里换的字体）。
  *   不再屏蔽网页自己指定的字体（旧版 use_document_fonts=0 会让图标字体失效，已弃用并在启动时清掉）
@@ -53,7 +52,7 @@ object GeckoDebug {
     var profiler by mutableStateOf(false); private set
     var diagLog by mutableStateOf(false); private set
     var highRefresh by mutableStateOf(true); private set
-    var immersiveMode by mutableStateOf(IMMERSIVE_FORCED); private set
+    var nativeImmersive by mutableStateOf(true); private set
     var isolatedProcess by mutableStateOf(false); private set
     var renderBackend by mutableStateOf(RENDER_SURFACE); private set
     var systemFont by mutableStateOf(true); private set
@@ -77,11 +76,7 @@ object GeckoDebug {
         profiler = p.getBoolean("profiler", false)
         diagLog = p.getBoolean("diag", false)
         highRefresh = p.getBoolean("high_refresh", true)
-        // 旧版「原生沉浸」开关：开 → 强制沉浸
-        immersiveMode = immersiveModeFrom(
-            if (p.contains("immersive_mode")) p.getInt("immersive_mode", IMMERSIVE_FORCED) else null,
-            p.getBoolean("native_immersive", true),
-        )
+        nativeImmersive = p.getBoolean("native_immersive", true)
         isolatedProcess = p.getBoolean("isolated_process", false)
         renderBackend = if (p.getInt("render_backend", RENDER_SURFACE) == RENDER_TEXTURE) RENDER_TEXTURE else RENDER_SURFACE
         // 默认开启：从未设置过时跟随系统字体（旧版放在「Gecko 高级保护」里的同名开关不再沿用）
@@ -183,8 +178,8 @@ object GeckoDebug {
             ?.invoke(s) as? Boolean
     }.getOrNull()
 
-    fun updateImmersiveMode(v: Int) {
-        immersiveMode = v; save { putInt("immersive_mode", v) }
+    fun updateNativeImmersive(v: Boolean) {
+        nativeImmersive = v; save { putBoolean("native_immersive", v) }
     }
 
     fun updatePageZoom(v: Int) {

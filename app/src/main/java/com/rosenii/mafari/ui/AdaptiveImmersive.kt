@@ -16,15 +16,15 @@ import androidx.core.view.WindowCompat
 import com.rosenii.mafari.browser.BrowserTab
 import kotlinx.coroutines.delay
 
-/** 「网页自适应」与「强制沉浸」：给页面注入状态栏避让脚本，并按页面顶部底色切换状态栏图标深浅。 */
+/** 「网页自适应」沉浸：给页面注入状态栏避让脚本，并按页面顶部底色切换状态栏图标深浅。 */
 @Composable
-internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean, forced: Boolean) {
+internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean) {
     val density = LocalDensity.current
     val top = WindowInsets.statusBars.getTop(density)
     val dp = if (enabled) top / density.density else 0f
 
     // 文档开始脚本管后续页面；地址 / 加载状态变化时对当前页面补执行一次（脚本可重复执行）
-    LaunchedEffect(tab.id, tab.url, tab.loading, dp, forced) { tab.setSafeTop(dp, forced) }
+    LaunchedEffect(tab.id, tab.url, tab.loading, dp) { tab.setSafeTop(dp) }
 
     val view = LocalView.current
     val active = enabled && tab.url.isNotEmpty()
@@ -42,13 +42,6 @@ internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean, forced: Boolea
         var round = 0
         while (true) {
             delay(400)
-            if (tab.isGecko) {
-                // Gecko 由页面里的 inset.js 回报颜色
-                StatusInsetPolicy.parseColor(tab.geckoStatusRgb)?.let { argb ->
-                    controller.isAppearanceLightStatusBars = androidx.core.graphics.ColorUtils.calculateLuminance(argb) > 0.45
-                }
-                continue
-            }
             val y = tab.scrollOffsetY
             if (y == last && round >= 4) continue
             last = y
@@ -61,7 +54,3 @@ internal fun AdaptiveImmersive(tab: BrowserTab, enabled: Boolean, forced: Boolea
         }
     }
 }
-
-/** 当前标签所用内核的「沉浸式浏览体验」取值（IMMERSIVE_*） */
-internal fun immersiveModeOf(tab: BrowserTab, settings: com.rosenii.mafari.data.AppSettings): Int =
-    if (tab.isGecko) com.rosenii.mafari.engine.gecko.GeckoDebug.immersiveMode else settings.webImmersiveMode

@@ -192,6 +192,12 @@ internal object StatusInsetPolicy {
     fun atTop(wasAtTop: Boolean, offsetY: Int, hasPage: Boolean): Boolean =
         !hasPage || offsetY <= (if (wasAtTop) LEAVE_TOP_PX else RETURN_TOP_PX)
 
+    /**
+     * WebView 沉浸（StatusLink 接管）时是否叠渐进模糊：只有铺满模式且已离开顶部、网页真正进到状态栏下面时才叠。
+     * 停在顶部时状态栏是从屏幕上拷来的网页顶边色，这时叠模糊会把白色占位底晕进网页顶边，拷到的颜色就发白。
+     */
+    fun linkedBlur(engaged: Boolean, atTop: Boolean): Boolean = engaged && !atTop
+
     /** 是否用「拉伸取样」；否则直接采样网页 */
     fun stretched(stretchArmed: Boolean, keepStatusInset: Boolean, collapsed: Boolean): Boolean =
         (stretchArmed || keepStatusInset) && !collapsed

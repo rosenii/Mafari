@@ -308,7 +308,7 @@ internal fun BrowserTab.setupWebView() {
             // 新文档：上一页的顶栏探测结果和状态栏截图作废（否则旧的「带顶栏」会锁到新页面上）
             pageHasTopBar = false
             topBarMisses = 0
-            statusKeepLatched = false
+            if (!statusLinkOwnsLatch) statusKeepLatched = false
             topBarChecked = false
             statusFrozenColor = null
             loading = true
@@ -742,7 +742,11 @@ internal fun BrowserTab.setupWebView() {
     val pullThresholdPx = webView.context.resources.displayMetrics.xdpi / 2.54f * 4f
     var touchDownY = 0f
     var pulled = 0f
+    // StatusLink 滑动时会平移 WebView，触摸坐标随之反向偏移，形成抖动；按本次手势按下时的平移量补偿
+    var downShift = 0f
     webView.setOnTouchListener { _, event ->
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) downShift = webView.translationY
+        event.offsetLocation(0f, webView.translationY - downShift)
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 touchDownY = event.y

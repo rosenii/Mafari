@@ -140,7 +140,15 @@ class BrowserTab(
     var statusExactTop by mutableStateOf(true)
     /** 离开顶部后实测过「当前没有固定顶栏」；为 false 时状态栏留白不收起 */
     var topBarCleared by mutableStateOf(false)
+    /** 当前处于「网页铺到屏幕顶、靠平移让出状态栏」模式，见 ui/StatusLink.kt */
+    var statusLinkEngaged by mutableStateOf(false)
+    /** 铺满模式下平移量已归零（网页完全进到状态栏下面），此后才叠模糊 */
+    var statusLinkCovered by mutableStateOf(false)
 
+    /** 强制沉浸接管中：换页时不清 [statusKeepLatched]，由 StatusLink 探测后解除 */
+    var statusLinkOwnsLatch = false
+    /** 状态栏固定填充：加载完成时拷下的网页顶边一行像素 */
+    internal var statusFill by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     /** 页面底边（通常是网页自带底栏）的不透明底色 ARGB：悬浮三段式让位行用它纯色填充 */
     var bottomEdgeColor by mutableStateOf<Int?>(null)
     /** 页面固定顶栏当前是否在（消失带 [com.rosenii.mafari.ui.StatusInsetPolicy.TOP_BAR_GONE_MS] 延迟）；为 true 时状态栏保持留白 */
@@ -1620,17 +1628,10 @@ class BrowserTab(
 
     private var safeTopHandler: androidx.webkit.ScriptHandler? = null
     private var safeTopDp = 0f
-    private var safeTopForced = false
     private var safeTopWeb: android.webkit.WebView? = null
 
-    /** 沉浸脚本（[forced]：强制沉浸，否则网页自适应）：[dp] > 0 安装并对当前页面执行，0 撤销 */
-    internal fun setSafeTop(dp: Float, forced: Boolean) {
-        if (isGecko) {
-            safeTopDp = dp
-            safeTopForced = forced
-            geckoInsetPort?.let { sendGeckoInset(it) }
-            return
-        }
+    /** 「网页自适应」沉浸脚本：[dp] > 0 安装并对当前页面执行，0 撤销 */
+    internal fun setSafeTop(dp: Float) {
         val web = webViewOrNull ?: return
         if (web !== safeTopWeb) {
             safeTopWeb = web
@@ -1640,11 +1641,11 @@ class BrowserTab(
         if (dp <= 0f && safeTopDp <= 0f) return
         runCatching {
             val script = if (dp > 0f) {
-                InjectAssets.read(appContext, if (forced) "mafari_forced_top.js" else "mafari_safe_top.js")?.replace("__MAFARI_DP__", dp.toString())
+                InjectAssets.read(appContext, "mafari_safe_top.js")?.replace("__MAFARI_DP__", dp.toString())
             } else {
                 null
             }
-            if (dp != safeTopDp || forced != safeTopForced) {
+            if (dp != safeTopDp) {
                 safeTopHandler?.remove()
                 safeTopHandler = null
                 if (script != null &&
@@ -1653,37 +1654,9 @@ class BrowserTab(
                     safeTopHandler = androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, script, setOf("*"))
                 }
                 safeTopDp = dp
-                safeTopForced = forced
             }
             web.evaluateJavascript(script ?: "window.__mafariSafeTop&&window.__mafariSafeTop.off()", null)
         }.onFailure { Diag.log("safe top script failed: ${it.message}") }
-    }
-
-    /** Gecko：当前页面里沉浸脚本（内置拓展 inset.js）的端口 */
-    private var geckoInsetPort: org.mozilla.geckoview.WebExtension.Port? = null
-
-    /** Gecko 页面回报的状态栏处底色 "r,g,b"（决定状态栏图标深浅） */
-    internal var geckoStatusRgb by mutableStateOf<String?>(null)
-        private set
-
-    private fun sendGeckoInset(port: org.mozilla.geckoview.WebExtension.Port) {
-        com.rosenii.mafari.engine.gecko.GeckoReader.send(
-            port,
-            org.json.JSONObject().put("t", "inset").put("dp", safeTopDp.toDouble()).put("forced", safeTopForced),
-        )
-    }
-
-    internal fun geckoInsetHello(port: org.mozilla.geckoview.WebExtension.Port) {
-        geckoInsetPort = port
-        sendGeckoInset(port)
-    }
-
-    internal fun geckoStatusColor(port: org.mozilla.geckoview.WebExtension.Port, rgb: String) {
-        if (port === geckoInsetPort) geckoStatusRgb = rgb
-    }
-
-    internal fun geckoInsetGone(port: org.mozilla.geckoview.WebExtension.Port) {
-        if (port === geckoInsetPort) geckoInsetPort = null
     }
 
     /** 安装 / 移除桌面模式脚本（viewport 重写、platform / 触控 / 媒体查询伪装），随该标签所有导航生效 */

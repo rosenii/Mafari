@@ -7,6 +7,7 @@ package com.rosenii.mafari
 
 import com.rosenii.mafari.data.immersiveModeFrom
 import com.rosenii.mafari.ui.StatusInsetPolicy
+import com.rosenii.mafari.ui.progressiveStripBlur
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -109,6 +110,27 @@ class StatusInsetPolicyTest {
         assertFalse(StatusInsetPolicy.atTop(false, 7, true))
         assertTrue(StatusInsetPolicy.atTop(false, 6, true))
         assertTrue(StatusInsetPolicy.atTop(false, 100, false)) // 没有页面视为在顶部
+    }
+
+    @Test fun linkedBlurOnlyWhenEngagedAndScrolled() {
+        assertTrue(StatusInsetPolicy.linkedBlur(engaged = true, atTop = false))
+        assertFalse(StatusInsetPolicy.linkedBlur(engaged = true, atTop = true))
+        assertFalse(StatusInsetPolicy.linkedBlur(engaged = false, atTop = false))
+    }
+
+    @Test fun stripBlurKeepsBottomRowSharp() {
+        val red = 0xFF680000.toInt()
+        val white = 0xFFFFFFFF.toInt()
+        val strip = intArrayOf(red, red, white, red, red)
+        val out = progressiveStripBlur(strip, width = 5, rows = 4, radius = 2)
+        assertEquals(strip.toList(), out.takeLast(5))
+        assertTrue(out[2] != white)
+    }
+
+    @Test fun stripBlurKeepsSolidColor() {
+        val red = 0xFF680000.toInt()
+        val out = progressiveStripBlur(IntArray(12) { red }, width = 4, rows = 8, radius = 3)
+        assertTrue(out.all { it == red })
     }
 
     @Test fun immersiveModeMigratesOldSwitch() {

@@ -641,15 +641,11 @@ fun BrowserScreen(
     // 悬浮三段式：栏不隐藏（barHidden 恒为 false），而是缩成小胶囊（barCompact，阈值与自动隐藏一致）；
     // 缩小时与默认导航栏样式的「沉浸浏览」一致：顶部状态栏留白随滑动收起，网页铺到屏幕顶，上滑展开后恢复
     val immersiveScrolled = barHidden || (barLayout.style.splitPills && ui.barCompact && tab.url.isNotEmpty())
-    // 「沉浸式浏览体验」两个内核方案一致；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
-    val immersiveMode = immersiveModeOf(tab, settings)
-    val forced = immersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
-    // 只有顶部停靠栏样式还走原生留白收起；其余见下面的 adaptive
-    val immersive = forced && barLayout.reservesTop
-    // 网页自适应 / 强制沉浸：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
-    // Gecko 靠内容脚本让位，只有 http(s) 页面能注入
-    val adaptive = immersiveMode != com.rosenii.mafari.data.IMMERSIVE_OFF && !barLayout.reservesTop &&
-        tab.url.isNotEmpty() && (!tab.isGecko || tab.url.startsWith("http"))
+    // 「沉浸式浏览体验」只管 WebView 标签；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
+    val immersive = tab.isGecko || settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
+    // 网页自适应：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
+    val adaptive = !tab.isGecko && settings.webImmersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE &&
+        !barLayout.reservesTop && tab.url.isNotEmpty()
     // 网页态状态栏背景（渐进模糊带）生效的条件：仅 WebView、非顶部停靠栏样式（停靠栏自己的底板已铺到状态栏下）
     val statusBandActive = immersive && webGlassAvailable && settings.blurEnabled && !barLayout.reservesTop
     // 固定顶栏保护：与模糊开关无关（关掉模糊时网页同样不该顶进状态栏）
@@ -716,8 +712,11 @@ fun BrowserScreen(
     // 「拉伸取样」只在页面加载完成后的初始状态使用一次；离开顶部后（下滑唤出状态栏等）直接采样下层网页、不拉伸。
     // 页面自带固定顶栏时顶边静止，仍用拉伸
     // 顶栏停靠且页面已深入栏下：留白归零，网页铺到屏幕顶（栏的玻璃盖在网页上）
+    // WebView 沉浸由 StatusLink 接管：网页高度只在进出铺满模式时变一次，滑动中靠平移
+    val statusLinked = immersive && !tab.isGecko && !barLayout.reservesTop && tab.url.isNotEmpty()
     val topInsetTarget = when {
         adaptive -> 0.dp
+        statusLinked -> if (tab.statusLinkEngaged) 0.dp else topReserved
         topInsetCollapsed || (immersive && barLayout.reservesTop && ui.barOverlap) -> 0.dp
         else -> topReserved
     }
@@ -725,7 +724,7 @@ fun BrowserScreen(
         targetValue = topInsetTarget,
         // 非「固定在顶部」的栏：收起（网页铺满到状态栏）必须立即完成。用弹簧的话，过渡期间状态栏位置会露出一截底色，
         // 小幅度滑动时就表现成「状态栏背景冒出来」。只有回到最顶部（留白放回、拉伸层立刻盖住）才用弹簧
-        animationSpec = if ((topInsetTarget == 0.dp && !barLayout.reservesTop) || !tab.statusExactTop) {
+        animationSpec = if (statusLinked || (topInsetTarget == 0.dp && !barLayout.reservesTop) || !tab.statusExactTop) {
             snap()
         } else {
             spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
@@ -733,15 +732,16 @@ fun BrowserScreen(
         label = "statusInset",
     )
     // 弹簧会过冲到负值，padding 不允许负数
-    // Gecko：留白逐帧变化会让 GeckoView 重新布局（掉帧主因），除沉浸模式外固定为状态栏高度
-    val fixedContentTop = tab.isGecko && !adaptive && !(immersive && tab.url.isNotEmpty())
+    // Gecko：留白随底栏收起而变化会让 GeckoView 在滑动途中逐帧重新布局 / 调整视口（掉帧主因），
+    // 默认固定为状态栏高度；「Gecko 调试 → 状态栏留白随滚动收起」打开后才恢复动画。
+    val fixedContentTop = tab.isGecko && !GeckoDebug.nativeImmersive
     // 只在布局阶段读取动画值（见 TopInset.kt）：滚动收起 / 回落的每一帧不再触发整个 BrowserScreen 重组
     val contentTopPx: androidx.compose.ui.unit.Density.() -> Int = {
-        if (fixedContentTop) topReserved.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
+        if (fixedContentTop) topReserved.roundToPx() else if (statusLinked) topInsetTarget.roundToPx() else animatedTopPadding.coerceAtLeast(0.dp).roundToPx()
     }
-    // Gecko + 顶部停靠栏的强制沉浸：原生收起（仅网页状态；主页仍按普通留白排版）：GeckoView 占满内容区、尺寸恒定，
+    // Gecko 原生沉浸（仅网页状态；主页仍按普通留白排版）：GeckoView 占满内容区、尺寸恒定，
     // 状态栏留白用 offset 平移出来（只改位置、不触发 Gecko 重新布局），并把被推出屏幕的高度告诉 Gecko。
-    val nativeInset = tab.isGecko && immersive && tab.url.isNotEmpty()
+    val nativeInset = tab.isGecko && GeckoDebug.nativeImmersive && tab.url.isNotEmpty()
     val density = androidx.compose.ui.platform.LocalDensity.current
     // Gecko 原生沉浸的「最大可收起高度」：状态栏 + 停靠在顶部的栏
     val statusBarPx = with(density) { topReserved.roundToPx() }
@@ -999,13 +999,17 @@ fun BrowserScreen(
         // 只有两种形态、硬切换（无透明度动画）：加载完成未滑动（一次性，刷新前不再回来）/ 页面带固定顶栏 → 采样「拉伸的网页顶边」；
         // 其余所有时刻（上滑下滑都一样）网页铺满到状态栏，直接采样下层网页（不镜像不拉伸）的渐进模糊，半径 13。
         // 停靠在顶部的栏自己的底板已经铺到状态栏下，不叠加
-        // 强制沉浸停在顶部时不叠模糊，状态栏是网页原色；离开顶部后再叠
-        if (adaptive && webGlassAvailable && settings.blurEnabled && (!forced || !tab.statusExactTop)) {
+        if (adaptive && webGlassAvailable && settings.blurEnabled) {
             StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
         }
         if (statusBandActive) {
             val frozenColor = tab.statusFrozenColor
-            if (!topInsetCollapsed && !tab.statusExactTop && !tab.pageHasTopBar) {
+            if (statusLinked) {
+                // 停在顶部 / 未铺满：状态栏只显示干净的填充色，与网页无缝衔接（也保证 StatusLink 拷到的是网页原色）
+                if (StatusInsetPolicy.linkedBlur(tab.statusLinkCovered, tab.statusExactTop)) {
+                    StatusBarMaterialBand(backdrop = browserBackdrop, stretched = false)
+                }
+            } else if (!topInsetCollapsed && !tab.statusExactTop && !tab.pageHasTopBar) {
                 // 网页顶边已在滚动：只铺固定色，绝不拉伸取样滚动中的内容（否则图标 / 文字被拉成竖条并闪烁）
                 FrozenStatusStrip(frozenColor ?: MiuixTheme.colorScheme.surface.toArgb())
             } else {

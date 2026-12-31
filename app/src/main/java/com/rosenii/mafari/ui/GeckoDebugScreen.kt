@@ -128,6 +128,12 @@ fun GeckoDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                     item {
                         DebugGroup {
                             AppSwitchPreference(
+                                title = tr("原生沉浸"),
+                                summary = tr("网页顶部留白随滚动收起，且收起时不重新布局网页（实验）。网页异常或顶部被遮挡时请关闭，关闭后留白固定"),
+                                checked = d.nativeImmersive,
+                                onCheckedChange = { d.updateNativeImmersive(it) },
+                            )
+                            AppSwitchPreference(
                                 title = tr("默认字体使用系统字体"),
                                 summary = tr("用系统字体（含系统里换的主题字体）作为浏览器默认字体，不使用 Gecko 自带的默认字体；网页自己指定的字体不受影响。更换系统字体后重启应用生效；开启「强力抗指纹」时 Gecko 只暴露基础字体，此开关无效"),
                                 checked = d.systemFont,

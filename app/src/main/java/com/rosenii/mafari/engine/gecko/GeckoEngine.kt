@@ -285,7 +285,7 @@ class GeckoTabEngine(
      */
     fun logViewport(pageJson: String) {
         Diag.log(
-            "gecko vp: page=$pageJson native{immersiveMode=${GeckoDebug.immersiveMode} max=$immersiveMax clip=$immersiveClip bottomFull=$bottomFull " +
+            "gecko vp: page=$pageJson native{immersiveSetting=${GeckoDebug.nativeImmersive} max=$immersiveMax clip=$immersiveClip bottomFull=$bottomFull " +
                 "viewW=${view.width} viewH=${view.height} viewTransY=${view.translationY} viewTop=${view.top}}",
         )
     }
