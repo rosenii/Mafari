@@ -959,6 +959,21 @@ internal fun resolveAddressIcons(
     return AddressIcons(first)
 }
 
+/** 竖向排列放得下时（悬浮侧边）：当前可用的状态图标全部列出，不按优先级取舍。 */
+internal fun visibleAddressIcons(
+    downloadVisible: Boolean,
+    mediaVisible: Boolean,
+    translateVisible: Boolean,
+    readerVisible: Boolean,
+    scriptsRunning: Boolean,
+): List<AddressIcon> = listOfNotNull(
+    AddressIcon.Scripts.takeIf { scriptsRunning },
+    AddressIcon.Download.takeIf { downloadVisible },
+    AddressIcon.Translate.takeIf { translateVisible },
+    AddressIcon.Reader.takeIf { readerVisible },
+    AddressIcon.Media.takeIf { mediaVisible },
+)
+
 /** 地址栏内刷新图标占用的宽度已在上面；这里是左侧图标占用的宽度：每个图标 24dp + 2dp，用于底栏宽度计算。 */
 internal val AddressReaderWidth = 26.dp
 

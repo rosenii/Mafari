@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari.ui
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -68,16 +69,18 @@ private val PillHeight = PillButton * 3 + 8.dp
 private val GroupGap = 10.dp
 private val GroupHeight = OrbSize + GroupGap + PillHeight
 private val EdgeMargin = 10.dp
+/** 胶囊里每个状态图标占的高度 */
+private val StatusCell = 40.dp
 
 private enum class OrbGesture { Tap, Swipe, Cancel }
 
 /**
- * 「悬浮侧边」导航栏：排版像字母 i —— 上方玻璃圆钮（网站图标），下方胶囊（更多 / 标签页 / 返回）。
+ * 「悬浮侧边」导航栏：排版像字母 i —— 上方玻璃圆钮（网站图标），下方胶囊（状态图标 / 更多 / 标签页 / 返回）。
  *
  * - 点圆钮：展开成搜索框（进度 [expand] 由外层驱动，首页下拉呼出也走同一个值）；
  * - 长按圆钮拖动：整组上下移动（有上下边界）；
  * - 圆钮朝对侧快滑：整组换边；朝屏幕边缘滑：收进边缘，点边缘把手弹出；
- * - 首页：整组顺时针放倒、平放在底部居中 —— 左侧胶囊（更多 / 标签页 / 返回），右侧搜索圆钮（点开展开成搜索框）。
+ * - 首页：整组顺时针放倒、平放在底部居中 —— 左侧胶囊（返回 / 标签页 / 更多），右侧搜索圆钮（点开展开成搜索框）。
  */
 @Composable
 internal fun FloatingSideBar(
@@ -106,6 +109,9 @@ internal fun FloatingSideBar(
     /** 搜索框（含快捷输入）占用的高度，全屏搜索页按它让位 */
     onSearchHeight: (Int) -> Unit,
     quickChips: @Composable () -> Unit,
+    /** 网页里胶囊「更多」按钮上方的状态图标，从上到下 */
+    statusIcons: List<AddressIcon>,
+    statusIcon: @Composable (AddressIcon) -> Unit,
 ) {
     val atHome = tab.url.isEmpty()
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -149,11 +155,15 @@ internal fun FloatingSideBar(
         val liftScale by animateFloatAsState(if (lifted) 1.08f else 1f, label = "sideLift")
         val scope = rememberCoroutineScope()
 
+        // 状态图标让胶囊向上长高，下面三个按钮的位置保持不动
+        val statusHeight by animateDpAsState(StatusCell * statusIcons.size, label = "sideStatus")
+
         fun groupY(): Float {
             val base = minY + (maxY - minY) * fraction
             // 网页里的输入框唤起键盘时，整组让到键盘上方
             val imePx = ime.getBottom(density)
-            return if (imePx > 0) minOf(base, max(statusTop, h - imePx - GroupHeight.px() - margin)) else base
+            val y = if (imePx > 0) minOf(base, max(statusTop, h - imePx - GroupHeight.px() - margin)) else base
+            return max(statusTop, y - statusHeight.px())
         }
 
         @Composable
@@ -289,14 +299,22 @@ internal fun FloatingSideBar(
                 Box(
                     modifier = Modifier
                         .width(OrbSize)
-                        .height(PillHeight)
+                        .height(PillHeight + statusHeight)
                         .graphicsLayer { applyLiquidDeform(pillHighlight) }
                         .then(pillHighlight.gestureModifier),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
                     Box(Modifier.matchParentSize().glass(OrbSize / 2))
                     Box(Modifier.matchParentSize().clip(RoundedCornerShape(OrbSize / 2)).then(pillHighlight.modifier))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.padding(bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        statusIcons.forEach { icon ->
+                            key(icon) {
+                                Box(Modifier.size(PillButton, StatusCell), contentAlignment = Alignment.Center) {
+                                    // 地址栏图标是 24dp，放大到与胶囊按钮协调（点击区域随之放大）
+                                    Box(Modifier.graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }) { statusIcon(icon) }
+                                }
+                            }
+                        }
                         PressIcon(
                             icon = MiuixIcons.Symbol.More.toImageVector(),
                             description = tr("更多"),
@@ -377,18 +395,18 @@ internal fun FloatingSideBar(
                 Box(Modifier.matchParentSize().clip(RoundedCornerShape(OrbSize / 2)).then(homeHighlight.modifier))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PressIcon(
-                        icon = MiuixIcons.Symbol.More.toImageVector(),
-                        description = tr("更多"),
-                        buttonSize = PillButton,
-                        onClick = onMore,
-                    )
-                    TabIcon(count = tabCount, onClick = onTabs, onLongClick = onHome, buttonSize = PillButton, iconSize = 26.dp)
-                    PressIcon(
                         icon = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                         description = tr("后退"),
                         enabled = tab.canGoBack || tab.readerActive,
                         buttonSize = PillButton,
                         onClick = onBack,
+                    )
+                    TabIcon(count = tabCount, onClick = onTabs, onLongClick = onHome, buttonSize = PillButton, iconSize = 26.dp)
+                    PressIcon(
+                        icon = MiuixIcons.Symbol.More.toImageVector(),
+                        description = tr("更多"),
+                        buttonSize = PillButton,
+                        onClick = onMore,
                     )
                 }
             }

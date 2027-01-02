@@ -252,8 +252,45 @@ internal fun BoxScope.BrowserFloatingBar(
     }
 
     // 悬浮侧边：输入态 / 搜索页沿用上面的逻辑，栏本体换成侧边组件
+    // 地址栏状态图标（脚本 / 下载 / 翻译 / 阅读 / 嗅探）：各样式共用的状态与点击行为
+    val readerShown = tab.url.isNotEmpty() && (tab.readerable || tab.readerActive)
+    // 阅读层按当前应用主题配色：用 surface 亮度判断深浅（MiuixTheme 的取值只能在组合里读，不能放进点击回调）
+    val readerSurface = MiuixTheme.colorScheme.surface
+    val readerDark = (0.299f * readerSurface.red + 0.587f * readerSurface.green + 0.114f * readerSurface.blue) < 0.5f
+    // 媒体嗅探关了就不显示
+    val mediaCount = if (settings.mediaSniffActive && tab.url.isNotEmpty()) tab.sniffs.items.size else 0
+    val onReader: () -> Unit = { tab.toggleReader(readerDark) }
+    val onScripts: () -> Unit = { quickRunner.run(MenuAction.ScriptMenu) }
+    val onDownload: () -> Unit = {
+        addressDownload.acknowledge()
+        pushPage(AppRoute.Downloads)
+    }
+    val onTranslateToggle: () -> Unit = { tab.translate.toggleOriginal() }
+    val onMedia: () -> Unit = { ui.sniffDialogShow = true }
+
     if (style.sideDock) {
         FloatingSideBar(
+            statusIcons = visibleAddressIcons(
+                downloadVisible = addressDownload.visible,
+                mediaVisible = mediaCount > 0,
+                translateVisible = tab.translate.iconVisible,
+                readerVisible = readerShown,
+                scriptsRunning = addressScriptCount > 0,
+            ),
+            statusIcon = { icon ->
+                AddressIconButton(
+                    icon = icon,
+                    download = addressDownload,
+                    onDownload = onDownload,
+                    mediaCount = mediaCount,
+                    onMedia = onMedia,
+                    translateOriginal = tab.translate.showingOriginal,
+                    onTranslateToggle = onTranslateToggle,
+                    readerActive = tab.readerActive,
+                    onReader = onReader,
+                    onScripts = onScripts,
+                )
+            },
             settings = settings,
             tab = tab,
             haptic = haptic,
@@ -370,15 +407,11 @@ internal fun BoxScope.BrowserFloatingBar(
         val loadingIndicatorWidth = if (tab.loading) 15.dp else 0.dp
         val refreshWidth = if (shouldShowAddressRefresh(displayAddress, tab.loading, editing)) AddressRefreshWidth else 0.dp
         // 阅读模式图标（地址栏最左侧）：可进入 / 正在阅读，且有页面（主页 url 为空不显示）
-        val readerShown = tab.url.isNotEmpty() && (tab.readerable || tab.readerActive)
         // 阅读层按当前应用主题配色：用 surface 亮度判断深浅（MiuixTheme 的取值只能在组合里读，不能放进点击回调）
-        val readerSurface = MiuixTheme.colorScheme.surface
-        val readerDark = (0.299f * readerSurface.red + 0.587f * readerSurface.green + 0.114f * readerSurface.blue) < 0.5f
         // 脚本图标与阅读图标共用这一个位置（宽度相同）：阅读优先，没有阅读图标时才可能显示脚本图标
         // 优先级：下载 > 媒体 > 翻译 > 阅读 > 脚本，共用同一个位置（宽度相同）；有媒体 / 可阅读又有下载任务时并列两个图标
         val translateVisible = tab.translate.iconVisible
         // 媒体图标：媒体嗅探开着且本页嗅探到媒体才显示（关了就不显示）
-        val mediaCount = if (settings.mediaSniffActive && tab.url.isNotEmpty()) tab.sniffs.items.size else 0
         val mediaVisible = mediaCount > 0
         // 并列时（有媒体 / 可阅读，又有下载任务）占两个图标的宽度，其余最多一个
         val addressIcons = resolveAddressIcons(
@@ -727,19 +760,16 @@ internal fun BoxScope.BrowserFloatingBar(
                 },
                 readerVisible = readerShown,
                 readerActive = tab.readerActive,
-                onReader = { tab.toggleReader(readerDark) },
+                onReader = onReader,
                 scriptsRunning = addressScriptCount > 0,
-                onScripts = { quickRunner.run(MenuAction.ScriptMenu) },
+                onScripts = onScripts,
                 download = addressDownload,
-                onDownload = {
-                    addressDownload.acknowledge()
-                    pushPage(AppRoute.Downloads)
-                },
+                onDownload = onDownload,
                 translateVisible = tab.translate.iconVisible,
                 translateOriginal = tab.translate.showingOriginal,
-                onTranslateToggle = { tab.translate.toggleOriginal() },
+                onTranslateToggle = onTranslateToggle,
                 mediaCount = mediaCount,
-                onMedia = { ui.sniffDialogShow = true },
+                onMedia = onMedia,
                 searchEngine = settings.allSearchEngines.getOrNull(settings.searchIndex),
                 onEngineClick = { ui.engineMenuAnchor = it; ui.engineMenuShow = !ui.engineMenuShow },
                 onBack = { tab.goBack() },
@@ -813,19 +843,16 @@ internal fun BoxScope.BrowserFloatingBar(
             editing = editing,
             readerVisible = readerShown,
             readerActive = tab.readerActive,
-            onReader = { tab.toggleReader(readerDark) },
+            onReader = onReader,
             scriptsRunning = addressScriptCount > 0,
-            onScripts = { quickRunner.run(MenuAction.ScriptMenu) },
+            onScripts = onScripts,
             download = addressDownload,
-            onDownload = {
-                addressDownload.acknowledge()
-                pushPage(AppRoute.Downloads)
-            },
+            onDownload = onDownload,
             translateVisible = tab.translate.iconVisible,
             translateOriginal = tab.translate.showingOriginal,
-            onTranslateToggle = { tab.translate.toggleOriginal() },
+            onTranslateToggle = onTranslateToggle,
             mediaCount = mediaCount,
-            onMedia = { ui.sniffDialogShow = true },
+            onMedia = onMedia,
             searchEngine = settings.allSearchEngines.getOrNull(settings.searchIndex),
             onEngineClick = { ui.engineMenuAnchor = it; ui.engineMenuShow = !ui.engineMenuShow },
             onShare = {
