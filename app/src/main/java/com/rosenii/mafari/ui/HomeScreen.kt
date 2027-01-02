@@ -407,6 +407,132 @@ internal fun mergeHomeOrder(full: List<Int>, visible: List<Int>): List<Int> {
     return full.map { k -> if (k in visible && it.hasNext()) it.next() else k }
 }
 
+/** 首页下拉呼出搜索：[connection] 挂在外层接收嵌套滚动，[shift] 挂在内容上让它跟手下移。现代 / 经典主页共用。 */
+internal class HomePullSearch(val connection: NestedScrollConnection, val shift: Modifier)
+
+@Composable
+internal fun rememberHomePullSearch(
+    scrollState: ScrollState,
+    /** 返回 true 时不触发（拖动排序 / 编辑态） */
+    blocked: () -> Boolean,
+    onPullDown: () -> Unit,
+    onPullProgress: (Float) -> Unit,
+    onPullCancel: () -> Unit,
+): HomePullSearch {
+    val density = LocalDensity.current
+    val blockedNow by rememberUpdatedState(blocked)
+    // 下拉呼出搜索（可打断）：首页已在顶部、手指继续往下拖时，内容带阻尼跟手下移（[pull] 是累计的原始位移）；
+    // 过阈值有一次触感提示（表示「松手即呼出」）。松手：过阈值 → 展开地址栏并弹键盘；没过 → 回弹取消。
+    // 随时可以打断：没松手时往回拖，先把已拉出的距离收回去（过阈值后收回阈值以下就取消）；回弹动画播放中再次按住拖动，
+    // 立刻接管当前位置继续跟手。长按拖动排序（st.dragging）和编辑态下不触发，避免和卡片拖动冲突。
+    val pullHaptic = LocalHapticFeedback.current
+    val pullThresholdPx = with(density) { 72.dp.toPx() }
+    val pullMaxPx = with(density) { 160.dp.toPx() }
+    val pullDisarmPx = with(density) { 56.dp.toPx() }
+    val onPullDownState = rememberUpdatedState(onPullDown)
+    val onPullCancelState = rememberUpdatedState(onPullCancel)
+    val onPullProgressState = rememberUpdatedState(onPullProgress)
+    val pullScope = rememberCoroutineScope()
+    var pull by remember { mutableFloatStateOf(0f) }
+    val pullConnection = remember(scrollState, pullThresholdPx) {
+        object : NestedScrollConnection {
+            var armed = false
+            var settle: Job? = null
+
+            fun setPull(v: Float) {
+                settle?.cancel()
+                settle = null
+                pull = v
+                onPullProgressState.value((v / pullMaxPx).coerceIn(0f, 1f))
+                // 一过阈值立即进入输入态、唤起键盘，不等松手；留回差避免在阈值附近反复弹收
+                if (!armed && v >= pullThresholdPx) {
+                    armed = true
+                    pullHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onPullDownState.value()
+                } else if (armed && v < pullDisarmPx) {
+                    armed = false
+                    onPullCancelState.value()
+                }
+            }
+
+            fun settleBack() {
+                settle?.cancel()
+                val from = pull
+                if (from <= 0f) return
+                settle = pullScope.launch {
+                    animate(from, 0f, animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { v, _ ->
+                        pull = v
+                        onPullProgressState.value((v / pullMaxPx).coerceIn(0f, 1f))
+                    }
+                }
+            }
+
+            /** 松手时已过阈值：把搜索页补全滑入，动画结束后再进入输入态；期间再次拖动会取消此 Job 并接管 */
+            fun settleOpen() {
+                settle?.cancel()
+                settle = pullScope.launch {
+                    val from = pull
+                    val target = maxOf(pull, pullMaxPx)
+                    animate(
+                        from,
+                        target,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+                    ) { v, _ ->
+                        pull = v
+                        onPullProgressState.value((v / pullMaxPx).coerceIn(0f, 1f))
+                    }
+                    if (pull >= target - 0.5f) {
+                        pull = 0f
+                        onPullProgressState.value(0f)
+                    }
+                }
+            }
+
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || pull <= 0f || available.y >= 0f) return Offset.Zero
+                val next = (pull + available.y).coerceAtLeast(0f)
+                val used = next - pull
+                setPull(next)
+                return Offset(0f, used)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || blockedNow()) return Offset.Zero
+                if (available.y > 0f && scrollState.value == 0) {
+                    setPull(pull + available.y)
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (armed) {
+                    armed = false
+                    settleOpen()
+                } else {
+                    settleBack()
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            // 离开首页 / 切换标签时，不让残留的预览进度继续盖住其他页面
+            onPullProgressState.value(0f)
+        }
+    }
+
+    // 只在布局放置阶段读 pull，不触发重组
+    val shift = Modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) {
+            placeable.placeRelative(0, (pullMaxPx * (1f - exp(-pull / pullMaxPx))).roundToInt())
+        }
+    }
+    return HomePullSearch(pullConnection, shift)
+}
+
 @Composable
 internal fun StartPage(
     scrollState: ScrollState,
@@ -551,113 +677,19 @@ internal fun StartPage(
         }
     }
 
-    // 下拉呼出搜索（可打断）：首页已在顶部、手指继续往下拖时，内容带阻尼跟手下移（[pull] 是累计的原始位移）；
-    // 过阈值有一次触感提示（表示「松手即呼出」）。松手：过阈值 → 展开地址栏并弹键盘；没过 → 回弹取消。
-    // 随时可以打断：没松手时往回拖，先把已拉出的距离收回去（过阈值后收回阈值以下就取消）；回弹动画播放中再次按住拖动，
-    // 立刻接管当前位置继续跟手。长按拖动排序（st.dragging）和编辑态下不触发，避免和卡片拖动冲突。
-    val pullHaptic = LocalHapticFeedback.current
-    val pullThresholdPx = with(density) { 72.dp.toPx() }
-    val pullMaxPx = with(density) { 160.dp.toPx() }
-    val pullDisarmPx = with(density) { 56.dp.toPx() }
-    val onPullDownState = rememberUpdatedState(onPullDown)
-    val onPullCancelState = rememberUpdatedState(onPullCancel)
-    val onPullProgressState = rememberUpdatedState(onPullProgress)
-    val pullScope = rememberCoroutineScope()
-    var pull by remember { mutableFloatStateOf(0f) }
-    val pullConnection = remember(scrollState, pullThresholdPx) {
-        object : NestedScrollConnection {
-            var armed = false
-            var settle: Job? = null
-
-            fun setPull(v: Float) {
-                settle?.cancel()
-                settle = null
-                pull = v
-                onPullProgressState.value((v / pullMaxPx).coerceIn(0f, 1f))
-                // 一过阈值立即进入输入态、唤起键盘，不等松手；留回差避免在阈值附近反复弹收
-                if (!armed && v >= pullThresholdPx) {
-                    armed = true
-                    pullHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onPullDownState.value()
-                } else if (armed && v < pullDisarmPx) {
-                    armed = false
-                    onPullCancelState.value()
-                }
-            }
-
-            fun settleBack() {
-                settle?.cancel()
-                val from = pull
-                if (from <= 0f) return
-                settle = pullScope.launch {
-                    animate(from, 0f, animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { v, _ ->
-                        pull = v
-                        onPullProgressState.value((v / pullMaxPx).coerceIn(0f, 1f))
-                    }
-                }
-            }
-
-            /** 松手时已过阈值：把搜索页补全滑入，动画结束后再进入输入态；期间再次拖动会取消此 Job 并接管 */
-            fun settleOpen() {
-                settle?.cancel()
-                settle = pullScope.launch {
-                    val from = pull
-                    val target = maxOf(pull, pullMaxPx)
-                    animate(
-                        from,
-                        target,
-                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
-                    ) { v, _ ->
-                        pull = v
-                        onPullProgressState.value((v / pullMaxPx).coerceIn(0f, 1f))
-                    }
-                    if (pull >= target - 0.5f) {
-                        pull = 0f
-                        onPullProgressState.value(0f)
-                    }
-                }
-            }
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || pull <= 0f || available.y >= 0f) return Offset.Zero
-                val next = (pull + available.y).coerceAtLeast(0f)
-                val used = next - pull
-                setPull(next)
-                return Offset(0f, used)
-            }
-
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || st.dragging >= 0 || st.homeEditing) return Offset.Zero
-                if (available.y > 0f && scrollState.value == 0) {
-                    setPull(pull + available.y)
-                    return Offset(0f, available.y)
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (armed) {
-                    armed = false
-                    settleOpen()
-                } else {
-                    settleBack()
-                }
-                return Velocity.Zero
-            }
-        }
-    }
-    DisposableEffect(Unit) {
-        onDispose {
-            // 离开首页 / 切换标签时，不让残留的预览进度继续盖住其他页面
-            onPullProgressState.value(0f)
-        }
-    }
+    val pullSearch = rememberHomePullSearch(
+        scrollState = scrollState,
+        blocked = { st.dragging >= 0 || st.homeEditing },
+        onPullDown = onPullDown,
+        onPullProgress = onPullProgress,
+        onPullCancel = onPullCancel,
+    )
 
     // 根 Box 吸收空白区点击，避免穿透到下层 WebView（子项仍优先命中）
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .nestedScroll(pullConnection)
+            .nestedScroll(pullSearch.connection)
             .onGloballyPositioned {
                 st.rootTop = it.positionInWindow().y
                 st.rootHeight = it.size.height.toFloat()
@@ -669,14 +701,7 @@ internal fun StartPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // 下拉呼出搜索时内容跟手下移（阻尼：越拉越吃力）；只在布局放置阶段读 pull，不触发重组
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    layout(placeable.width, placeable.height) {
-                        val shift = (pullMaxPx * (1f - exp(-pull / pullMaxPx))).roundToInt()
-                        placeable.placeRelative(0, shift)
-                    }
-                }
+                .then(pullSearch.shift)
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
                 // 悬浮栏浮在内容上，首页要自己给栏让位；停靠栏已经把网页区域缩小了，只留普通呼吸空间（见 BarStyle.homePadding）

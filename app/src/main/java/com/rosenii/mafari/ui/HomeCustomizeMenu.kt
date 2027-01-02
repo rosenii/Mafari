@@ -54,13 +54,16 @@ internal fun HomeCustomizeButton(
     val showHide = listOf(tr("显示"), tr("隐藏"))
     val entries = listOf(
         DropdownEntry(
-            listOf(
+            listOfNotNull(
+                choice(tr("主页样式"), listOf(tr("现代"), tr("经典")), if (settings.homeClassic) 1 else 0) {
+                    settings.updateHomeClassic(it == 1)
+                },
                 choice(tr("LOGO 标识"), showHide, if (settings.homeShowLogo) 0 else 1) {
                     settings.updateHomeShowLogo(it == 0)
                 },
-                rowsChoice(tr("快捷菜单"), settings.homeQuickRows, HOME_QUICK_ROWS_MAX, settings::updateHomeQuickRows),
+                rowsChoice(tr("快捷菜单"), settings.homeQuickRows, HOME_QUICK_ROWS_MAX, settings::updateHomeQuickRows).takeIf { !settings.homeClassic },
                 rowsChoice(tr("个人收藏"), settings.homeFavRows, HOME_FAV_ROWS_MAX, settings::updateHomeFavRows),
-                rowsChoice(tr("书签分组"), settings.homeGroupRows, HOME_GROUP_ROWS_MAX, settings::updateHomeGroupRows),
+                rowsChoice(tr("书签分组"), settings.homeGroupRows, HOME_GROUP_ROWS_MAX, settings::updateHomeGroupRows).takeIf { !settings.homeClassic },
             ),
         ),
         DropdownEntry(

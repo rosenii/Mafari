@@ -1347,6 +1347,15 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
                     AppDropdownPreference(
+                        title = tr("主页样式"),
+                        items = listOf(tr("现代"), tr("经典")),
+                        selectedIndex = if (settings.homeClassic) 1 else 0,
+                        onSelectedIndexChange = { settings.updateHomeClassic(it == 1) },
+                        backdrop = if (glass) backdrop else null,
+                        visuals = popupVisuals,
+                        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    )
+                    AppDropdownPreference(
                         title = tr("LOGO 标识"),
                         items = listOf(tr("显示"), tr("隐藏")),
                         selectedIndex = if (settings.homeShowLogo) 0 else 1,
@@ -1355,6 +1364,7 @@ fun SettingsScreen(
                         visuals = popupVisuals,
                         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                     )
+                    if (!settings.homeClassic) {
                     AppDropdownPreference(
                         title = tr("快捷菜单"),
                         items = (1..HOME_QUICK_ROWS_MAX).map { tr("显示{0}行", it) } + tr("不显示"),
@@ -1364,6 +1374,7 @@ fun SettingsScreen(
                         visuals = popupVisuals,
                         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                     )
+                    }
                     AppDropdownPreference(
                         title = tr("个人收藏"),
                         items = (1..HOME_FAV_ROWS_MAX).map { tr("显示{0}行", it) } + tr("不显示"),
@@ -1373,6 +1384,7 @@ fun SettingsScreen(
                         visuals = popupVisuals,
                         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                     )
+                    if (!settings.homeClassic) {
                     AppDropdownPreference(
                         title = tr("书签分组"),
                         items = (1..HOME_GROUP_ROWS_MAX).map { tr("显示{0}行", it) } + tr("不显示"),
@@ -1403,6 +1415,7 @@ fun SettingsScreen(
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
+                    }
                 }
             }
 

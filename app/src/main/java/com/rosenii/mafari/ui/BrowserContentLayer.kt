@@ -236,7 +236,40 @@ internal fun BrowserUiState.BrowserContentLayer(
                     )
                 }
                 WallpaperAwareTheme(wallpaperDark) {
-                StartPage(
+                if (settings.homeClassic) {
+                    ClassicHomePage(
+                        scrollState = startScroll,
+                        wallpaper = wallpaperBitmap,
+                        wallpaperBackdrop = wallpaperBackdrop,
+                        liquidBackdrop = if (settings.liquidGlass && wallpaperBitmap != null) wallpaperLiquidBackdrop else null,
+                        blurEnabled = settings.blurEnabled,
+                        showLogo = settings.homeShowLogo,
+                        favorites = homeFavEntries.map { it.second },
+                        favRows = settings.homeFavRows,
+                        bottomPadding = homeBottomPadding,
+                        editing = favEditing,
+                        onToggleEdit = { favEditing = !favEditing },
+                        onSearch = onHomePullDown,
+                        onPullProgress = { searchPullProgress = it },
+                        onPullCancel = onHomePullCancel,
+                        onOpen = { state.openOrReuse(it, tab.incognito, fromStartPage = true) },
+                        onOpenBookmarks = { pushPage(AppRoute.Library(0)) },
+                        onRemove = { pos -> homeFavEntries.getOrNull(pos)?.let { favorites.hideFromHome(it.first) } },
+                        onMove = { from, to ->
+                            val a = homeFavEntries.getOrNull(from)?.first
+                            val b = homeFavEntries.getOrNull(to)?.first
+                            if (a != null && b != null) favorites.move(a, b)
+                        },
+                        onEdit = { pos ->
+                            editingFavIndex = homeFavEntries.getOrNull(pos)?.first ?: -1
+                            showFavEditor = editingFavIndex >= 0
+                        },
+                        onAdd = {
+                            editingFavIndex = -1
+                            showFavEditor = true
+                        },
+                    )
+                } else StartPage(
                     editMenu = {
                         HomeCustomizeButton(
                             settings = settings,

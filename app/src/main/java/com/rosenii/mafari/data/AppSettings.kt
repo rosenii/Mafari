@@ -328,6 +328,15 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_HOME_LOGO, show).apply()
     }
 
+    /** 主页样式：false 现代（默认），true 经典（只有 LOGO、搜索框、个人收藏） */
+    var homeClassic by mutableStateOf(prefs.getBoolean(KEY_HOME_CLASSIC, false))
+        private set
+
+    fun updateHomeClassic(classic: Boolean) {
+        homeClassic = classic
+        prefs.edit().putBoolean(KEY_HOME_CLASSIC, classic).apply()
+    }
+
     var homeShowPrivacy by mutableStateOf(prefs.getBoolean(KEY_HOME_PRIVACY, true))
         private set
     var homeShowRecent by mutableStateOf(prefs.getBoolean(KEY_HOME_RECENT, true))
@@ -2002,6 +2011,7 @@ class AppSettings(context: Context) {
         const val KEY_HOME_FAV = "home_show_favorites"
         const val KEY_HOME_FAV_ROWS = "home_fav_rows"
         const val KEY_HOME_FAV_GRID = "home_fav_grid"
+        const val KEY_HOME_CLASSIC = "home_classic"
         const val KEY_HOME_LOGO = "home_show_logo"
         const val KEY_HOME_PRIVACY = "home_show_privacy"
         const val KEY_HOME_RECENT = "home_show_recent"

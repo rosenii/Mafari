@@ -3007,3 +3007,5 @@ uBlock Origin 未启用	uBlock Origin disabled
 强制网页缩放	Force page zoom
 网页禁止缩放时也可以双指缩放；刷新后生效	Pinch to zoom even on pages that disable it; takes effect after reload
 网页禁止缩放时也可以双指缩放；个别网页需刷新后生效	Pinch to zoom even on pages that disable it; some pages need a reload
+主页样式	Home style
+现代	Modern

@@ -183,7 +183,7 @@ internal fun buildSettingsIndex(
 
     group = tr("布局")
     row("定制主页")
-    sub("定制主页", actions.home, "LOGO 标识", "快捷菜单", "个人收藏", "书签分组", "隐私报告", "最近浏览", "下载项")
+    sub("定制主页", actions.home, "主页样式", "LOGO 标识", "快捷菜单", "个人收藏", "书签分组", "隐私报告", "最近浏览", "下载项")
     row("网页缩放")
     row("地址栏显示")
     row("标签栏样式")
