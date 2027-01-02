@@ -63,10 +63,19 @@ const val IMMERSIVE_OFF = 0
 const val IMMERSIVE_ADAPTIVE = 1
 const val IMMERSIVE_FORCED = 2
 const val IMMERSIVE_NATIVE = 3
+/** 隐藏状态栏：网页铺到屏幕顶，状态栏（时间 / 通知图标）整个隐藏，边缘下滑临时唤出 */
+const val IMMERSIVE_HIDE_STATUS = 4
+
+/**
+ * 此刻是否真的隐藏状态栏：只在浏览主界面显示网页时生效；主页、二级页面、地址栏输入中恢复显示。
+ * 栏停靠在顶部时网页无法铺到屏幕顶，与其他沉浸模式一样不生效。
+ */
+internal fun shouldHideStatusBar(mode: Int, hasPage: Boolean, topDocked: Boolean, onBrowser: Boolean, editing: Boolean): Boolean =
+    mode == IMMERSIVE_HIDE_STATUS && hasPage && !topDocked && onBrowser && !editing
 
 /** [stored] 为 null 表示还没有新设置，按旧版开关 [legacy] 迁移 */
 internal fun immersiveModeFrom(stored: Int?, legacy: Boolean): Int =
-    stored?.coerceIn(IMMERSIVE_OFF, IMMERSIVE_NATIVE) ?: if (legacy) IMMERSIVE_FORCED else IMMERSIVE_OFF
+    stored?.coerceIn(IMMERSIVE_OFF, IMMERSIVE_HIDE_STATUS) ?: if (legacy) IMMERSIVE_FORCED else IMMERSIVE_OFF
 
 /** Gecko 内核暂时屏蔽「智能取色」（效果与 WebView 不一致）：[gecko] 时按「网页自适应」处理 */
 internal fun immersiveForEngine(mode: Int, gecko: Boolean): Int =
@@ -1263,7 +1272,7 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SAME_SITE_TAB, enabled).apply()
     }
 
-    /** 沉浸式浏览体验（仅 WebView）：[IMMERSIVE_OFF] / [IMMERSIVE_ADAPTIVE] / [IMMERSIVE_FORCED] / [IMMERSIVE_NATIVE]。旧版开关：开 → 智能取色 */
+    /** 沉浸式浏览体验（仅 WebView）：[IMMERSIVE_OFF] / [IMMERSIVE_ADAPTIVE] / [IMMERSIVE_FORCED] / [IMMERSIVE_NATIVE] / [IMMERSIVE_HIDE_STATUS]。旧版开关：开 → 智能取色 */
     var webImmersiveMode by mutableStateOf(
         immersiveModeFrom(
             if (prefs.contains(KEY_WEB_IMMERSIVE_MODE)) prefs.getInt(KEY_WEB_IMMERSIVE_MODE, IMMERSIVE_FORCED) else null,

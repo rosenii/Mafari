@@ -1047,6 +1047,7 @@ Firefox 帐户头像	Firefox account avatar
 渲染信息	Rendering info
 滚动与渲染	Scrolling & rendering
 原生沉浸	Native immersive
+隐藏状态栏	Hide status bar
 网页顶部留白随滚动收起，且收起时不重新布局网页（实验）。网页异常或顶部被遮挡时请关闭，关闭后留白固定	The blank area at the top of the page collapses as you scroll, without re-laying out the page when collapsing (experimental). Turn it off if pages misbehave or the top is covered; when off the blank area stays fixed
 默认字体使用系统字体	Use system font as default
 用系统字体（含系统里换的主题字体）作为浏览器默认字体，不使用 Gecko 自带的默认字体；网页自己指定的字体不受影响。更换系统字体后重启应用生效；开启「强力抗指纹」时 Gecko 只暴露基础字体，此开关无效	Uses the system font (including theme fonts changed in the system) as the browser's default font instead of Gecko's own default; fonts specified by pages aren't affected. Takes effect after restarting the app after changing the system font; has no effect while "Strong anti-fingerprinting" is on, since Gecko then exposes only basic fonts

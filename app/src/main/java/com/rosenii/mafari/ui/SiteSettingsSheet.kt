@@ -28,6 +28,7 @@ import com.rosenii.mafari.adblock.AdBlock
 import com.rosenii.mafari.data.AppSettings
 import com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE
 import com.rosenii.mafari.data.IMMERSIVE_FORCED
+import com.rosenii.mafari.data.IMMERSIVE_HIDE_STATUS
 import com.rosenii.mafari.data.IMMERSIVE_NATIVE
 import com.rosenii.mafari.data.IMMERSIVE_OFF
 import com.rosenii.mafari.data.immersiveForEngine
@@ -124,6 +125,7 @@ fun SiteSettingsSheet(
                         tr("网页自适应") to IMMERSIVE_ADAPTIVE,
                         tr("智能取色") to IMMERSIVE_FORCED,
                         tr("原生沉浸") to IMMERSIVE_NATIVE,
+                        tr("隐藏状态栏") to IMMERSIVE_HIDE_STATUS,
                     ).filterNot { isGecko && it.second == IMMERSIVE_FORCED },
                     default = immersiveForEngine(settings.webImmersiveMode, isGecko),
                     current = config.immersive?.let { immersiveForEngine(it, isGecko) },

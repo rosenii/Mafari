@@ -7,6 +7,7 @@ package com.rosenii.mafari
 
 import com.rosenii.mafari.data.immersiveForEngine
 import com.rosenii.mafari.data.immersiveModeFrom
+import com.rosenii.mafari.data.shouldHideStatusBar
 import com.rosenii.mafari.ui.StatusInsetPolicy
 import com.rosenii.mafari.ui.dominantColor
 import com.rosenii.mafari.ui.progressiveStripBlur
@@ -146,6 +147,19 @@ class StatusInsetPolicyTest {
         assertEquals(1, immersiveForEngine(2, gecko = true))
         assertEquals(2, immersiveForEngine(2, gecko = false))
         listOf(0, 1, 3).forEach { assertEquals(it, immersiveForEngine(it, gecko = true)) }
+    }
+
+    @Test fun hideStatusBarOnlyOnWebPage() {
+        fun hide(mode: Int = 4, hasPage: Boolean = true, topDocked: Boolean = false, onBrowser: Boolean = true, editing: Boolean = false) =
+            shouldHideStatusBar(mode, hasPage, topDocked, onBrowser, editing)
+        assertEquals(true, hide())
+        assertEquals(false, hide(mode = 3))
+        assertEquals(false, hide(hasPage = false))
+        assertEquals(false, hide(topDocked = true))
+        assertEquals(false, hide(onBrowser = false))
+        assertEquals(false, hide(editing = true))
+        assertEquals(4, immersiveModeFrom(4, legacy = false))
+        assertEquals(4, immersiveForEngine(4, gecko = true))
     }
 
     @Test fun immersiveModeMigratesOldSwitch() {

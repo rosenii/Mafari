@@ -684,8 +684,11 @@ fun BrowserScreen(
     val nativeMode = immersiveMode == com.rosenii.mafari.data.IMMERSIVE_NATIVE &&
         !barLayout.reservesTop && tab.url.isNotEmpty()
     LaunchedEffect(tab.id, tab.url, nativeMode) { tab.resetNativeImmersive() }
+    // 隐藏状态栏：网页固定铺到屏幕顶，不做取样 / 模糊 / 页面避让
+    val hideStatusMode = immersiveMode == com.rosenii.mafari.data.IMMERSIVE_HIDE_STATUS &&
+        !barLayout.reservesTop && tab.url.isNotEmpty()
     // 固定顶栏保护：与模糊开关无关（关掉模糊时网页同样不该顶进状态栏）
-    val topBarGuard = tab.url.isNotEmpty() && !barLayout.reservesTop && !adaptive && !nativeMode
+    val topBarGuard = tab.url.isNotEmpty() && !barLayout.reservesTop && !adaptive && !nativeMode && !hideStatusMode
     // 页面自己带固定顶栏时，上滑沉浸不让网页铺到状态栏下，状态栏区域保持加载完成时的填充；没有时才收起留白、让网页铺到屏幕顶
     if (topBarGuard) {
         LaunchedEffect(tab.id, tab.url) {
@@ -756,7 +759,7 @@ fun BrowserScreen(
     // WebView 沉浸由 StatusLink 接管：网页高度只在进出铺满模式时变一次，滑动中靠平移
     val statusLinked = immersive && !barLayout.reservesTop && tab.url.isNotEmpty()
     val topInsetTarget = when {
-        adaptive -> 0.dp
+        adaptive || hideStatusMode -> 0.dp
         nativeMode -> if (!tab.isGecko && tab.nativeCollapsed) 0.dp else topReserved
         statusLinked -> if (tab.statusLinkEngaged) 0.dp else topReserved
         topInsetCollapsed || (immersive && barLayout.reservesTop && ui.barOverlap) -> 0.dp
@@ -778,7 +781,7 @@ fun BrowserScreen(
     // 弹簧会过冲到负值，padding 不允许负数
     // Gecko：留白随底栏收起而变化会让 GeckoView 在滑动途中逐帧重新布局 / 调整视口（掉帧主因），
     // 默认固定为状态栏高度；「Gecko 调试 → 状态栏留白随滚动收起」打开后才恢复动画。
-    val fixedContentTop = tab.isGecko && !immersive && !adaptive && !nativeMode
+    val fixedContentTop = tab.isGecko && !immersive && !adaptive && !nativeMode && !hideStatusMode
     // 只在布局阶段读取动画值（见 TopInset.kt）：滚动收起 / 回落的每一帧不再触发整个 BrowserScreen 重组
     // Gecko 原生沉浸跟手收起：收起量只在布局阶段读取，不触发重组
     val geckoFollowing = tab.isGecko && nativeMode
@@ -944,6 +947,18 @@ fun BrowserScreen(
         LocalSettingsRailHost provides settingsRail,
     ) {
     val swipeDismiss = if (settings.swipeBack) null else NavSwipeDirection.None
+    // 放在 NavDisplay 之外：进入二级页面后主界面内容可能不再组合，仍要能把状态栏恢复出来
+    HideStatusBarEffect(
+        hide = com.rosenii.mafari.data.shouldHideStatusBar(
+            mode = immersiveMode,
+            hasPage = tab.url.isNotEmpty(),
+            topDocked = barLayout.reservesTop,
+            onBrowser = backStack.size <= 1 && !settings.onboardingPending && !onboardingReplay,
+            editing = ui.editing,
+        ),
+        videoFullscreen = customView != null || tab.geckoFullscreen,
+    )
+
     NavDisplay(
         backStack = backStack,
         modifier = Modifier.fillMaxSize(),
