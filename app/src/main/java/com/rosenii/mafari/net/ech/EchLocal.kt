@@ -67,7 +67,7 @@ object EchLocal {
         val url = request.url
         if (url.scheme != "https" || (url.port != -1 && url.port != 443)) return null
         val host = url.host?.lowercase() ?: return null
-        if (EchDns.lookup(host) == null) return null
+        if (host in EchProxy.challengeHosts || EchDns.lookup(host) == null) return null
         val target = url.buildUpon().scheme("http").encodedAuthority(host + SUFFIX).build().toString()
         val quoted = org.json.JSONObject.quote(target).replace("<", "\\u003c")
         val html = "<meta charset=utf-8><script>location.replace($quoted)</script>"
@@ -170,7 +170,7 @@ object EchLocal {
         if (!authority.endsWith(SUFFIX) || !path.startsWith("/")) return reply(output, "400 Bad Request").let { false }
         val host = authority.removeSuffix(SUFFIX)
         // 没有 ECH 的站点（比如改写到的子域名）：让 WebView 自己直连
-        if (EchDns.lookup(host) == null) return reply(output, "307 Temporary Redirect", "Location: https://$host$path\r\nCache-Control: private, max-age=60\r\n").let { false }
+        if (host in EchProxy.challengeHosts || EchDns.lookup(host) == null) return reply(output, "307 Temporary Redirect", "Location: https://$host$path\r\nCache-Control: private, max-age=60\r\n").let { false }
         if (header("Upgrade").equals("websocket", true)) return webSocket(socket, input, host, "$method $path HTTP/1.1", headers).let { false }
         if (header("Transfer-Encoding") != null) return reply(output, "411 Length Required").let { false }
 
@@ -206,7 +206,18 @@ object EchLocal {
             runCatching { request.addHeader(name, v) }
         }
         val keep = !header("Connection").equals("close", true)
-        client.newCall(request.build()).execute().use { respond(output, method, host, it, keep) }
+        var switched = false
+        client.newCall(request.build()).execute().use {
+            // 打开页面时撞上 CF 质询：记下主机，跳回真实网址改走 EchProxy
+            if (navigation && it.header("cf-mitigated") == "challenge" && EchProxy.addChallengeHost(host)) {
+                Diag.log("ech local: cf challenge, switch $host to proxy")
+                reply(output, "307 Temporary Redirect", "Location: https://$host$path\r\nCache-Control: no-store\r\n")
+                switched = true
+            } else {
+                respond(output, method, host, it, keep)
+            }
+        }
+        if (switched) return false
         // 请求体没读完（如服务器提前应答）就不能复用
         return keep && unread == 0L && (body != null || length == 0L)
     }

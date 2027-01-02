@@ -118,19 +118,47 @@ object EchProxy {
 
     /** WebView 证书错误是否来自本代理：仅「不受信任」这一种错误 + 列表内主机 + 本机 CA 签发 */
     fun accepts(context: Context, host: String, errorMask: Int, certDer: ByteArray): Boolean =
-        server != null && listMode(context) && errorMask == (1 shl SslError.SSL_UNTRUSTED) &&
-            matches(context, host.lowercase()) && EchCerts.isIssuedByUs(context, certDer)
+        server != null && errorMask == (1 shl SslError.SSL_UNTRUSTED) &&
+            decrypts(context, host.lowercase()) && EchCerts.isIssuedByUs(context, certDer)
+
+    /** 这个主机是否由本代理解密转发：列表模式看域名列表；全局模式只有遇到过 CF 质询的站点 */
+    private fun decrypts(context: Context, host: String) = when {
+        !echActive(context) -> false
+        isGlobal(context) -> host in challengeHosts
+        else -> matches(context, host)
+    }
+
+    /**
+     * 全局模式下遇到过 Cloudflare 质询的主机。本地来源 http://<域名>.localhost 过不了验证
+     * （页面脚本读到的来源对不上），这些站点改用真实网址 + 本代理。
+     */
+    @Volatile var challengeHosts: Set<String> = emptySet()
+        private set
+    @Volatile private var appContext: Context? = null
+
+    @Synchronized
+    fun addChallengeHost(host: String): Boolean {
+        val context = appContext ?: return false
+        // 代理没起来时不能切换，否则会直连并暴露明文 SNI
+        if (server == null) return false
+        challengeHosts = challengeHosts + host
+        prefs(context).edit().putStringSet("cf_hosts", challengeHosts).apply()
+        return true
+    }
 
     @Synchronized
     fun sync(context: Context) {
         val app = context.applicationContext
+        appContext = app
+        challengeHosts = prefs(app).getStringSet("cf_hosts", null)?.toSet().orEmpty()
         runCatching { EchLocal.setRunning(echActive(app) && isGlobal(app)) }
             .onFailure { Diag.log("ech local start failed: ${it.message}") }
         if (!isSupported()) return
         SecureDns.reload(app)
         val executor = ContextCompat.getMainExecutor(app)
         val needed = if (isGlobal(app)) {
-            SecureDns.active // 全局 ECH 走 EchLocal，不需要代理
+            // 全局 ECH 主要走 EchLocal；CF 质询站点要用代理，所以常开，避免切换时代理还没就绪
+            SecureDns.active || echActive(app)
         } else {
             domains(app).isNotEmpty() && (SecureDns.active || echActive(app))
         }
@@ -175,7 +203,7 @@ object EchProxy {
             val host = head[1].substringBeforeLast(':').removeSurrounding("[", "]").lowercase()
             val port = head[1].substringAfterLast(':').toInt()
             val isName = ':' !in host && host.any { it.isLetter() }
-            val listed = port == 443 && isName && listMode(context) && matches(context, host)
+            val listed = port == 443 && isName && decrypts(context, host)
             // 列表里的站点查不到 ECH 就拦截，不退回明文 SNI
             val target = if (listed) EchDns.lookup(host, required = true) ?: throw IOException("no ECH config for $host") else null
 
