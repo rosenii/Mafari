@@ -237,6 +237,13 @@ internal fun BrowserUiState.BrowserContentLayer(
                 }
                 WallpaperAwareTheme(wallpaperDark) {
                 StartPage(
+                    editMenu = {
+                        HomeCustomizeButton(
+                            settings = settings,
+                            liquid = if (settings.liquidGlass && wallpaperBitmap != null) wallpaperLiquidBackdrop else null,
+                            backdrop = if (settings.blurEnabled && wallpaperBitmap != null) wallpaperBackdrop else null,
+                        )
+                    },
                     scrollState = startScroll,
                     wallpaper = wallpaperBitmap,
                     wallpaperBackdrop = wallpaperBackdrop,

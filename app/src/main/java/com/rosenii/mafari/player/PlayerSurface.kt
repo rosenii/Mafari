@@ -102,7 +102,7 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.FullScreen
 import top.yukonga.miuix.kmp.icon.symbol.Link
@@ -589,7 +589,7 @@ internal fun PlayerSurface(
 
                     // ---- 左上：✕ 关闭（全屏时 ‹ 退出全屏） ----
                     PlayerGlassButton(36.dp, backdrop, modifier = Modifier.align(Alignment.TopStart), onClick = { if (fullscreen) onToggleFullscreen() else onClose() }) {
-                        GlassGlyph(if (fullscreen) MiuixIcons.Symbol.ChevronBackward.toImageVector() else MiuixIcons.Symbol.Close1.toImageVector(), 22.dp)
+                        GlassGlyph(if (fullscreen) MiuixIcons.Symbol.ChevronBackward.toImageVector() else MiuixIcons.Symbol.Close.toImageVector(), 22.dp)
                     }
 
                     // ---- 右上：（全屏时）投屏 + 更多。全屏下投屏钮独立放在「更多」左侧，菜单里不再重复 ----

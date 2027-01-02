@@ -5,7 +5,7 @@
 
 package com.rosenii.mafari.browser
 
-import top.yukonga.miuix.kmp.icon.symbol.Close2
+import top.yukonga.miuix.kmp.icon.symbol.Power
 import com.rosenii.mafari.i18n.tr
 
 import com.rosenii.mafari.data.Favorite
@@ -20,7 +20,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Translate
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
@@ -30,7 +30,7 @@ import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Earphones
 import top.yukonga.miuix.kmp.icon.symbol.Copy
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.PrivacyLab
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -55,7 +55,7 @@ enum class MenuAction(
     External("external", tr("外部打开"), MiuixIcons.Symbol.Link.toImageVector()),
     AddToDesktop("send_to_desktop", tr("添加到桌面"), AppIcons.AddToDesktop),
     Settings("settings", tr("设置"), MiuixIcons.Symbol.Settings.toImageVector()),
-    Home("home", tr("主页"), MiuixIcons.Symbol.HomeScreen.toImageVector()),
+    Home("home", tr("主页"), MiuixIcons.Symbol.HomeFill.toImageVector()),
     Downloads("downloads", tr("下载"), MiuixIcons.Symbol.Download.toImageVector()),
     Scan("scan", tr("扫一扫"), AppIcons.Scan),
     GeckoExtensions("gecko_extensions", tr("拓展"), AppIcons.Puzzle),
@@ -71,7 +71,7 @@ enum class MenuAction(
 
     /** 网络请求（两个内核）：以弹窗列出本页发出的请求域名，一键屏蔽 / 放行 */
     Requests("requests", tr("网络请求"), AppIcons.Globe),
-    CloseTab("close", tr("关闭标签"), MiuixIcons.Symbol.Close1.toImageVector()),
+    CloseTab("close", tr("关闭标签"), MiuixIcons.Symbol.Close.toImageVector()),
 
     /** 清理缓存：效果同「设置 → 清理缓存」 */
     CleanCache("clean_cache", tr("清理缓存"), AppIcons.CleanCache),
@@ -89,7 +89,7 @@ enum class MenuAction(
     Account("account", tr("账户"), AppIcons.Account),
 
     /** 直接退出浏览器（结束进程，保留已落盘的会话状态） */
-    Exit("exit", tr("退出"), MiuixIcons.Symbol.Close2.toImageVector()),
+    Exit("exit", tr("退出"), MiuixIcons.Symbol.Power.toImageVector()),
 }
 
 /** 菜单「同步」是否进行中：更多菜单和首页快捷菜单共用，两处的图标 / 文字一起变化 */

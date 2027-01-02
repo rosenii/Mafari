@@ -110,7 +110,6 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
@@ -208,7 +207,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Translate
@@ -218,7 +217,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.HorizontalSplit
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -494,7 +493,7 @@ internal fun BottomBar(
                         )
                     } else {
                         PressIcon(
-                            icon = MiuixIcons.Symbol.HomeScreen.toImageVector(),
+                            icon = MiuixIcons.Symbol.HomeFill.toImageVector(),
                             description = tr("主页"),
                             enabled = true,
                             buttonSize = metrics.buttonSize, modifier = Modifier.trimWidth(metrics.buttonSpacingTrim),
@@ -1421,7 +1420,9 @@ internal fun AddressField(
     var suggestion by remember { mutableStateOf("") }
     val ghostColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     val ghostBg = MiuixTheme.colorScheme.primary.copy(alpha = 0.22f)
-    LaunchedEffect(Unit) { AddressSuggest.load(fieldContext) }
+    LaunchedEffect(Unit) { SearchUiSettings.load(fieldContext) }
+    // 总开关关掉时，已经画出来的补全也一起撤掉
+    LaunchedEffect(SearchUiSettings.master) { if (!SearchUiSettings.master) suggestion = "" }
     fun TextFieldState.setTo(text: String, selection: TextRange) {
         edit {
             if (this.toString() != text) replace(0, length, text)
@@ -1448,7 +1449,7 @@ internal fun AddressField(
             val typedAtEnd = sel.collapsed && sel.end == t.length
             val grew = t.length > prevLen
             prevLen = t.length
-            if (grew && typedAtEnd && editingNow && AddressSuggest.enabled) {
+            if (grew && typedAtEnd && editingNow && SearchUiSettings.master) {
                 val c = fieldContext.appContainer
                 val full = withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val urls = ArrayList<String>()
@@ -1459,7 +1460,7 @@ internal fun AddressField(
                 // 查询期间用户又改了文字 / 移了光标 / 关了开关 / 退出输入：丢弃结果
                 val nowSel = fieldState.selection
                 if (full != null && full.length > t.length && fieldState.text.toString() == t &&
-                    nowSel.collapsed && nowSel.end == t.length && AddressSuggest.enabled && editingNow
+                    nowSel.collapsed && nowSel.end == t.length && SearchUiSettings.master && editingNow
                 ) {
                     suggestion = full.substring(t.length)
                 }

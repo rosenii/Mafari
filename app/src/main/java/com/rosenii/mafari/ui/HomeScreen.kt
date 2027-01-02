@@ -119,7 +119,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
@@ -220,7 +219,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
@@ -230,7 +229,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.HorizontalSplit
 import top.yukonga.miuix.kmp.icon.symbol.Hide
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -479,6 +478,8 @@ internal fun StartPage(
     onPullProgress: (Float) -> Unit = {},
     /** 过阈值后（已唤起键盘）又往回拖：撤销输入态 */
     onPullCancel: () -> Unit = {},
+    /** 首页编辑态时左上角的内容（「+」定制菜单） */
+    editMenu: @Composable () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val gapPx = with(density) { 14.dp.toPx() }
@@ -698,6 +699,9 @@ internal fun StartPage(
                     }
                     Spacer(Modifier.height(30.dp))
                 }
+            } else {
+                val menuSpace by animateDpAsState(if (st.homeEditing && !pinned) 44.dp else 0.dp)
+                Spacer(Modifier.height(menuSpace))
             }
 
             Column(
@@ -747,6 +751,8 @@ internal fun StartPage(
                                 onMove = onMove,
                                 onEdit = onEdit,
                                 onAdd = onAdd,
+                                showRemove = st.homeEditing,
+                                onHide = { onHide(HOME_FAVORITES) },
                             )
                             HOME_QUICK -> QuickMenuBlock(
                                 incognito = incognito,
@@ -856,6 +862,17 @@ internal fun StartPage(
                 }
             }
         }
+
+        // 悬浮栏靠顶时「+」放在栏下面；其余情况紧贴状态栏（停靠顶栏时网页区域本就在栏下面，避让量为 0）
+        if (st.homeEditing) {
+            val statusTop = WindowInsets.statusBars.getTop(density)
+            val inset = with(density) { (statusTop - st.rootTop).coerceAtLeast(0f).toDp() }
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 20.dp, top = if (contentTopPadding > 80.dp) contentTopPadding else inset + 4.dp),
+            ) { editMenu() }
+        }
     }
 }
 
@@ -881,6 +898,9 @@ internal fun FavoritesBlock(
     onMove: (Int, Int) -> Unit,
     onEdit: (Int) -> Unit,
     onAdd: () -> Unit,
+    /** 首页编辑态（长按标题行后）：标题右侧显示删除按钮，点击隐藏整块 */
+    showRemove: Boolean = false,
+    onHide: () -> Unit = {},
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
     // 每行个数按可用宽度自适应：矩形卡片至少 3 个，方形卡片至少 4 个
@@ -897,6 +917,8 @@ internal fun FavoritesBlock(
             headerModifier = headerModifier,
             editing = editing,
             onDone = onToggleEdit,
+            showRemove = showRemove,
+            onRemove = onHide,
             actions = { GroupLayoutToggle(showGridIcon = !grid, onClick = { onGridChange(!grid) }) },
         )
 

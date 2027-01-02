@@ -406,6 +406,9 @@ internal fun FloatingSideBar(
                             onFocusLost = onFocusLost,
                             modifier = Modifier.weight(1f),
                         )
+                        // 与其他地址栏同款：输入框最右侧的「搜索建议」开关
+                        Spacer(Modifier.width(6.dp))
+                        AddressSuggestButton()
                     } else {
                         Text(
                             text = tr("搜索或输入网址"),

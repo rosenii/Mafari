@@ -25,7 +25,7 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Compass
 import top.yukonga.miuix.kmp.icon.symbol.ControlCenter
-import top.yukonga.miuix.kmp.icon.symbol.MoreSettings
+import top.yukonga.miuix.kmp.icon.symbol.MoreCircleFill
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.VolumeConversion
 import top.yukonga.miuix.kmp.material.GlassShadows
@@ -44,7 +44,7 @@ internal fun settingsNavigationItems(): List<GlassNavigationItem> = listOf(
     MiuixIcons.Symbol.ControlCenter to tr("通用"),
     MiuixIcons.Symbol.Compass to tr("浏览"),
     MiuixIcons.Symbol.VolumeConversion to tr("高级"),
-    MiuixIcons.Symbol.MoreSettings to tr("更多"),
+    MiuixIcons.Symbol.MoreCircleFill to tr("更多"),
 ).map { (symbol, label) -> GlassNavigationItem(symbol.toImageVector(), label) }
 
 /**

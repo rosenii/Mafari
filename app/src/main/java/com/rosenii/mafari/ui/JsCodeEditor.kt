@@ -27,7 +27,7 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import android.content.Context
 import android.graphics.Typeface
 import android.text.Editable
@@ -310,7 +310,7 @@ internal fun JsEditorScreen(initial: String, onSave: (String) -> Unit, onCancel:
                         backButton = {
                             LiquidGlassButton(onClick = { cancel() }, backdrop = liquid, modifier = Modifier.padding(start = 8.dp)) {
                                 Icon(
-                                    imageVector = MiuixIcons.Symbol.Close1.toImageVector(),
+                                    imageVector = MiuixIcons.Symbol.Close.toImageVector(),
                                     contentDescription = tr("取消"),
                                     modifier = Modifier.size(22.dp),
                                     tint = MiuixTheme.colorScheme.onSurface,

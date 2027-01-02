@@ -1,4 +1,4 @@
-From 2bdd7795b76c0b23d8a6ab33caf726e27d66ae9f Mon Sep 17 00:00:00 2001
+From 588253354dedac9a5979229dd25e8604539673d5 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 13:43:47 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E7=BA=A7=E8=81=94=E8=8F=9C=E5=8D=95?=
@@ -15,10 +15,10 @@ Content-Transfer-Encoding: 8bit
  2 files changed, 11 insertions(+), 8 deletions(-)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
-index a526636b..2bac045e 100644
+index ac94721e..34a31861 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassIconDropdownMenu.kt
-@@ -98,6 +98,7 @@ fun BoxScope.GlassIconDropdownMenu(
+@@ -99,6 +99,7 @@ fun BoxScope.GlassIconDropdownMenu(
      secondaryBackdrop: Backdrop? = backdrop,
      sizing: GlassPopupSizing = GlassPopupSizing(),
      horizontalAlignment: Alignment.Horizontal = Alignment.End,
@@ -26,7 +26,7 @@ index a526636b..2bac045e 100644
      visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
      collapseOnSelection: Boolean = entries.size <= 1,
      surface: (@Composable BoxScope.(GlassShape) -> Unit)? = null,
-@@ -177,6 +178,7 @@ fun BoxScope.GlassIconDropdownMenu(
+@@ -178,6 +179,7 @@ fun BoxScope.GlassIconDropdownMenu(
              stacked = submenuShown,
              sizing = sizing,
              horizontalAlignment = horizontalAlignment,

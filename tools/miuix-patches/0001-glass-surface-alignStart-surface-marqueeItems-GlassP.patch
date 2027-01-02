@@ -1,4 +1,4 @@
-From a58b68cd391e200b209f830da676a6f501e0f8e9 Mon Sep 17 00:00:00 2001
+From c32b83477f260ab395e851ca943b9f1eb4e7aded Mon Sep 17 00:00:00 2001
 From: Mafari <mafari@local>
 Date: Sun, 22 Nov 2026 20:50:43 +0000
 Subject: [PATCH] =?UTF-8?q?glass:=20=E5=BC=B9=E7=AA=97=20surface/alignStar?=
@@ -36,10 +36,10 @@ index a405f9ff..d8745fc9 100644
              }
          }
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt
-index 8fcf6feb..bdc0bf78 100644
+index 77f7ce88..24d02a2f 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt
-@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
+@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.LayoutDirection
  import androidx.compose.ui.unit.dp
  import top.yukonga.miuix.kmp.basic.DropdownEntry
  import top.yukonga.miuix.kmp.blur.Backdrop
@@ -47,7 +47,7 @@ index 8fcf6feb..bdc0bf78 100644
  
  /** Default values for [GlassDropdownPopup]. */
  object GlassDropdownDefaults {
-@@ -176,6 +177,8 @@ fun BoxScope.GlassDropdownPopup(
+@@ -177,6 +178,8 @@ fun BoxScope.GlassDropdownPopup(
   * @param collapseOnSelection Whether a click dismisses the menu. Defaults to closing when there
   *   is at most one group.
   * @param onDismissFinished Called after the collapse animation finishes following an opening.
@@ -56,7 +56,7 @@ index 8fcf6feb..bdc0bf78 100644
   */
  @Composable
  fun BoxScope.GlassDropdownPopup(
-@@ -192,6 +195,8 @@ fun BoxScope.GlassDropdownPopup(
+@@ -193,6 +196,8 @@ fun BoxScope.GlassDropdownPopup(
      contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
      collapseOnSelection: Boolean = entries.size <= 1,
      onDismissFinished: (() -> Unit)? = null,
@@ -65,7 +65,7 @@ index 8fcf6feb..bdc0bf78 100644
  ) {
      val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
      val onItemClick = rememberGlassDropdownItemClickHandler(
-@@ -211,10 +216,12 @@ fun BoxScope.GlassDropdownPopup(
+@@ -212,10 +217,12 @@ fun BoxScope.GlassDropdownPopup(
          cornerRadius = cornerRadius,
          contentPadding = contentPadding,
          onDismissFinished = onDismissFinished,
@@ -78,7 +78,7 @@ index 8fcf6feb..bdc0bf78 100644
          )
      }
  }
-@@ -233,6 +240,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
+@@ -234,6 +241,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
      cornerRadius: Dp = GlassDropdownDefaults.CornerRadius,
      contentPadding: PaddingValues = PaddingValues(vertical = GlassPopupDefaults.ContentPaddingVertical),
      onDismissFinished: (() -> Unit)? = null,
@@ -86,7 +86,7 @@ index 8fcf6feb..bdc0bf78 100644
      content: @Composable ColumnScope.() -> Unit,
  ) {
      // Scaffold hosts compose after opening is requested; start closed to retain the enter transition.
-@@ -335,6 +343,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
+@@ -337,6 +345,7 @@ internal fun BoxScope.GlassDropdownPopupContent(
              scaleY = scale
          },
          modifier = modifier,
@@ -95,7 +95,7 @@ index 8fcf6feb..bdc0bf78 100644
          dismissible = show,
          scrollable = true,
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPreference.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPreference.kt
-index 174159bf..ebb8e0cd 100644
+index e1b67a71..7a791641 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPreference.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPreference.kt
 @@ -6,6 +6,7 @@ package top.yukonga.miuix.kmp.glass
@@ -106,7 +106,7 @@ index 174159bf..ebb8e0cd 100644
  import androidx.compose.foundation.layout.PaddingValues
  import androidx.compose.foundation.layout.Row
  import androidx.compose.foundation.layout.fillMaxSize
-@@ -34,6 +35,7 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
+@@ -35,6 +36,7 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
  import top.yukonga.miuix.kmp.basic.DropdownItem
  import top.yukonga.miuix.kmp.basic.Text
  import top.yukonga.miuix.kmp.blur.Backdrop
@@ -114,7 +114,7 @@ index 174159bf..ebb8e0cd 100644
  import top.yukonga.miuix.kmp.theme.MiuixTheme
  import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
  
-@@ -60,6 +62,8 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
+@@ -61,6 +63,8 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
   * @param sizing Popup size limits and window margin.
   * @param visuals Popup material, stroke, shadow and fallback color.
   * @param onExpandedChange Called when the popup is opened or dismissed.
@@ -123,7 +123,7 @@ index 174159bf..ebb8e0cd 100644
   */
  @Composable
  fun GlassDropdownPreference(
-@@ -81,6 +85,8 @@ fun GlassDropdownPreference(
+@@ -82,6 +86,8 @@ fun GlassDropdownPreference(
      sizing: GlassPopupSizing = GlassPopupSizing(),
      visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
      onExpandedChange: ((Boolean) -> Unit)? = null,
@@ -132,7 +132,7 @@ index 174159bf..ebb8e0cd 100644
  ) {
      val currentOnSelectedIndexChange by rememberUpdatedState(onSelectedIndexChange)
      val entry = remember(items, selectedIndex) {
-@@ -117,6 +123,8 @@ fun GlassDropdownPreference(
+@@ -118,6 +124,8 @@ fun GlassDropdownPreference(
          visuals = visuals,
          collapseOnSelection = true,
          onExpandedChange = onExpandedChange,
@@ -141,7 +141,7 @@ index 174159bf..ebb8e0cd 100644
      )
  }
  
-@@ -288,6 +296,8 @@ private fun GlassDropdownPreferenceImpl(
+@@ -289,6 +297,8 @@ private fun GlassDropdownPreferenceImpl(
      visuals: GlassPopupVisuals = GlassPopupDefaults.visuals(),
      collapseOnSelection: Boolean = entries.size <= 1,
      onExpandedChange: ((Boolean) -> Unit)? = null,
@@ -150,10 +150,10 @@ index 174159bf..ebb8e0cd 100644
  ) {
      val nonEmptyEntries = remember(entries) { entries.filter { it.items.isNotEmpty() } }
      var expanded by remember { mutableStateOf(false) }
-@@ -380,6 +390,8 @@ private fun GlassDropdownPreferenceImpl(
-                 visuals = visuals,
-                 collapseOnSelection = collapseOnSelection,
-                 onDismissFinished = { mounted.value = false },
+@@ -405,6 +415,8 @@ private fun GlassDropdownPreferenceImpl(
+                         mounted = false
+                     }
+                 },
 +                surface = surface,
 +                marqueeItems = marqueeItems,
              )

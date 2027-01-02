@@ -13,10 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,27 +35,10 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 
 /**
  * 地址栏搜索建议（输入时自动补全）：输入内容匹配到书签或历史的网址时，把网址剩余部分补在光标后并选中，
- * 回车直接使用补全后的地址；继续输入则覆盖补全，退格删掉补全部分。开关在输入状态的地址栏右侧，跨启动保存。
+ * 回车直接使用补全后的地址；继续输入则覆盖补全，退格删掉补全部分。
+ * 是否补全跟随「设置 → 浏览 → 搜索建议」总开关（[SearchUiSettings.master]），输入状态地址栏右侧的图标切换的也是它。
  */
 object AddressSuggest {
-    private const val FILE = "mafari"
-    private const val KEY = "address_suggest"
-
-    var enabled by mutableStateOf(true)
-        private set
-    private var loaded = false
-
-    fun load(context: Context) {
-        if (loaded) return
-        loaded = true
-        enabled = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, true)
-    }
-
-    fun set(context: Context, value: Boolean) {
-        enabled = value
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY, value).apply()
-    }
-
     private fun stripScheme(u: String): String = u.replaceFirst(Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://"), "")
 
     /**
@@ -93,8 +73,8 @@ object AddressSuggest {
 internal fun AddressSuggestButton() {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    remember { AddressSuggest.load(context) }
-    val on = AddressSuggest.enabled
+    remember { SearchUiSettings.load(context) }
+    val on = SearchUiSettings.master
     val tint = if (on) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
     Box(
         modifier = Modifier
@@ -105,7 +85,7 @@ internal fun AddressSuggestButton() {
                 indication = null,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    AddressSuggest.set(context, !on)
+                    SearchUiSettings.setMaster(context, !on)
                     Toast.makeText(context, if (!on) tr("搜索建议已开启") else tr("搜索建议已关闭"), Toast.LENGTH_SHORT).show()
                 },
             ),

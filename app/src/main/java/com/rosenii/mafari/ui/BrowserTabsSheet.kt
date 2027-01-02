@@ -45,7 +45,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.layout.LocalBottomSheetInsets
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -304,7 +304,7 @@ internal fun TabsSheetBody(
                     },
                     trailing = {
                         BarButton(
-                            icon = MiuixIcons.Symbol.Close1.toImageVector(),
+                            icon = MiuixIcons.Symbol.Close.toImageVector(),
                             description = tr("关闭"),
                             // 只剩一个标签时也能清除：清掉后按「自定义起始页」新建一个，并收起列表回到它
                             onClick = {

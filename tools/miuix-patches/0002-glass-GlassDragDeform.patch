@@ -1,4 +1,4 @@
-From df510b5941318666bcf25b663906e4fbe54defa5 Mon Sep 17 00:00:00 2001
+From 0a41ecbeb6e66cfdd12bca9fd37641c8252dadf0 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Sun, 29 Nov 2026 07:57:03 +0800
 Subject: [PATCH] =?UTF-8?q?glass:=20=E6=8B=96=E6=8B=BD=E5=BD=A2=E5=8F=98?=
@@ -180,10 +180,10 @@ index 00000000..a953b531
 +    return remember(scope) { GlassDragDeform(scope) }
 +}
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt
-index bdc0bf78..3d7b2752 100644
+index 24d02a2f..5a7626ec 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassDropdownPopup.kt
-@@ -347,6 +347,8 @@ internal fun BoxScope.GlassDropdownPopupContent(
+@@ -349,6 +349,8 @@ internal fun BoxScope.GlassDropdownPopupContent(
          interactive = show,
          dismissible = show,
          scrollable = true,

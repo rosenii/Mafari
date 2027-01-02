@@ -161,27 +161,27 @@ import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.icon.symbol.Translate
-import top.yukonga.miuix.kmp.icon.symbol.SunProtectionAdvised
+import top.yukonga.miuix.kmp.icon.symbol.Sun
 import top.yukonga.miuix.kmp.icon.symbol.Wallpaper
 import top.yukonga.miuix.kmp.icon.symbol.PaperTexture
 import top.yukonga.miuix.kmp.icon.symbol.Background
 import top.yukonga.miuix.kmp.icon.symbol.AiWriting
 import top.yukonga.miuix.kmp.icon.symbol.Custom
-import top.yukonga.miuix.kmp.icon.symbol.BottomSplitScreen1
-import top.yukonga.miuix.kmp.icon.symbol.Desktop
+import top.yukonga.miuix.kmp.icon.symbol.BottomSplitScreenFill
+import top.yukonga.miuix.kmp.icon.symbol.Home
 import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
-import top.yukonga.miuix.kmp.icon.symbol.IcMultiSplitScreen
+import top.yukonga.miuix.kmp.icon.symbol.MultiSplitScreen
 import top.yukonga.miuix.kmp.icon.symbol.ComputerBackupRestore
-import top.yukonga.miuix.kmp.icon.symbol.IcReference
+import top.yukonga.miuix.kmp.icon.symbol.ReferenceArrow
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.ZoomRing
 import top.yukonga.miuix.kmp.icon.symbol.Key
 import top.yukonga.miuix.kmp.icon.symbol.IdCard
-import top.yukonga.miuix.kmp.icon.symbol.PrivacyProtectionWatermark
+import top.yukonga.miuix.kmp.icon.symbol.Shield
 import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
-import top.yukonga.miuix.kmp.icon.symbol.Repair2
+import top.yukonga.miuix.kmp.icon.symbol.Repair
 import top.yukonga.miuix.kmp.icon.symbol.Install
 import top.yukonga.miuix.kmp.icon.symbol.Processor
 import top.yukonga.miuix.kmp.icon.symbol.MarkAllAsRead
@@ -449,7 +449,7 @@ fun SettingsScreen(
                             SettingsAnchor("主题") {
                                 SettingsRow(
                                     title = tr("主题"),
-                                    startAction = settingsIcon(MiuixIcons.Symbol.SunProtectionAdvised.toImageVector(), IconOrange),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.Sun.toImageVector(), IconOrange),
                                     onClick = onOpenTheme,
                                     route = AppRoute.ThemePage,
                                 )
@@ -509,7 +509,7 @@ fun SettingsScreen(
                             SettingsAnchor("定制主页") {
                                 SettingsRow(
                                     title = tr("定制主页"),
-                                    startAction = settingsIcon(MiuixIcons.Symbol.Desktop.toImageVector(), IconPurple),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.Home.toImageVector(), IconPurple),
                                     summary = homeContentSummary(settings),
                                     onClick = { showHomeSheet = true },
                                 )
@@ -566,7 +566,7 @@ fun SettingsScreen(
                                 AppDropdownPreference(
                                     backdrop = if (glass) backdrop else null,
                                     title = tr("导航栏样式"),
-                                    startAction = settingsIcon(MiuixIcons.Symbol.BottomSplitScreen1.toImageVector(), IconBlue),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.BottomSplitScreenFill.toImageVector(), IconBlue),
                                     // 顶部 / 底部：随页面滚动自动隐藏；固定在底部 / 顶部：始终显示，不再自动隐藏
                                     items = listOf(tr("顶部"), tr("底部"), tr("始终最小化"), tr("固定在底部"), tr("固定在顶部"), tr("悬浮三段式"), tr("悬浮侧边")),
                                     // 选项顺序见 BAR_POSITIONS
@@ -585,7 +585,7 @@ fun SettingsScreen(
                             SettingsAnchor("同站链接新标签页打开") {
                                 AppSwitchPreference(
                                     title = tr("同站链接新标签页打开"),
-                                    startAction = settingsIcon(MiuixIcons.Symbol.IcMultiSplitScreen.toImageVector(), IconGray),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.MultiSplitScreen.toImageVector(), IconGray),
                                     checked = settings.sameSiteNewTab,
                                     onCheckedChange = { settings.updateSameSiteNewTab(it) },
                                 )
@@ -645,7 +645,7 @@ fun SettingsScreen(
                                 AppDropdownPreference(
                                     backdrop = if (glass) backdrop else null,
                                     title = tr("重启恢复标签页"),
-                                    startAction = settingsIcon(MiuixIcons.Symbol.IcReference.toImageVector(), IconGreen),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.ReferenceArrow.toImageVector(), IconGreen),
                                     items = listOf(tr("恢复为退出前的标签列表状态"), tr("恢复标签并打开新标签页"), tr("直接打开新标签页")),
                                     selectedIndex = settings.restoreTabsMode.coerceIn(0, 2),
                                     onSelectedIndexChange = { settings.updateRestoreTabsMode(it) },
@@ -759,7 +759,7 @@ fun SettingsScreen(
                             SettingsAnchor("网站权限管理") {
                                 SettingsRow(
                                     title = tr("网站权限管理"),
-                                    startAction = settingsIcon(MiuixIcons.Symbol.PrivacyProtectionWatermark.toImageVector(), IconGreen),
+                                    startAction = settingsIcon(MiuixIcons.Symbol.Shield.toImageVector(), IconGreen),
                                     onClick = { showPermSheet = true },
                                 )
                             }
@@ -860,7 +860,7 @@ fun SettingsScreen(
                                 SettingsAnchor("网页增强") {
                                     AppSwitchPreference(
                                         title = tr("网页增强"),
-                                        startAction = settingsIcon(MiuixIcons.Symbol.Repair2.toImageVector(), IconGray),
+                                        startAction = settingsIcon(MiuixIcons.Symbol.Repair.toImageVector(), IconGray),
                                         summary = tr("一键启停脚本、去广告、拓展、嗅探"),
                                         checked = settings.pageEnhancements,
                                         onCheckedChange = {

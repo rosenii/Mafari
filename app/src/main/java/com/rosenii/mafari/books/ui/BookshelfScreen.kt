@@ -136,13 +136,13 @@ import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Document
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.GridView
-import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.HomeFill
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Rename
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
-import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.icon.symbol.Sort
 import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Search
@@ -275,7 +275,7 @@ fun BookshelfScreen(
             listOf(
                 DropdownItem(
                     text = tr("按{0}排序", sortLabel(sort)),
-                    icon = menuIcon(MiuixIcons.Symbol.Sort1.toImageVector()),
+                    icon = menuIcon(MiuixIcons.Symbol.Sort.toImageVector()),
                     children = BookSort.entries.map { opt ->
                         DropdownItem(text = sortLabel(opt), selected = opt == sort, onClick = { settings.updateBookshelfSort(opt, desc) })
                     },
@@ -701,7 +701,7 @@ fun BookshelfScreen(
                             }
                             add(DropdownItem(
                                 text = tr("添加书架至桌面"),
-                                icon = menuIcon(MiuixIcons.Symbol.HomeScreen.toImageVector()),
+                                icon = menuIcon(MiuixIcons.Symbol.HomeFill.toImageVector()),
                                 onClick = { ShortcutHelper.addBookshelfToDesktop(context, scope) },
                             ))
                             add(DropdownItem(

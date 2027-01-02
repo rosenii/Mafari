@@ -1,4 +1,4 @@
-From 133f1bcd42b66d06b3f7749f693f51002759b677 Mon Sep 17 00:00:00 2001
+From 31838527c93145820e6c270d853b1962bab15d17 Mon Sep 17 00:00:00 2001
 From: mafari <mafari@local>
 Date: Tue, 15 Dec 2026 03:10:17 +0000
 Subject: [PATCH] =?UTF-8?q?glass:=20=E6=82=AC=E6=B5=AE=E5=BA=95=E6=A0=8F?=
@@ -10,14 +10,14 @@ Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- .../miuix/kmp/glass/GlassNavigationBar.kt     | 36 ++++++++++++-------
- 1 file changed, 24 insertions(+), 12 deletions(-)
+ .../miuix/kmp/glass/GlassNavigationBar.kt     | 32 +++++++++++++------
+ 1 file changed, 22 insertions(+), 10 deletions(-)
 
 diff --git a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt
-index 7bf28502..02141b94 100644
+index cd496229..0aa14cca 100644
 --- a/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt
 +++ b/miuix-glass/src/commonMain/kotlin/top/yukonga/miuix/kmp/glass/GlassNavigationBar.kt
-@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
+@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
  import androidx.compose.foundation.gestures.awaitFirstDown
  import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Box
@@ -33,7 +33,7 @@ index 7bf28502..02141b94 100644
  ) {
      if (items.isEmpty()) return
      val index = selectedIndex.coerceIn(0, items.lastIndex)
-@@ -412,19 +414,25 @@ fun GlassNavigationBar(
+@@ -412,16 +414,22 @@ fun GlassNavigationBar(
              modifier = Modifier
                  .fillMaxWidth()
                  .heightIn(min = height)
@@ -46,13 +46,11 @@ index 7bf28502..02141b94 100644
 -                    stroke = stroke,
 -                    shadow = shadow,
 -                    shading = false,
--                    fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
--                        Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
+-                    fallback = glassBarFallback(backdrop),
 +                .then(
 +                    if (surface != null) {
 +                        Modifier
-                     } else {
--                        null
++                    } else {
 +                        Modifier.glassPanel(
 +                            backdrop = backdrop,
 +                            shape = shape,
@@ -62,16 +60,13 @@ index 7bf28502..02141b94 100644
 +                            stroke = stroke,
 +                            shadow = shadow,
 +                            shading = false,
-+                            fallback = if (backdrop == null || !isRuntimeShaderSupported()) {
-+                                Modifier.background(MiuixTheme.colorScheme.surfaceContainer)
-+                            } else {
-+                                null
-+                            },
++                            fallback = glassBarFallback(backdrop),
 +                        )
-                     },
++                    },
                  )
                  .onSizeChanged { barWidthState.intValue = it.width }
-@@ -519,6 +527,10 @@ fun GlassNavigationBar(
+                 .then(
+@@ -515,6 +523,10 @@ fun GlassNavigationBar(
                  ),
              contentAlignment = Alignment.Center,
          ) {

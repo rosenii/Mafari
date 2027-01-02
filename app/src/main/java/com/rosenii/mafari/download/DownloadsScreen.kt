@@ -115,7 +115,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Pause
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
@@ -574,7 +574,7 @@ fun DownloadsScreen(
                                         minWidth = actionBtn,
                                         minHeight = actionBtn,
                                     ) {
-                                        Icon(imageVector = MiuixIcons.Symbol.Close1.toImageVector(), contentDescription = tr("删除"), modifier = actionIcon)
+                                        Icon(imageVector = MiuixIcons.Symbol.Close.toImageVector(), contentDescription = tr("删除"), modifier = actionIcon)
                                     }
                                 }
                                 if (task.state == DownloadState.RUNNING || task.state == DownloadState.PAUSED) {
