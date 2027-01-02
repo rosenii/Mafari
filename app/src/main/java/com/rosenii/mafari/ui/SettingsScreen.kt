@@ -5,6 +5,11 @@
 
 package com.rosenii.mafari.ui
 
+import com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE
+import com.rosenii.mafari.data.IMMERSIVE_FORCED
+import com.rosenii.mafari.data.IMMERSIVE_NATIVE
+import com.rosenii.mafari.data.IMMERSIVE_OFF
+import com.rosenii.mafari.data.immersiveForEngine
 import com.rosenii.mafari.data.BAR_POSITIONS
 import com.rosenii.mafari.browser.AppRoute
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
@@ -586,14 +591,21 @@ fun SettingsScreen(
                                 )
                             }
                             SettingsAnchor("沉浸式浏览体验") {
+                                // Gecko 内核下不提供「智能取色」
+                                val modes = listOf(
+                                    tr("关闭") to IMMERSIVE_OFF,
+                                    tr("网页自适应") to IMMERSIVE_ADAPTIVE,
+                                    tr("智能取色") to IMMERSIVE_FORCED,
+                                    tr("原生沉浸") to IMMERSIVE_NATIVE,
+                                ).filterNot { settings.geckoMode && it.second == IMMERSIVE_FORCED }
+                                val current = immersiveForEngine(settings.webImmersiveMode, settings.geckoMode)
                                 AppDropdownPreference(
                                     backdrop = if (glass) backdrop else null,
                                     title = tr("沉浸式浏览体验"),
                                     startAction = settingsIcon(MiuixIcons.Symbol.FullScreen.toImageVector(), IconGreen),
-                                    // 选项顺序与 IMMERSIVE_* 数值一致（0..3）
-                                    items = listOf(tr("关闭"), tr("网页自适应"), tr("智能取色"), tr("原生沉浸")),
-                                    selectedIndex = settings.webImmersiveMode,
-                                    onSelectedIndexChange = { settings.updateWebImmersiveMode(it) },
+                                    items = modes.map { it.first },
+                                    selectedIndex = modes.indexOfFirst { it.second == current }.coerceAtLeast(0),
+                                    onSelectedIndexChange = { settings.updateWebImmersiveMode(modes[it].second) },
                                 )
                             }
                         }

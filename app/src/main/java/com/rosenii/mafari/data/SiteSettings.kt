@@ -8,6 +8,7 @@ package com.rosenii.mafari.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateMapOf
+import com.rosenii.mafari.engine.EngineSupport
 import org.json.JSONObject
 
 /**
@@ -70,6 +71,13 @@ object SiteSettings {
             }
         }
         snapshot = sites.toMap()
+        // gecko 版：单独指定过「智能取色」的网站同样改成「网页自适应」，只做一次
+        if (EngineSupport.GECKO_BUNDLED && !p.getBoolean(KEY_SMART_COLOR_MIGRATED, false)) {
+            val forced = sites.filterValues { it.immersive == IMMERSIVE_FORCED }
+            forced.forEach { (host, c) -> sites[host] = c.copy(immersive = IMMERSIVE_ADAPTIVE) }
+            if (forced.isNotEmpty()) save()
+            p.edit().putBoolean(KEY_SMART_COLOR_MIGRATED, true).apply()
+        }
     }
 
     /** 保存的配置（不论开关） */
@@ -84,7 +92,8 @@ object SiteSettings {
     fun active(host: String): Config? = sites[norm(host)]?.takeIf { it.enabled }
 
     /** [url] 实际使用的沉浸模式：站点设定优先，否则跟随全局 [global] */
-    fun immersiveMode(url: String, global: Int): Int = forUrl(url)?.immersive ?: global
+    fun immersiveMode(url: String, global: Int, gecko: Boolean): Int =
+        immersiveForEngine(forUrl(url)?.immersive ?: global, gecko)
 
     /** [url] 实际使用的导航栏样式；主页（url 为空）跟随全局 */
     fun barPosition(url: String, global: Int): Int = forUrl(url)?.barPos ?: global

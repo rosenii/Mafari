@@ -673,7 +673,7 @@ fun BrowserScreen(
     val immersiveScrolled = barHidden || (barLayout.style.splitPills && ui.barCompact && tab.url.isNotEmpty())
     // 「沉浸式浏览体验」只管 WebView 标签；关闭后网页始终从状态栏（及顶部停靠栏）下面开始
     // 站点设定可覆盖全局模式
-    val immersiveMode = com.rosenii.mafari.data.SiteSettings.immersiveMode(tab.url, settings.webImmersiveMode)
+    val immersiveMode = com.rosenii.mafari.data.SiteSettings.immersiveMode(tab.url, settings.webImmersiveMode, tab.isGecko)
     val immersive = immersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED
     // 网页自适应：网页固定铺到屏幕顶，由页面自己给状态栏让位（见 AdaptiveImmersive）
     val adaptive = immersiveMode == com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE &&

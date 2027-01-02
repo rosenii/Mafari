@@ -91,6 +91,7 @@ internal class GestureGuideState {
  * 1. 版本更新（含首次安装、引导结束后）第一次打开时弹一次；
  * 2. 导航栏切换到 顶部 / 底部 / 悬浮三段式 / 悬浮侧边 时弹出（设置里切换或快速滑动换边都算）。
  * 勾过「切换样式时不再显示」后两种都不再自动弹，只能从设置里手动打开。
+ * 例外：[AppSettings.gestureGuideForced]（指引有重要新内容）时向所有人弹一次，原有的勾选状态保留。
  * [blocked]：新手引导进行中，不弹。
  * 页面本身是导航栈里的 AppRoute.GestureGuide，这里只负责压栈 / 出栈和记录已看过。
  */
@@ -115,7 +116,8 @@ internal fun NavGestureGuideHost(
     }
 
     LaunchedEffect(blocked) {
-        if (!blocked && !settings.gestureGuideHidden && settings.gestureGuideVersion < BuildConfig.VERSION_CODE) {
+        val updated = !settings.gestureGuideHidden && settings.gestureGuideVersion < BuildConfig.VERSION_CODE
+        if (!blocked && (settings.gestureGuideForced || updated)) {
             show(settings.barPosition.takeIf { it in GuidedStyles } ?: BAR_POS_BOTTOM)
         }
     }

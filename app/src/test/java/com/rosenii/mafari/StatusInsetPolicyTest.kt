@@ -5,6 +5,7 @@
 
 package com.rosenii.mafari
 
+import com.rosenii.mafari.data.immersiveForEngine
 import com.rosenii.mafari.data.immersiveModeFrom
 import com.rosenii.mafari.ui.StatusInsetPolicy
 import com.rosenii.mafari.ui.dominantColor
@@ -139,6 +140,12 @@ class StatusInsetPolicyTest {
         val red = 0xFF680000.toInt()
         val out = progressiveStripBlur(IntArray(12) { red }, width = 4, rows = 8, radius = 3)
         assertTrue(out.all { it == red })
+    }
+
+    @Test fun geckoReplacesSmartColorWithAdaptive() {
+        assertEquals(1, immersiveForEngine(2, gecko = true))
+        assertEquals(2, immersiveForEngine(2, gecko = false))
+        listOf(0, 1, 3).forEach { assertEquals(it, immersiveForEngine(it, gecko = true)) }
     }
 
     @Test fun immersiveModeMigratesOldSwitch() {

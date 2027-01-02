@@ -98,7 +98,7 @@ internal fun BrowserUiState.BrowserContentLayer(
     Box(modifier = Modifier.fillMaxSize()) {
         // 画在网页下层：网页下移时露出的状态栏填充
         key(tab.id) {
-            val immersiveMode = com.rosenii.mafari.data.SiteSettings.immersiveMode(tab.url, settings.webImmersiveMode)
+            val immersiveMode = com.rosenii.mafari.data.SiteSettings.immersiveMode(tab.url, settings.webImmersiveMode, tab.isGecko)
             StatusLink(tab, immersiveMode == com.rosenii.mafari.data.IMMERSIVE_FORCED && !barLayout.reservesTop && tab.url.isNotEmpty(), settings.blurEnabled)
             AdaptiveImmersive(
                 tab,

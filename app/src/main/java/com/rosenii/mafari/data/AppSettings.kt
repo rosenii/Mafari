@@ -68,6 +68,13 @@ const val IMMERSIVE_NATIVE = 3
 internal fun immersiveModeFrom(stored: Int?, legacy: Boolean): Int =
     stored?.coerceIn(IMMERSIVE_OFF, IMMERSIVE_NATIVE) ?: if (legacy) IMMERSIVE_FORCED else IMMERSIVE_OFF
 
+/** Gecko 内核暂时屏蔽「智能取色」（效果与 WebView 不一致）：[gecko] 时按「网页自适应」处理 */
+internal fun immersiveForEngine(mode: Int, gecko: Boolean): Int =
+    if (gecko && mode == IMMERSIVE_FORCED) IMMERSIVE_ADAPTIVE else mode
+
+/** gecko 版升级后「智能取色」→「网页自适应」的一次性迁移标记（全局设置与网站设定各存一份） */
+internal const val KEY_SMART_COLOR_MIGRATED = "gecko_smart_color_migrated"
+
 /** 首页个人收藏可选行数上限 / 默认行数 */
 const val HOME_FAV_ROWS_MAX = 6
 const val HOME_FAV_ROWS_DEFAULT = HOME_FAV_ROWS_MAX
@@ -99,6 +106,9 @@ const val ONBOARDING_VERSION = 1
 
 /** 引导完成标记所在的 SharedPreferences（独立文件，不参与备份 / 恢复） */
 const val ONBOARDING_PREFS = "mafari_onboarding"
+
+/** 手势指引内容版本：加 1 = 更新后向所有用户再弹一次（1：新增「悬浮侧边」导航栏样式） */
+private const val GESTURE_GUIDE_REVISION = 1
 
 /** 「布局 → 导航栏样式」：数值写进 SharedPreferences，不要改 */
 const val BAR_POS_TOP = 0
@@ -1087,13 +1097,21 @@ class AppSettings(context: Context) {
     var gestureGuideHidden by mutableStateOf(onboardingPrefs.getBoolean("gesture_guide_hidden", false))
         private set
 
+    /** 有新内容需要所有人再看一次手势指引（无视「不再显示」），看过一次即为 false */
+    var gestureGuideForced by mutableStateOf(
+        onboardingPrefs.getInt("gesture_guide_revision", 0) < GESTURE_GUIDE_REVISION,
+    )
+        private set
+
     /** 设置页请求打开手势指引（一次性，不落盘） */
     var gestureGuideRequested by mutableStateOf(false)
 
     fun markGestureGuideSeen(version: Int, hideOnSwitch: Boolean) {
         gestureGuideVersion = version
         gestureGuideHidden = hideOnSwitch
+        gestureGuideForced = false
         onboardingPrefs.edit()
+            .putInt("gesture_guide_revision", GESTURE_GUIDE_REVISION)
             .putInt("gesture_guide_version", version)
             .putBoolean("gesture_guide_hidden", hideOnSwitch)
             .apply()
@@ -1244,6 +1262,17 @@ class AppSettings(context: Context) {
         ),
     )
         private set
+
+    init {
+        // gecko 版：更新后把「智能取色」（含从未改过、默认落到它的）改成「网页自适应」，只做一次
+        if (EngineSupport.GECKO_BUNDLED && !prefs.getBoolean(KEY_SMART_COLOR_MIGRATED, false)) {
+            webImmersiveMode = immersiveForEngine(webImmersiveMode, gecko = true)
+            prefs.edit()
+                .putInt(KEY_WEB_IMMERSIVE_MODE, webImmersiveMode)
+                .putBoolean(KEY_SMART_COLOR_MIGRATED, true)
+                .apply()
+        }
+    }
 
     fun updateWebImmersiveMode(mode: Int) {
         webImmersiveMode = mode

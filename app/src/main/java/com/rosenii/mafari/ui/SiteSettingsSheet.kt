@@ -30,6 +30,7 @@ import com.rosenii.mafari.data.IMMERSIVE_ADAPTIVE
 import com.rosenii.mafari.data.IMMERSIVE_FORCED
 import com.rosenii.mafari.data.IMMERSIVE_NATIVE
 import com.rosenii.mafari.data.IMMERSIVE_OFF
+import com.rosenii.mafari.data.immersiveForEngine
 import com.rosenii.mafari.data.SiteSettings
 import com.rosenii.mafari.data.UA_PRESETS
 import com.rosenii.mafari.engine.gecko.GeckoDebug
@@ -123,9 +124,9 @@ fun SiteSettingsSheet(
                         tr("网页自适应") to IMMERSIVE_ADAPTIVE,
                         tr("智能取色") to IMMERSIVE_FORCED,
                         tr("原生沉浸") to IMMERSIVE_NATIVE,
-                    ),
-                    default = settings.webImmersiveMode,
-                    current = config.immersive,
+                    ).filterNot { isGecko && it.second == IMMERSIVE_FORCED },
+                    default = immersiveForEngine(settings.webImmersiveMode, isGecko),
+                    current = config.immersive?.let { immersiveForEngine(it, isGecko) },
                 ) { v -> save { it.copy(immersive = v) } }
             }
             item {
