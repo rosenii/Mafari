@@ -111,7 +111,7 @@ internal interface BarStyle {
      */
     val splitPills: Boolean get() = false
 
-    /** true = 悬浮侧边：内容由 [FloatingSideBar] 画，首页只有底部搜索胶囊 */
+    /** true = 悬浮侧边：内容由 [FloatingSideBar] 画，首页平放在底部（胶囊 + 搜索圆钮） */
     val sideDock: Boolean get() = false
 
     /** 栏与屏幕左右边缘的间距（停靠样式为 0） */

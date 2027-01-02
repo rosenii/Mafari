@@ -77,7 +77,7 @@ private enum class OrbGesture { Tap, Swipe, Cancel }
  * - 点圆钮：展开成搜索框（进度 [expand] 由外层驱动，首页下拉呼出也走同一个值）；
  * - 长按圆钮拖动：整组上下移动（有上下边界）；
  * - 圆钮朝对侧快滑：整组换边；朝屏幕边缘滑：收进边缘，点边缘把手弹出；
- * - 首页：只在底部显示一个搜索胶囊。
+ * - 首页：整组顺时针放倒、平放在底部居中 —— 左侧胶囊（更多 / 标签页 / 返回），右侧搜索圆钮（点开展开成搜索框）。
  */
 @Composable
 internal fun FloatingSideBar(
@@ -345,14 +345,62 @@ internal fun FloatingSideBar(
             }
         }
 
-        // ---- 搜索框：首页常驻底部胶囊；网页里从圆钮向中央展开 ----
+        // ---- 首页：平放在底部的胶囊 + 搜索圆钮（圆钮就是下面收起状态的搜索框） ----
+        val pillW = PillHeight.px() // 胶囊放倒后，原来的高就是现在的宽
+        val homeX = (w - (pillW + GroupGap.px() + orb)) / 2
+        val homeOrbX = homeX + pillW + GroupGap.px()
+        val homeY = h - navBottom - orb - 16.dp.px()
+        if (atHome && barVisible()) {
+            val homeScope = rememberCoroutineScope()
+            val homeHighlight = remember(homeScope) { InteractiveHighlight(animationScope = homeScope) }
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(homeX.roundToInt(), homeY.roundToInt()) }
+                    // 搜索框完全展开后不再摆放：看不见的按钮也就点不到
+                    .layout { measurable, c ->
+                        val placeable = measurable.measure(c)
+                        layout(placeable.width, placeable.height) {
+                            if (expand() < 0.99f) placeable.place(0, 0)
+                        }
+                    }
+                    .width(PillHeight)
+                    .height(OrbSize)
+                    .graphicsLayer {
+                        alpha = 1f - expand().coerceIn(0f, 1f)
+                        applyLiquidDeform(homeHighlight)
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .then(homeHighlight.gestureModifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.matchParentSize().glass(OrbSize / 2))
+                Box(Modifier.matchParentSize().clip(RoundedCornerShape(OrbSize / 2)).then(homeHighlight.modifier))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PressIcon(
+                        icon = MiuixIcons.Symbol.More.toImageVector(),
+                        description = tr("更多"),
+                        buttonSize = PillButton,
+                        onClick = onMore,
+                    )
+                    TabIcon(count = tabCount, onClick = onTabs, onLongClick = onHome, buttonSize = PillButton, iconSize = 26.dp)
+                    PressIcon(
+                        icon = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                        description = tr("后退"),
+                        enabled = tab.canGoBack || tab.readerActive,
+                        buttonSize = PillButton,
+                        onClick = onBack,
+                    )
+                }
+            }
+        }
+
+        // ---- 搜索框：首页从右侧搜索圆钮向中央展开；网页里从侧边圆钮展开 ----
         if (searchShown || (atHome && barVisible())) {
             val boxH = OrbSize.px()
             val targetW = minOf(w - cutLeft - cutRight - 24.dp.px(), 560.dp.px())
-            val homeW = minOf(w * 0.72f, 340.dp.px())
 
             fun boxY(e: Float): Float {
-                val from = if (atHome) h - navBottom - boxH - 16.dp.px() else groupY()
+                val from = if (atHome) homeY else groupY()
                 val to = h - max(ime.getBottom(density).toFloat(), navBottom) - boxH - 8.dp.px()
                 return from + (to - from) * e
             }
@@ -361,9 +409,8 @@ internal fun FloatingSideBar(
                 modifier = Modifier
                     .layout { measurable, c ->
                         val e = expand().coerceIn(0f, 1f)
-                        val fromW = if (atHome) homeW else orb
-                        val fromX = if (atHome) (w - homeW) / 2 else restX
-                        val bw = fromW + (targetW - fromW) * e
+                        val fromX = if (atHome) homeOrbX else restX
+                        val bw = orb + (targetW - orb) * e
                         val bx = fromX + ((w - targetW) / 2 - fromX) * e
                         val placeable = measurable.measure(Constraints.fixed(bw.roundToInt(), boxH.roundToInt()))
                         layout(c.maxWidth, c.maxHeight) { placeable.place(bx.roundToInt(), boxY(e).roundToInt()) }
@@ -377,13 +424,23 @@ internal fun FloatingSideBar(
                     ),
             ) {
                 Box(Modifier.matchParentSize().glass(OrbSize / 2))
-                // 首页胶囊右侧的「更多」：36dp 触摸区、右边距 8dp，图标右缘与左侧搜索图标对称
-                val showMore = atHome && !editing
+                // 首页收起状态：圆钮里只有搜索图标，展开时淡出、换成下面的输入行
+                if (atHome && !editing) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(22.dp)
+                            .graphicsLayer { alpha = 1f - expand().coerceIn(0f, 1f) },
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 16.dp, end = if (showMore) 8.dp else 16.dp)
-                        .graphicsLayer { alpha = if (atHome) 1f else expand().coerceIn(0f, 1f) },
+                        .padding(horizontal = 16.dp)
+                        .graphicsLayer { alpha = expand().coerceIn(0f, 1f) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val engine = settings.allSearchEngines.getOrNull(settings.searchIndex)
@@ -417,16 +474,8 @@ internal fun FloatingSideBar(
                             maxLines = 1,
                             softWrap = false,
                             textAlign = TextAlign.Center,
-                            // 右侧没有「更多」时让出图标 + 间距的宽度（20 + 8dp），文字相对整个胶囊居中
-                            modifier = Modifier.weight(1f).padding(end = if (showMore) 0.dp else 28.dp),
-                        )
-                    }
-                    if (showMore) {
-                        PressIcon(
-                            icon = MiuixIcons.Symbol.More.toImageVector(),
-                            description = tr("更多"),
-                            buttonSize = 36.dp,
-                            onClick = onMore,
+                            // 右侧让出图标 + 间距的宽度（20 + 8dp），文字相对整个胶囊居中
+                            modifier = Modifier.weight(1f).padding(end = 28.dp),
                         )
                     }
                 }
