@@ -76,6 +76,7 @@ object GeckoRuntimeHolder {
             val builder = GeckoRuntimeSettings.Builder()
                 .javaScriptEnabled(true)
                 .aboutConfigEnabled(GeckoDebug.aboutConfig)
+                .forceUserScalableEnabled(GeckoDebug.forceZoom)
                 .remoteDebuggingEnabled(GeckoDebug.remoteDebug)
             GeckoDebug.applyIsolation(builder)
             // Gecko 只在启动时枚举字体：赶在运行时创建前，把系统字体文件的软链接放进 profile/fonts

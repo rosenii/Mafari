@@ -146,6 +146,12 @@ fun WebViewDebugScreen(onBack: () -> Unit, blurEnabled: Boolean = true) {
                                 onCheckedChange = { d.updateJavaScript(it) },
                             )
                             AppSwitchPreference(
+                                title = tr("强制网页缩放"),
+                                summary = tr("网页禁止缩放时也可以双指缩放；个别网页需刷新后生效"),
+                                checked = d.forceZoom,
+                                onCheckedChange = { d.updateForceZoom(it) },
+                            )
+                            AppSwitchPreference(
                                 title = tr("网页调试面板"),
                                 summary = tr("页面上显示 Eruda 调试按钮（控制台 / 元素 / 网络 / 存储）；需开启 JavaScript，刷新后生效"),
                                 checked = d.devtools,

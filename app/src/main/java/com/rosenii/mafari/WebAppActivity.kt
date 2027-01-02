@@ -534,6 +534,8 @@ open class WebAppActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun configureWebView() {
         com.rosenii.mafari.engine.webview.WebViewNetSavings.disableFaviconDownload(webView)
+        com.rosenii.mafari.engine.webview.WebViewDebug.load(this)
+        if (com.rosenii.mafari.engine.webview.WebViewDebug.forceZoom) com.rosenii.mafari.engine.webview.WebViewForceZoom.apply(webView)
         runCatching {
             if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
                 androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(webView.settings, emptySet())
@@ -583,6 +585,7 @@ open class WebAppActivity : ComponentActivity() {
                 progress.visibility = View.GONE
                 onLoadingChanged(false)
                 injectMissingUserScripts(view)
+                if (com.rosenii.mafari.engine.webview.WebViewDebug.forceZoom) com.rosenii.mafari.engine.webview.WebViewForceZoom.apply(view)
                 if (!cosmeticDocStart) view.evaluateJavascript(AdBlock.documentStartScript(), null)
                 syncThemeColor()
                 view.postDelayed({ syncThemeColor() }, 600)

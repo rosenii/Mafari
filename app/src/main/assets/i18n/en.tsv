@@ -2795,7 +2795,18 @@ ECH 域名列表	ECH domain list
 发送（{0}）	Send ({0})
 已打开来自「{0}」的标签页	Opened a tab from "{0}"
 收到来自「{0}」的标签页，但无法新建标签	Received a tab from "{0}" but couldn't open a new tab
-已改用 TextureView（新标签页生效）。网页卡顿可到「设置 → 高级 → Gecko 调试」改回 SurfaceView	Switched to TextureView (new tabs). If pages lag, change back to SurfaceView in Settings → Advanced → Gecko debug
+渲染方式已切换为 SurfaceView（新标签页生效）	Rendering switched to SurfaceView (applies to new tabs)
+切换至 TextureView？	Switch to TextureView?
+优点	Pros
+缺点	Cons
+底栏 / 弹窗可以采样网页，显示毛玻璃效果	Bars and popups can sample the page and show the glass effect
+界面动画更自然，减少网页错位	Smoother UI animations, with less page misalignment
+更耗电，延迟略高，滑动跟手性变差	Uses more power, slightly higher latency, less responsive scrolling
+切回前台时可能短暂黑屏	May flash black briefly when returning to the app
+「请求高刷新率」不再起作用	"Request high refresh rate" no longer applies
+只对新打开的标签页生效。之后可在「设置 → 高级 → Gecko 调试 → 渲染方式」中修改。	Only affects newly opened tabs. You can change it later in Settings → Advanced → Gecko debug → Render mode.
+暂不切换	Not now
+切换	Switch
 手势指引	Gesture guide
 左右滑动地址胶囊	Swipe the address pill left or right
 切换标签页	Switch tabs
@@ -2993,3 +3004,6 @@ uBlock Origin 未启用	uBlock Origin disabled
 轻点边缘把手	Tap the edge handle
 重新弹出侧边栏	Brings the side bar back
 长按标签页按钮	Long press the tabs button
+强制网页缩放	Force page zoom
+网页禁止缩放时也可以双指缩放；刷新后生效	Pinch to zoom even on pages that disable it; takes effect after reload
+网页禁止缩放时也可以双指缩放；个别网页需刷新后生效	Pinch to zoom even on pages that disable it; some pages need a reload

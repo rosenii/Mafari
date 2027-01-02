@@ -652,6 +652,8 @@ private fun MaterialStep(settings: AppSettings, bd: Backdrop?) {
         Triple(BLUR_LIQUID, tr("液态玻璃"), tr("带折射的液态质感，效果最华丽，更耗性能")),
         Triple(BLUR_OFF, tr("纯色"), tr("不做模糊与玻璃效果，最省电、最流畅")),
     ).filter { advancedMaterialSupported || it.first == BLUR_OFF }
+    var askTexture by remember { mutableStateOf(false) }
+    GeckoTextureDialog(show = askTexture, backdrop = bd, onDismiss = { askTexture = false })
     GuideCard(bd) {
         options.forEachIndexed { index, (mode, title, summary) ->
             if (index > 0) RowDivider()
@@ -662,7 +664,7 @@ private fun MaterialStep(settings: AppSettings, bd: Backdrop?) {
                     .clickable {
                         val changed = mode != settings.blurMode
                         settings.updateBlurMode(mode)
-                        if (changed) com.rosenii.mafari.engine.gecko.GeckoDebug.useTextureForMaterial(context, settings)
+                        if (changed) askTexture = com.rosenii.mafari.engine.gecko.GeckoDebug.onMaterialChanged(context, settings)
                     }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,

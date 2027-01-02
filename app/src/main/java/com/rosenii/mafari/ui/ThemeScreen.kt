@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberKyantBackdrop
 import com.rosenii.mafari.data.AppSettings
+import com.rosenii.mafari.engine.gecko.GeckoDebug
 import com.rosenii.mafari.i18n.tr
 import com.rosenii.mafari.ui.AppCard as Card
 import top.yukonga.miuix.kmp.basic.Card as PlainCard
@@ -66,6 +67,7 @@ fun ThemeScreen(settings: AppSettings, onBack: () -> Unit, blurEnabled: Boolean 
     val topScrolled = rememberTopBarScrolled(scrollBehavior)
     val dark = isAppDarkTheme()
     val card = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+    var askTexture by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalLiquidBackdrop provides liquid) {
         SubPageScaffold(
@@ -160,7 +162,10 @@ fun ThemeScreen(settings: AppSettings, onBack: () -> Unit, blurEnabled: Boolean 
                         }
                         AppSwitchPreference(title = tr("超椭圆圆角"), checked = settings.squircle, onCheckedChange = settings::updateSquircle)
                         if (com.rosenii.mafari.util.advancedMaterialSupported) {
-                            AppSwitchPreference(title = tr("模糊效果"), checked = settings.blurEnabled, onCheckedChange = settings::updateBlurSwitch)
+                            AppSwitchPreference(title = tr("模糊效果"), checked = settings.blurEnabled, onCheckedChange = {
+                                settings.updateBlurSwitch(it)
+                                askTexture = GeckoDebug.onMaterialChanged(context, settings)
+                            })
                         }
                         AppDropdownPreference(
                             backdrop = popupBackdrop,
@@ -238,6 +243,7 @@ fun ThemeScreen(settings: AppSettings, onBack: () -> Unit, blurEnabled: Boolean 
                 }
             }
         }
+        GeckoTextureDialog(show = askTexture, backdrop = popupBackdrop, onDismiss = { askTexture = false })
     }
 }
 

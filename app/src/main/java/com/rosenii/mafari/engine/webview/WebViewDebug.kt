@@ -61,6 +61,7 @@ object WebViewDebug {
         pageZoom = p.getInt("page_zoom", 100).coerceIn(25, 500)
         javaScript = p.getBoolean("javascript", true)
         devtools = p.getBoolean("devtools", false)
+        forceZoom = p.getBoolean("force_zoom", false)
         // USB 远程调试只对「当前这次运行」有效：上次开着的，冷启动时自动关掉（忘了关会一直让 USB 另一端读到页面内容）
         if (p.getBoolean("remote_debug", false)) {
             p.edit().putBoolean("remote_debug", false).apply()
@@ -85,6 +86,13 @@ object WebViewDebug {
 
     fun updateJavaScript(v: Boolean) {
         javaScript = v; save { putBoolean("javascript", v) }
+    }
+
+    /** 强制网页缩放（默认关）：忽略网页禁止缩放的声明，见 [WebViewForceZoom] */
+    var forceZoom by mutableStateOf(false); private set
+
+    fun updateForceZoom(v: Boolean) {
+        forceZoom = v; save { putBoolean("force_zoom", v) }
     }
 
     fun updateConsoleLog(v: Boolean) {

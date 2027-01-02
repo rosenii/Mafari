@@ -199,6 +199,8 @@ internal fun BrowserTab.setupWebView() {
         this.gmBridge = gmBridge
         if (!com.rosenii.mafari.script.GmChannel.isSupported()) scripts.ensureLegacyBridge()
     }
+    // 强制网页缩放：document-start 脚本须在首次加载前注册
+    if (WebViewDebug.forceZoom) com.rosenii.mafari.engine.webview.WebViewForceZoom.apply(webView)
     // 不再向网站发送 X-Requested-With（其值是本应用包名，会暴露「在 App 内置浏览器里」）
     runCatching {
         if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
@@ -341,6 +343,7 @@ internal fun BrowserTab.setupWebView() {
             val pageUrl = com.rosenii.mafari.net.ech.EchLocal.toReal(rawUrl)
             if (!incognito) WebViewDebug.logPage("finish", pageUrl)
             com.rosenii.mafari.engine.webview.WebViewDevtools.inject(view, pageUrl)
+            if (WebViewDebug.forceZoom) com.rosenii.mafari.engine.webview.WebViewForceZoom.apply(view)
             // 拓展晚加载：第一个网页加载完成后才开始（已开闸则是空操作）
             if (!com.rosenii.mafari.ext.ExtStartupGate.ready && !pageUrl.isNullOrBlank() && !pageUrl.startsWith("about:")) {
                 com.rosenii.mafari.ext.ExtStartupGate.scheduleOpen(

@@ -481,6 +481,11 @@ fun BrowserScreen(
         }
     }
 
+    // 「强制网页缩放」开关变化时，应用到已打开的 WebView 标签页（Gecko 由运行时设置直接生效）
+    LaunchedEffect(com.rosenii.mafari.engine.webview.WebViewDebug.forceZoom) {
+        state.tabs.forEach { t -> t.webViewOrNull?.let(com.rosenii.mafari.engine.webview.WebViewForceZoom::apply) }
+    }
+
     // 网页缩放（WebView 调试 → 网页缩放）→ 所有 WebView 标签页
     LaunchedEffect(com.rosenii.mafari.engine.webview.WebViewDebug.pageZoom, state.tabs.size) {
         val z = com.rosenii.mafari.engine.webview.WebViewDebug.pageZoom

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -283,8 +284,18 @@ internal fun FloatingSideBar(
                     Box(Modifier.matchParentSize().glass(OrbSize / 2))
                     SideSiteIcon(tab, 26.dp)
                 }
-                Box(Modifier.width(OrbSize).height(PillHeight), contentAlignment = Alignment.Center) {
+                // 拖拽形变与悬浮三段式的胶囊一致（按下放大、跟手拉伸、按下处高光）
+                val pillHighlight = remember(scope) { InteractiveHighlight(animationScope = scope) }
+                Box(
+                    modifier = Modifier
+                        .width(OrbSize)
+                        .height(PillHeight)
+                        .graphicsLayer { applyLiquidDeform(pillHighlight) }
+                        .then(pillHighlight.gestureModifier),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Box(Modifier.matchParentSize().glass(OrbSize / 2))
+                    Box(Modifier.matchParentSize().clip(RoundedCornerShape(OrbSize / 2)).then(pillHighlight.modifier))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         PressIcon(
                             icon = MiuixIcons.Symbol.More.toImageVector(),
@@ -366,10 +377,12 @@ internal fun FloatingSideBar(
                     ),
             ) {
                 Box(Modifier.matchParentSize().glass(OrbSize / 2))
+                // 首页胶囊右侧的「更多」：36dp 触摸区、右边距 8dp，图标右缘与左侧搜索图标对称
+                val showMore = atHome && !editing
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp)
+                        .padding(start = 16.dp, end = if (showMore) 8.dp else 16.dp)
                         .graphicsLayer { alpha = if (atHome) 1f else expand().coerceIn(0f, 1f) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -400,7 +413,17 @@ internal fun FloatingSideBar(
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            // 右侧没有「更多」时让出图标 + 间距的宽度（20 + 8dp），文字相对整个胶囊居中
+                            modifier = Modifier.weight(1f).padding(end = if (showMore) 0.dp else 28.dp),
+                        )
+                    }
+                    if (showMore) {
+                        PressIcon(
+                            icon = MiuixIcons.Symbol.More.toImageVector(),
+                            description = tr("更多"),
+                            buttonSize = 36.dp,
+                            onClick = onMore,
                         )
                     }
                 }

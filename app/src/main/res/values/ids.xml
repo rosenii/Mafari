@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- WebView 上挂着的「强制网页缩放」document-start 脚本句柄 -->
+    <item name="tag_force_zoom_script" type="id" />
+</resources>

@@ -80,6 +80,7 @@ object GeckoDebug {
         pageZoom = p.getInt("page_zoom", 100).coerceIn(25, 500)
         javaScript = p.getBoolean("javascript", true)
         devtools = p.getBoolean("devtools", false)
+        forceZoom = p.getBoolean("force_zoom", false)
     }
 
     private inline fun save(block: SharedPreferences.Editor.() -> Unit) {
@@ -99,6 +100,14 @@ object GeckoDebug {
 
     fun updateJavaScript(v: Boolean) {
         javaScript = v; save { putBoolean("javascript", v) }
+    }
+
+    /** 强制网页缩放（默认关）：GeckoRuntimeSettings.forceUserScalableEnabled */
+    var forceZoom by mutableStateOf(false); private set
+
+    fun updateForceZoom(v: Boolean) {
+        forceZoom = v; save { putBoolean("force_zoom", v) }
+        runCatching { GeckoRuntimeHolder.peek()?.settings?.setForceUserScalableEnabled(v) }
     }
 
     fun updateRemoteDebug(v: Boolean) {
@@ -133,15 +142,23 @@ object GeckoDebug {
     }
 
     /**
-     * 高级材质不是「纯色」且用 Gecko 内核时改用 TextureView（只有它能被毛玻璃采样），实际发生切换才提示。
-     * 只在用户改材质 / 切内核时调用：之后手动改回 SurfaceView 会保留。
+     * 用户改完高级材质 / 切到 Gecko 内核后调用。返回 true 表示应弹确认框询问是否改用 TextureView。
+     *
+     * - 非纯色：不自动切换。当前是 Gecko 内核且仍为 SurfaceView 时返回 true
+     * - 纯色：自动改回 SurfaceView（TextureView 只为毛玻璃采样服务）。WebView 内核下也改，
+     *   免得之后切到 Gecko 时还停在 TextureView；提示只在 Gecko 内核下弹
      */
-    fun useTextureForMaterial(context: Context, settings: AppSettings) {
-        if (!EngineSupport.GECKO_BUNDLED || !settings.geckoMode || settings.blurMode == BLUR_OFF) return
+    fun onMaterialChanged(context: Context, settings: AppSettings): Boolean {
+        if (!EngineSupport.GECKO_BUNDLED) return false
         load(context)
-        if (renderBackend == RENDER_TEXTURE) return
-        updateRenderBackend(RENDER_TEXTURE)
-        Toast.makeText(context, tr("已改用 TextureView（新标签页生效）。网页卡顿可到「设置 → 高级 → Gecko 调试」改回 SurfaceView"), Toast.LENGTH_LONG).show()
+        if (settings.blurMode != BLUR_OFF) return settings.geckoMode && renderBackend == RENDER_SURFACE
+        if (renderBackend == RENDER_TEXTURE) {
+            updateRenderBackend(RENDER_SURFACE)
+            if (settings.geckoMode) {
+                Toast.makeText(context, tr("渲染方式已切换为 SurfaceView（新标签页生效）"), Toast.LENGTH_SHORT).show()
+            }
+        }
+        return false
     }
 
     fun updateIsolatedProcess(v: Boolean) {

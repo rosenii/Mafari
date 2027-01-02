@@ -227,6 +227,8 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     remember(context) { SearchUiSettings.load(context) }
+    // Gecko 下换了非纯色材质 / 切到 Gecko：询问是否改用 TextureView
+    var askTexture by remember { mutableStateOf(false) }
     // 「设为默认浏览器」：从系统角色弹窗 / 系统设置页回来后刷新状态
     var isDefaultBrowser by remember { mutableStateOf(DefaultBrowser.isDefault(context)) }
     var defaultRequestAt by remember { mutableStateOf(0L) }
@@ -475,7 +477,7 @@ fun SettingsScreen(
                                         onSelectedIndexChange = {
                                             val changed = blurModes[it] != settings.blurMode
                                             settings.updateBlurMode(blurModes[it])
-                                            if (changed) GeckoDebug.useTextureForMaterial(context, settings)
+                                            if (changed) askTexture = GeckoDebug.onMaterialChanged(context, settings)
                                         },
                                     )
                                 }
@@ -825,7 +827,7 @@ fun SettingsScreen(
                                                     settings.suspendForGecko()
                                                     // 关掉 WebView 拓展的后台页（隐藏 WebView），WebView 侧不再常驻
                                                     com.rosenii.mafari.StartupCoordinator.onEngineSwitchedToGecko(context)
-                                                    GeckoDebug.useTextureForMaterial(context, settings)
+                                                    askTexture = GeckoDebug.onMaterialChanged(context, settings)
                                                 } else {
                                                     settings.resumeFromGecko()
                                                     // 补做 Gecko 默认时跳过的 WebView 侧工作（去广告编译、拓展后台页）
@@ -1391,6 +1393,12 @@ fun SettingsScreen(
                     )
                 }
             }
+
+            GeckoTextureDialog(
+                show = askTexture,
+                backdrop = if (glass) backdrop else null,
+                onDismiss = { askTexture = false },
+            )
 
             // 自定义起始页 → 指定页面：输入网址
             var homeUrlText by remember(showHomeUrlDialog) { mutableStateOf(settings.homeCustomUrl) }
